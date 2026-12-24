@@ -1,1 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Server Bot Dashboard</title>
+  <style>
+    :root {
+      --bg: #121512;
+      --card: #1b201c;
+      --input: #101310;
+      --border: #2e3830;
+      --text: #eef2ee;
+      --muted: #98a69a;
+      --accent: #d97724;
+      --accent-hover: #e58735;
+      --danger: #c94a4a;
+      --ok: #3ea86b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 860px;
+      margin: 2rem auto;
+      padding: 0 1rem 3rem;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.1rem; color: #f3c49b; }
+    .badge {
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: #242b25;
+      color: var(--muted);
+    }
+    .badge.connected { background: rgba(62, 168, 107, 0.18); color: #7ee2a8; }
+    .badge.error { background: rgba(201, 74, 74, 0.18); color: #f29b9b; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 1.15rem 1.25rem;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+    }
+    .row { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.55rem; }
+    input, select, button {
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #2b332c; }
+    button.secondary:hover { background: #374138; }
+    button.danger { background: var(--danger); padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+    ul { list-style: none; padding: 0; margin: 0.85rem 0 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0.7rem;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.45rem;
+    }
+    code {
+      background: #232a24;
+      padding: 0.15rem 0.4rem;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      color: #f6cfa8;
+    }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    #toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: #242b25;
+      border: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bot Control Panel</h1>
+    <span id="connBadge" class="badge">Not connected</span>
+  </header>
+
+  <section>
+    <h2>1. Render Backend Connection</h2>
+    <div class="row">
+      <input id="apiUrl" placeholder="https://your-bot.onrender.com" style="flex: 2; min-width: 220px;" />
+      <input id="apiKey" type="password" placeholder="DASHBOARD_KEY" style="flex: 1; min-width: 160px;" />
+      <button onclick="connectAndLoad()">Connect</button>
+      <button class="secondary" onclick="clearSaved()">Forget</button>
+    </div>
+    <p class="hint">Saved locally in your browser only — never uploaded to GitHub.</p>
+  </section>
+
+  <section>
+    <h2>2. Post Recording Signup Embed</h2>
+    <div class="row">
+      <select id="recChannel" style="flex: 1; min-width: 170px;"></select>
+      <input id="recPerson" placeholder="Person recording (header)" style="flex: 1; min-width: 160px;" />
+      <input id="recPlayers" type="number" min="1" max="50" value="4" title="Players needed" style="width: 85px;" />
+      <input id="recTime" type="datetime-local" style="min-width: 195px;" />
+    </div>
+    <div class="row">
+      <input id="recNotes" placeholder="Notes (e.g. Episode 3 cliff scene, VC 1)" style="flex: 2; min-width: 220px;" />
+      <button onclick="postRecording()">Post Recording Embed</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. YouTube Upload Alerts</h2>
+    <div class="row">
+      <select id="channelSelect" style="flex: 2; min-width: 200px;"></select>
+      <button onclick="saveChannel()">Set Alert Channel</button>
+    </div>
+    <div class="row">
+      <input id="ytQuery" placeholder="@handle, YouTube channel URL, or UC... ID" style="flex: 2; min-width: 220px;" />
+      <button onclick="addYoutuber()">Add YouTuber</button>
+    </div>
+    <ul id="ytList"></ul>
+  </section>
+
+  <section>
+    <h2>4. Keyword Auto-Replies (FAQs)</h2>
+    <div class="row">
+      <input id="faqKeywords" placeholder="Keywords (comma-separated: ip, server ip, join)" style="flex: 1; min-width: 200px;" />
+      <input id="faqAnswer" placeholder="Bot reply message" style="flex: 2; min-width: 220px;" />
+      <button onclick="addFaq()">Add Reply</button>
+    </div>
+    <ul id="faqList"></ul>
+  </section>
+
+  <div id="toast"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function notify(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
+    }
+
+    function setBadge(text, cls = "") {
+      const b = $("connBadge");
+      b.textContent = text;
+      b.className = "badge " + cls;
+    }
+
+    const baseUrl = () => $("apiUrl").value.trim().replace(/\/+$/, "");
+    const headers = () => ({
+      "Content-Type": "application/json",
+      "X-Dashboard-Key": $("apiKey").value.trim()
+    });
+
+    async function api(path, method = "GET", body = null) {
+      if (!baseUrl() || !$("apiKey").value.trim()) {
+        throw new Error("Enter your Render URL and DASHBOARD_KEY first.");
+      }
+      const res = await fetch(baseUrl() + path, {
+        method,
+        headers: headers(),
+        body: body ? JSON.stringify(body) : null,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function connectAndLoad() {
+      localStorage.setItem("bot_api_url", baseUrl());
+      localStorage.setItem("bot_api_key", $("apiKey").value.trim());
+      setBadge("Connecting...");
+      try {
+        const state = await api("/api/state");
+        setBadge("Connected", "connected");
+
+        const opts = state.channels.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+        $("channelSelect").innerHTML = opts;
+        $("recChannel").innerHTML = opts;
+        if (state.youtube_channel_id) {
+          $("channelSelect").value = String(state.youtube_channel_id);
+        }
+
+        const ytEntries = Object.entries(state.youtubers || {});
+        $("ytList").innerHTML = ytEntries.length
+          ? ytEntries.map(([cid, info]) =>
+              `<li><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="danger" onclick="delYt('${cid}')">Remove</button></li>`
+            ).join("")
+          : `<li style="color: var(--muted);">No YouTube channels tracked yet.</li>`;
+
+        const faqs = state.faqs || [];
+        $("faqList").innerHTML = faqs.length
+          ? faqs.map((f, i) =>
+              `<li><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="danger" onclick="delFaq(${i})">Delete</button></li>`
+            ).join("")
+          : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
+      } catch (e) {
+        setBadge("Connection failed", "error");
+        notify("Error: " + e.message);
+      }
+    }
+
+    function clearSaved() {
+      localStorage.removeItem("bot_api_url");
+      localStorage.removeItem("bot_api_key");
+      $("apiUrl").value = "";
+      $("apiKey").value = "";
+      setBadge("Not connected");
+      notify("Cleared saved credentials.");
+    }
+
+    async function saveChannel() {
+      try {
+        await api("/api/channel", "POST", { channel_id: Number($("channelSelect").value) });
+        notify("Saved YouTube alert channel.");
+        connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function addYoutuber() {
+      const q = $("ytQuery").value.trim();
+      if (!q) return;
+      try {
+        notify("Resolving YouTube channel...");
+        const res = await api("/api/youtubers", "POST", { channel_query: q });
+        $("ytQuery").value = "";
+        notify(`Added ${res.name}!`);
+        connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function delYt(cid) {
+      try {
+        await api(`/api/youtubers/${encodeURIComponent(cid)}`, "DELETE");
+        notify("Removed YouTuber.");
+        connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function addFaq() {
+      const keywords = $("faqKeywords").value.split(",").map(s => s.trim()).filter(Boolean);
+      const answer = $("faqAnswer").value.trim();
+      if (!keywords.length || !answer) return notify("Enter both keywords and an answer.");
+      try {
+        await api("/api/faqs", "POST", { keywords, answer });
+        $("faqKeywords").value = "";
+        $("faqAnswer").value = "";
+        notify("Added keyword auto-reply.");
+        connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function delFaq(i) {
+      try {
+        await api(`/api/faqs/${i}`, "DELETE");
+        notify("Deleted keyword auto-reply.");
+        connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function postRecording() {
+      const rawTime = $("recTime").value; // "YYYY-MM-DDTHH:MM"
+      if (!$("recPerson").value.trim() || !rawTime) {
+        return notify("Fill in who is recording and the date/time.");
+      }
+      const formattedTime = rawTime.replace("T", " ");
+      try {
+        await api("/api/recording", "POST", {
+          channel_id: Number($("recChannel").value),
+          person: $("recPerson").value.trim(),
+          players: Number($("recPlayers").value),
+          date_time: formattedTime,
+          notes: $("recNotes").value.trim(),
+        });
+        $("recNotes").value = "";
+        notify("Recording embed posted to Discord!");
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    // Auto-connect if credentials were saved previously
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedUrl = localStorage.getItem("bot_api_url");
+      const savedKey = localStorage.getItem("bot_api_key");
+      if (savedUrl) $("apiUrl").value = savedUrl;
+      if (savedKey) $("apiKey").value = savedKey;
+      if (savedUrl && savedKey) connectAndLoad();
+    });
+  </script>
+</body>
+</html>
 
