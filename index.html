@@ -631,11 +631,27 @@
       });
     }
 
+function setSelectIfPresent(selectEl, value) {
+      const target = value ? String(value) : "";
+      const hasOption = Array.from(selectEl.options).some(o => o.value === target);
+      if (hasOption) {
+        selectEl.value = target;
+      } else if (target) {
+        const opt = document.createElement("option");
+        opt.value = target;
+        opt.textContent = `(Saved ID: ${target})`;
+        selectEl.appendChild(opt);
+        selectEl.value = target;
+      } else {
+        selectEl.value = "";
+      }
+    }
+
     function renderTickets() {
       const t = state.tickets || {};
-      document.getElementById("tk-category").value = t.category_id ? String(t.category_id) : "";
-      document.getElementById("tk-staff").value = t.staff_role_id ? String(t.staff_role_id) : "";
-      document.getElementById("tk-transcript").value = t.transcript_channel_id ? String(t.transcript_channel_id) : "";
+      setSelectIfPresent(document.getElementById("tk-category"), t.category_id);
+      setSelectIfPresent(document.getElementById("tk-staff"), t.staff_role_id);
+      setSelectIfPresent(document.getElementById("tk-transcript"), t.transcript_channel_id);
 
       const list = document.getElementById("tk-open-list");
       list.innerHTML = "";
