@@ -566,6 +566,37 @@ async def faq_list(interaction: discord.Interaction):
 
 bot.tree.add_command(faq_group)
 
+warn_group = app_commands.Group(name="warn", description="Manage member warnings")
+
+
+@warn_group.command(name="add", description="Warn a member and persist to Firestore")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def warn_add(interaction: discord.Interaction, member: discord.Member, reason: str = "Rule violation"):
+    count, timed_out = await automod_manager.warn_user(member, reason, channel=interaction.channel)
+    msg = f"⚠️ Warned {member.mention} (**{reason}**). Total warnings: **{count}**."
+    if timed_out:
+        msg += f" Timed out for **{automod_manager.settings.get('timeout_minutes', 10)}m**."
+    await interaction.response.send_message(msg)
+
+
+@warn_group.command(name="check", description="Check a member's warning count")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def warn_check(interaction: discord.Interaction, member: discord.Member):
+    count = int((config.get("automod", {}).get("warnings") or {}).get(str(member.id), 0))
+    await interaction.response.send_message(f"ℹ️ {member.mention} has **{count}** warning(s).", ephemeral=True)
+
+
+@warn_group.command(name="clear", description="Clear warnings for a member")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def warn_clear(interaction: discord.Interaction, member: discord.Member):
+    warnings = config.setdefault("automod", {}).setdefault("warnings", {})
+    warnings.pop(str(member.id), None)
+    save_config(config)
+    await interaction.response.send_message(f"🧹 Cleared warnings for {member.mention}.", ephemeral=True)
+
+
+bot.tree.add_command(warn_group)
+
 
 @bot.event
 async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
