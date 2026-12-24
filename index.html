@@ -16,7 +16,6 @@
       --accent: #68b85b;
       --accent-hover: #79ca6c;
       --danger: #c94a4a;
-      --ok: #3ea86b;
       --sidebar-w: 272px;
     }
     * { box-sizing: border-box; }
@@ -27,12 +26,7 @@
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-    .app {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* Sidebar */
+    .app { display: flex; min-height: 100vh; }
     .sidebar {
       width: var(--sidebar-w);
       flex-shrink: 0;
@@ -42,301 +36,131 @@
       flex-direction: column;
       padding: 0.85rem;
       gap: 0.7rem;
-      transition: width 0.2s ease, transform 0.2s ease, padding 0.2s ease;
     }
-    .sidebar.collapsed {
-      width: 0;
-      padding: 0;
-      border-right: none;
-      overflow: hidden;
-    }
-    .sidebar-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .sidebar-title {
-      font-weight: 600;
-      font-size: 0.95rem;
-      letter-spacing: 0.01em;
-    }
+    .sidebar.collapsed { width: 0; padding: 0; border-right: none; overflow: hidden; }
+    .sidebar-top { display: flex; align-items: center; justify-content: space-between; }
+    .sidebar-title { font-weight: 600; font-size: 0.95rem; }
     .icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      font-size: 1rem;
+      width: 34px; height: 34px; border-radius: 999px; border: none;
+      background: transparent; color: var(--text); display: grid; place-items: center;
+      cursor: pointer; font-size: 1rem;
     }
     .icon-btn:hover { background: var(--surface); }
-
-    .search-box {
-      position: relative;
-    }
+    .search-box { position: relative; }
     .search-box input {
-      width: 100%;
-      padding: 0.52rem 0.75rem 0.52rem 2.1rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.88rem;
+      width: 100%; padding: 0.52rem 0.75rem 0.52rem 2.1rem; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.88rem;
     }
     .search-box span {
-      position: absolute;
-      left: 0.75rem;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--muted);
-      font-size: 0.85rem;
-      pointer-events: none;
+      position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 0.85rem; pointer-events: none;
     }
-
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      flex: 1;
-    }
+    .nav-list { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
     .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      width: 100%;
-      text-align: left;
-      padding: 0.6rem 0.75rem;
-      border-radius: 999px;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 0.9rem;
-      cursor: pointer;
+      display: flex; align-items: center; gap: 0.65rem; width: 100%; text-align: left;
+      padding: 0.6rem 0.75rem; border-radius: 999px; border: none; background: transparent;
+      color: var(--text); font-size: 0.9rem; cursor: pointer;
     }
     .nav-item:hover { background: var(--surface); }
-    .nav-item.active {
-      background: rgba(104, 184, 91, 0.18);
-      color: #b7f0ac;
-      font-weight: 600;
-    }
-
+    .nav-item.active { background: rgba(104, 184, 91, 0.18); color: #b7f0ac; font-weight: 600; }
     .sidebar-footer {
-      border-top: 1px solid var(--border);
-      padding-top: 0.65rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--muted);
+      border-top: 1px solid var(--border); padding-top: 0.65rem;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.8rem; color: var(--muted);
     }
-
-    /* Main Area */
-    .main-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
+    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0.75rem 1.25rem;
-      background: rgba(19, 19, 20, 0.88);
-      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+      justify-content: space-between; padding: 0.75rem 1.25rem;
+      background: rgba(19, 19, 20, 0.88); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-    }
-    .brand-pill {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      margin-left: auto;
-    }
-    .brand-name {
-      font-weight: 600;
-      font-size: 0.98rem;
-    }
+    .topbar-left { display: flex; align-items: center; gap: 0.65rem; }
+    .brand-pill { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+    .brand-name { font-weight: 600; font-size: 0.98rem; }
     .avatar-circle {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 2px solid var(--accent);
-      background: #284b26;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+      width: 38px; height: 38px; border-radius: 999px; overflow: hidden;
+      border: 2px solid var(--accent); background: #284b26; display: grid; place-items: center;
     }
-    .avatar-circle img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .content {
-      max-width: 860px;
-      width: 100%;
-      margin: 1.5rem auto;
-      padding: 0 1.25rem 3rem;
-    }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .content { max-width: 860px; width: 100%; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
     .panel { display: none; }
     .panel.active { display: block; }
-
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.25rem;
-      margin-bottom: 1rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem;
     }
     h2 { margin: 0 0 0.75rem; font-size: 1.12rem; }
     .row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
     input, select, button.action {
-      padding: 0.58rem 0.8rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.92rem;
+      padding: 0.58rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.92rem;
     }
     button.action {
-      background: var(--accent);
-      color: #0e170d;
-      border: none;
-      font-weight: 700;
-      cursor: pointer;
+      background: var(--accent); color: #0e170d; border: none; font-weight: 700; cursor: pointer;
     }
     button.action:hover { background: var(--accent-hover); }
     button.secondary { background: var(--surface); color: var(--text); }
     button.danger {
-      background: var(--danger);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 0.35rem 0.65rem;
-      font-size: 0.8rem;
-      cursor: pointer;
+      background: var(--danger); color: #fff; border: none; border-radius: 8px;
+      padding: 0.35rem 0.65rem; font-size: 0.8rem; cursor: pointer;
     }
-
-    .badge {
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      background: var(--surface);
-      color: var(--muted);
-    }
+    .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; background: var(--surface); color: var(--muted); }
     .badge.ok { background: rgba(62, 168, 107, 0.2); color: #84e6ad; }
     .badge.err { background: rgba(201, 74, 74, 0.2); color: #f5a3a3; }
-
     ul { list-style: none; padding: 0; margin: 0.85rem 0 0; }
     li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.6rem 0.75rem;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 0.45rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+      padding: 0.6rem 0.75rem; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 0.45rem;
     }
-    code {
-      background: var(--surface);
-      padding: 0.15rem 0.42rem;
-      border-radius: 6px;
-      font-size: 0.84rem;
-      color: #b7f0ac;
-    }
+    code { background: var(--surface); padding: 0.15rem 0.42rem; border-radius: 6px; color: #b7f0ac; }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0 0; }
-
     #toast {
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 0.7rem 1rem;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      display: none;
-      z-index: 50;
+      position: fixed; bottom: 1.25rem; right: 1.25rem; background: var(--surface);
+      border: 1px solid var(--border); padding: 0.7rem 1rem; border-radius: 12px;
+      font-size: 0.9rem; display: none; z-index: 50;
     }
-
     @media (max-width: 760px) {
-      .sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        z-index: 30;
-      }
-      .sidebar.collapsed {
-        transform: translateX(-100%);
-        width: var(--sidebar-w);
-        padding: 0.85rem;
-      }
+      .sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; }
+      .sidebar.collapsed { transform: translateX(-100%); width: var(--sidebar-w); padding: 0.85rem; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <aside id="sidebar" class="sidebar" aria-label="Dashboard menus">
+    <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <span class="sidebar-title">Menus</span>
-        <button class="icon-btn" title="Close sidebar" onclick="toggleSidebar(false)">✕</button>
+        <button class="icon-btn" onclick="toggleSidebar(false)">✕</button>
       </div>
-
       <div class="search-box">
         <span>🔍</span>
         <input id="menuSearch" type="search" placeholder="Search menus..." oninput="filterMenus()" />
       </div>
-
       <nav class="nav-list" id="navList">
-        <button class="nav-item active" data-panel="panel-connection" data-label="connection render api key" onclick="openPanel('panel-connection', this)">
-          🔌 Connection
-        </button>
-        <button class="nav-item" data-panel="panel-recording" data-label="recording embed signup players time" onclick="openPanel('panel-recording', this)">
-          🎬 Recording Embeds
-        </button>
-        <button class="nav-item" data-panel="panel-youtube" data-label="youtube uploads alerts channels" onclick="openPanel('panel-youtube', this)">
-          📢 YouTube Alerts
-        </button>
-        <button class="nav-item" data-panel="panel-faq" data-label="faq keywords auto reply" onclick="openPanel('panel-faq', this)">
-          💬 Keyword FAQs
-        </button>
+        <button class="nav-item active" data-panel="panel-connection" onclick="openPanel('panel-connection', this)">🔌 Connection</button>
+        <button class="nav-item" data-panel="panel-recording" onclick="openPanel('panel-recording', this)">🎬 Recording Embeds</button>
+        <button class="nav-item" data-panel="panel-youtube" onclick="openPanel('panel-youtube', this)">📢 YouTube Alerts</button>
+        <button class="nav-item" data-panel="panel-faq" onclick="openPanel('panel-faq', this)">💬 Keyword FAQs</button>
       </nav>
-
       <div class="sidebar-footer">
         <span id="sidebarStatus">Offline</span>
-        <button class="icon-btn" title="Refresh state" onclick="connectAndLoad()">↻</button>
+        <button class="icon-btn" onclick="connectAndLoad()">↻</button>
       </div>
     </aside>
 
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="openSidebarBtn" class="icon-btn" title="Open sidebar" onclick="toggleSidebar(true)">☰</button>
+          <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
           <span id="activeHeading" style="font-weight: 600;">Connection</span>
           <span id="connBadge" class="badge">Not connected</span>
         </div>
-
         <div class="brand-pill">
           <span class="brand-name">Everfall SMP</span>
-          <div class="avatar-circle" title="Everfall SMP">
-            <img id="smpIcon" src="icon.png" alt="Everfall SMP icon" onerror="useFallbackIcon()" />
+          <div class="avatar-circle">
+            <img id="smpIcon" src="icon.png" alt="Everfall SMP" onerror="useFallbackIcon()" />
           </div>
         </div>
       </header>
@@ -345,24 +169,24 @@
         <section id="panel-connection" class="panel active card">
           <h2>Render Backend Connection</h2>
           <div class="row">
-            <input id="apiUrl" placeholder="https://your-bot.onrender.com" style="flex: 2; min-width: 220px;" />
+            <input id="apiUrl" placeholder="https://discord-everfall-bot.onrender.com" style="flex: 2; min-width: 220px;" />
             <input id="apiKey" type="password" placeholder="DASHBOARD_KEY" style="flex: 1; min-width: 160px;" />
             <button class="action" onclick="connectAndLoad()">Connect</button>
             <button class="action secondary" onclick="clearSaved()">Forget</button>
           </div>
-          <p class="hint">Stored in your browser's localStorage only. Loaded channels: <strong id="channelCount">0</strong>.</p>
+          <p class="hint">Channels loaded: <strong id="channelCount">0</strong></p>
         </section>
 
         <section id="panel-recording" class="panel card">
           <h2>Post Recording Signup Embed</h2>
           <div class="row">
             <select id="recChannel" style="flex: 1; min-width: 180px;"></select>
-            <input id="recPerson" placeholder="Person recording (header)" style="flex: 1; min-width: 160px;" />
+            <input id="recPerson" placeholder="Person recording" style="flex: 1; min-width: 160px;" />
             <input id="recPlayers" type="number" min="1" max="50" value="4" style="width: 88px;" />
             <input id="recTime" type="datetime-local" style="min-width: 200px;" />
           </div>
           <div class="row">
-            <input id="recNotes" placeholder="Notes (e.g. Episode 3 cliff scene, VC 1)" style="flex: 2; min-width: 220px;" />
+            <input id="recNotes" placeholder="Notes" style="flex: 2; min-width: 220px;" />
             <button class="action" onclick="postRecording()">Post Embed</button>
           </div>
         </section>
@@ -374,7 +198,7 @@
             <button class="action" onclick="saveChannel()">Set Alert Channel</button>
           </div>
           <div class="row">
-            <input id="ytQuery" placeholder="@handle, YouTube URL, or UC... ID" style="flex: 2; min-width: 220px;" />
+            <input id="ytQuery" placeholder="@handle, URL, or UC... ID" style="flex: 2; min-width: 220px;" />
             <button class="action" onclick="addYoutuber()">Add YouTuber</button>
           </div>
           <ul id="ytList"></ul>
@@ -383,7 +207,7 @@
         <section id="panel-faq" class="panel card">
           <h2>Keyword Auto-Replies (FAQs)</h2>
           <div class="row">
-            <input id="faqKeywords" placeholder="Keywords (comma-separated: ip, join)" style="flex: 1; min-width: 200px;" />
+            <input id="faqKeywords" placeholder="ip, join" style="flex: 1; min-width: 200px;" />
             <input id="faqAnswer" placeholder="Bot reply message" style="flex: 2; min-width: 220px;" />
             <button class="action" onclick="addFaq()">Add Reply</button>
           </div>
@@ -399,11 +223,7 @@
     const $ = (id) => document.getElementById(id);
 
     function useFallbackIcon() {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-        <rect width="64" height="64" fill="#3a6b35"/>
-        <polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#68b85b" stroke="#111" stroke-width="3"/>
-        <path d="M21 17h23v8H29v4h12v7H29v4h15v8H21z" fill="#89d678" stroke="#111" stroke-width="2.5"/>
-      </svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#3a6b35"/><polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#68b85b" stroke="#111" stroke-width="3"/><path d="M21 17h23v8H29v4h12v7H29v4h15v8H21z" fill="#89d678" stroke="#111" stroke-width="2.5"/></svg>`;
       $("smpIcon").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
@@ -422,8 +242,7 @@
     function filterMenus() {
       const q = $("menuSearch").value.trim().toLowerCase();
       document.querySelectorAll("#navList .nav-item").forEach((btn) => {
-        const hay = (btn.textContent + " " + (btn.dataset.label || "")).toLowerCase();
-        btn.style.display = !q || hay.includes(q) ? "flex" : "none";
+        btn.style.display = !q || btn.textContent.toLowerCase().includes(q) ? "flex" : "none";
       });
     }
 
@@ -452,9 +271,7 @@
     });
 
     async function api(path, method = "GET", body = null) {
-      if (!baseUrl() || !$("apiKey").value.trim()) {
-        throw new Error("Enter your Render URL and DASHBOARD_KEY first.");
-      }
+      if (!baseUrl() || !$("apiKey").value.trim()) throw new Error("Enter Render URL and DASHBOARD_KEY.");
       const res = await fetch(baseUrl() + path, {
         method,
         headers: headers(),
@@ -472,28 +289,23 @@
       try {
         const state = await api("/api/state");
         setBadge("Connected", "ok");
-
         const channels = state.channels || [];
         $("channelCount").textContent = String(channels.length);
         const opts = channels.length
           ? channels.map(c => `<option value="${c.id}">${c.name}</option>`).join("")
-          : `<option value="">No text channels visible</option>`;
+          : `<option value="">No text channels</option>`;
         $("channelSelect").innerHTML = opts;
         $("recChannel").innerHTML = opts;
         if (state.youtube_channel_id) $("channelSelect").value = String(state.youtube_channel_id);
 
         const ytEntries = Object.entries(state.youtubers || {});
         $("ytList").innerHTML = ytEntries.length
-          ? ytEntries.map(([cid, info]) =>
-              `<li><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="danger" onclick="delYt('${cid}')">Remove</button></li>`
-            ).join("")
+          ? ytEntries.map(([cid, info]) => `<li><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="danger" onclick="delYt('${cid}')">Remove</button></li>`).join("")
           : `<li style="color: var(--muted);">No YouTube channels tracked yet.</li>`;
 
         const faqs = state.faqs || [];
         $("faqList").innerHTML = faqs.length
-          ? faqs.map((f, i) =>
-              `<li><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="danger" onclick="delFaq(${i})">Delete</button></li>`
-            ).join("")
+          ? faqs.map((f, i) => `<li><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="danger" onclick="delFaq(${i})">Delete</button></li>`).join("")
           : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
       } catch (e) {
         setBadge("Error", "err");
@@ -507,13 +319,12 @@
       $("apiUrl").value = "";
       $("apiKey").value = "";
       setBadge("Not connected");
-      notify("Cleared saved credentials.");
     }
 
     async function saveChannel() {
       try {
-        await api("/api/channel", "POST", { channel_id: Number($("channelSelect").value) });
-        notify("Saved YouTube alert channel.");
+        await api("/api/channel", "POST", { channel_id: String($("channelSelect").value) });
+        notify("Saved alert channel.");
         connectAndLoad();
       } catch (e) { notify("Error: " + e.message); }
     }
@@ -524,7 +335,7 @@
       try {
         const res = await api("/api/youtubers", "POST", { channel_query: q });
         $("ytQuery").value = "";
-        notify(`Added ${res.name}!`);
+        notify(`Added ${res.name}`);
         connectAndLoad();
       } catch (e) { notify("Error: " + e.message); }
     }
@@ -532,7 +343,7 @@
     async function delYt(cid) {
       try {
         await api(`/api/youtubers/${encodeURIComponent(cid)}`, "DELETE");
-        notify("Removed YouTuber.");
+        notify("Removed.");
         connectAndLoad();
       } catch (e) { notify("Error: " + e.message); }
     }
@@ -540,12 +351,12 @@
     async function addFaq() {
       const keywords = $("faqKeywords").value.split(",").map(s => s.trim()).filter(Boolean);
       const answer = $("faqAnswer").value.trim();
-      if (!keywords.length || !answer) return notify("Enter both keywords and an answer.");
+      if (!keywords.length || !answer) return notify("Enter keywords and answer.");
       try {
         await api("/api/faqs", "POST", { keywords, answer });
         $("faqKeywords").value = "";
         $("faqAnswer").value = "";
-        notify("Added keyword auto-reply.");
+        notify("Added FAQ.");
         connectAndLoad();
       } catch (e) { notify("Error: " + e.message); }
     }
@@ -553,7 +364,7 @@
     async function delFaq(i) {
       try {
         await api(`/api/faqs/${i}`, "DELETE");
-        notify("Deleted keyword auto-reply.");
+        notify("Deleted FAQ.");
         connectAndLoad();
       } catch (e) { notify("Error: " + e.message); }
     }
@@ -561,20 +372,18 @@
     async function postRecording() {
       const chVal = $("recChannel").value;
       const rawTime = $("recTime").value;
-      if (!chVal) return notify("Connect first so a text channel is selected.");
-      if (!$("recPerson").value.trim() || !rawTime) {
-        return notify("Fill in who is recording and the date/time.");
-      }
+      if (!chVal) return notify("Connect first.");
+      if (!$("recPerson").value.trim() || !rawTime) return notify("Fill person and time.");
       try {
         await api("/api/recording", "POST", {
-          channel_id: Number(chVal),
+          channel_id: String(chVal),
           person: $("recPerson").value.trim(),
           players: Number($("recPlayers").value),
           date_time: rawTime.replace("T", " "),
           notes: $("recNotes").value.trim(),
         });
         $("recNotes").value = "";
-        notify("Recording embed posted to Discord!");
+        notify("Posted!");
       } catch (e) { notify("Error: " + e.message); }
     }
 
