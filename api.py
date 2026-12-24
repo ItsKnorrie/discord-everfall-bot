@@ -111,8 +111,17 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
     @app.post("/api/recording", dependencies=[Depends(require_key)])
     async def post_recording(payload: RecordingPayload):
         channel = bot.get_channel(payload.channel_id)
-        if not isinstance(channel, discord.TextChannel):
-            raise HTTPException(status_code=404, detail="Text channel not found")
+        if channel is None:
+            try:
+                channel = await bot.fetch_channel(payload.channel_id)
+            except Exception:
+                channel = None
+
+        if not isinstance(channel, (discord.TextChannel, discord.Thread)):
+            raise HTTPException(
+                status_code=404,
+                detail="Text channel not found (check bot access to that channel or re-connect)"
+            )
         try:
             dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
             unix_ts = int(dt.timestamp())
@@ -123,5 +132,6 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
         view = recording_view_cls(person=payload.person, max_players=players, unix_ts=unix_ts, notes=payload.notes)
         msg = await channel.send(embed=view.build_embed(), view=view)
         return {"ok": True, "message_id": str(msg.id)}
+
 
     return app
