@@ -67,6 +67,7 @@
       cursor: pointer;
     }
     button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: wait; }
     button.secondary {
       background: var(--panel-2);
       color: var(--text);
@@ -157,6 +158,21 @@
       font-size: 0.85rem;
       color: var(--muted);
     }
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      max-width: 420px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: none;
+      z-index: 9999;
+    }
+    #toast.err { border-color: var(--danger); color: #ffb4b2; }
+    #toast.ok { border-color: var(--accent); color: #c8f3c2; }
   </style>
 </head>
 <body>
@@ -436,32 +452,77 @@
     </section>
   </main>
 
+  <div id="toast"></div>
+
   <script>
     let state = null;
 
     const apiUrlInput = document.getElementById("api-url");
     const apiKeyInput = document.getElementById("api-key");
     const statusEl = document.getElementById("status");
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
 
     apiUrlInput.value = localStorage.getItem("everfall_api_url") || "";
     apiKeyInput.value = localStorage.getItem("everfall_api_key") || "";
+
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = isError ? "err" : "ok";
+      toastEl.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 4500);
+    }
 
     async function apiFetch(path, options = {}) {
       const base = apiUrlInput.value.trim().replace(/\/+$/, "");
       const key = apiKeyInput.value.trim();
       if (!base || !key) throw new Error("Enter Render URL and Dashboard Key first.");
 
-      const res = await fetch(base + path, {
-        ...options,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Dashboard-Key": key,
-          ...(options.headers || {}),
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-      return data;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const res = await fetch(base + path, {
+          ...options,
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Dashboard-Key": key,
+            ...(options.headers || {}),
+          },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        return data;
+      } catch (err) {
+        if (err.name === "AbortError") {
+          throw new Error("Request timed out (Render free tier may still be waking up).");
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function bindAction(id, label, fn) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.onclick = async () => {
+        const oldText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Working...";
+        try {
+          await fn();
+          showToast(`${label} saved.`);
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = `Error: ${err.message}`;
+          showToast(err.message, true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = oldText;
+        }
+      };
     }
 
     function fillSelect(selectEl, items, includeEmpty = false, emptyLabel = "None") {
@@ -473,36 +534,41 @@
         opt.textContent = item.name;
         selectEl.appendChild(opt);
       }
-      if (prev) selectEl.value = prev;
+      if (prev && Array.from(selectEl.options).some(o => o.value === prev)) {
+        selectEl.value = prev;
+      }
+    }
+
+    function mustSelectNumber(id, label) {
+      const val = document.getElementById(id).value;
+      if (!val) throw new Error(`Select a ${label} first.`);
+      return Number(val);
     }
 
     async function refreshAll() {
-      try {
-        state = await apiFetch("/api/overview");
-        statusEl.textContent = `Connected: ${state.bot_name} • ${state.guild_name} (${state.member_count} members)`;
+      statusEl.textContent = "Connecting / waking Render...";
+      state = await apiFetch("/api/overview");
+      statusEl.textContent = `Connected: ${state.bot_name} • ${state.guild_name} (${state.member_count} members)`;
 
-        const ch = state.channels.map(c => ({ id: c.id, name: `#${c.name}` }));
-        const roles = state.roles.map(r => ({ id: r.id, name: `@${r.name}` }));
+      const ch = (state.channels || []).map(c => ({ id: c.id, name: `#${c.name}` }));
+      const roles = (state.roles || []).map(r => ({ id: r.id, name: `@${r.name}` }));
 
-        fillSelect(document.getElementById("rec-channel"), ch);
-        fillSelect(document.getElementById("rec-role"), roles, true, "None");
-        fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
-        fillSelect(document.getElementById("yt-alert-channel"), ch);
-        fillSelect(document.getElementById("tk-category"), state.categories, true, "None");
-        fillSelect(document.getElementById("tk-staff"), roles, true, "None");
-        fillSelect(document.getElementById("tk-transcript"), ch, true, "None");
-        fillSelect(document.getElementById("tk-panel-channel"), ch);
-        fillSelect(document.getElementById("rr-channel"), ch);
+      fillSelect(document.getElementById("rec-channel"), ch);
+      fillSelect(document.getElementById("rec-role"), roles, true, "None");
+      fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
+      fillSelect(document.getElementById("yt-alert-channel"), ch);
+      fillSelect(document.getElementById("tk-category"), state.categories || [], true, "None");
+      fillSelect(document.getElementById("tk-staff"), roles, true, "None");
+      fillSelect(document.getElementById("tk-transcript"), ch, true, "None");
+      fillSelect(document.getElementById("tk-panel-channel"), ch);
+      fillSelect(document.getElementById("rr-channel"), ch);
 
-        renderRecordings();
-        renderAutoMod();
-        renderYouTube();
-        renderFaqs();
-        renderTickets();
-        renderReactionRoles();
-      } catch (err) {
-        statusEl.textContent = `Error: ${err.message}`;
-      }
+      renderRecordings();
+      renderAutoMod();
+      renderYouTube();
+      renderFaqs();
+      renderTickets();
+      renderReactionRoles();
     }
 
     function renderRecordings() {
@@ -529,11 +595,15 @@
         div.className = "list-item";
         div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong> ${h.user_id ? `(${h.user_id})` : ""}</span>`;
         const del = document.createElement("button");
+        del.type = "button";
         del.className = "danger";
         del.textContent = "Remove";
         del.onclick = async () => {
-          await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" });
+            await refreshAll();
+            showToast("Host removed.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(del);
         hostsList.appendChild(div);
@@ -553,11 +623,15 @@
         div.className = "list-item";
         div.innerHTML = `<div><strong>${r.title_person || r.person}</strong> — ${when}${rem}<br><span style="color:var(--muted);font-size:0.85rem;">Joined: ${(r.joined || []).length} • Backup: ${(r.backups || []).length}</span></div>`;
         const del = document.createElement("button");
+        del.type = "button";
         del.className = "danger";
         del.textContent = "Forget";
         del.onclick = async () => {
-          await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" });
+            await refreshAll();
+            showToast("Recording removed.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(del);
         recsList.appendChild(div);
@@ -593,11 +667,15 @@
         div.className = "list-item";
         div.innerHTML = `<span><strong>${label}</strong> — <span class="badge">${count} warning(s)</span></span>`;
         const clr = document.createElement("button");
+        clr.type = "button";
         clr.className = "secondary";
         clr.textContent = "Clear";
         clr.onclick = async () => {
-          await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" });
+            await refreshAll();
+            showToast("Warning cleared.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(clr);
         warnList.appendChild(div);
@@ -613,11 +691,15 @@
         div.className = "list-item";
         div.innerHTML = `<span><strong>${info.name}</strong> <span style="color:var(--muted)">(${cid})</span></span>`;
         const del = document.createElement("button");
+        del.type = "button";
         del.className = "danger";
         del.textContent = "Remove";
         del.onclick = async () => {
-          await apiFetch(`/api/youtube/${cid}`, { method: "DELETE" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/youtube/${cid}`, { method: "DELETE" });
+            await refreshAll();
+            showToast("YouTuber removed.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(del);
         list.appendChild(div);
@@ -632,11 +714,15 @@
         div.className = "list-item";
         div.innerHTML = `<div><strong>${f.keywords.join(", ")}</strong><br><span style="color:var(--muted)">${f.answer}</span></div>`;
         const del = document.createElement("button");
+        del.type = "button";
         del.className = "danger";
         del.textContent = "Delete";
         del.onclick = async () => {
-          await apiFetch(`/api/faqs/${idx}`, { method: "DELETE" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/faqs/${idx}`, { method: "DELETE" });
+            await refreshAll();
+            showToast("FAQ deleted.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(del);
         list.appendChild(div);
@@ -661,11 +747,15 @@
         div.className = "list-item";
         div.innerHTML = `<span><strong>#${info.name || chId}</strong> • Owner: ${info.user_id || "?"}</span>`;
         const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
         closeBtn.className = "danger";
         closeBtn.textContent = "Close Ticket";
         closeBtn.onclick = async () => {
-          await apiFetch(`/api/tickets/${chId}/close`, { method: "POST" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/tickets/${chId}/close`, { method: "POST" });
+            await refreshAll();
+            showToast("Ticket closed.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(closeBtn);
         list.appendChild(div);
@@ -680,9 +770,7 @@
       emoji.placeholder = "Emoji (e.g. 🎮)";
       emoji.size = 14;
       const roleSel = document.createElement("select");
-      if (state) {
-        fillSelect(roleSel, state.roles.map(r => ({ id: r.id, name: `@${r.name}` })));
-      }
+      if (state) fillSelect(roleSel, (state.roles || []).map(r => ({ id: r.id, name: `@${r.name}` })));
       const rem = document.createElement("button");
       rem.type = "button";
       rem.className = "danger";
@@ -700,18 +788,21 @@
         div.className = "list-item";
         div.innerHTML = `<span><strong>${panel.title || mid}</strong> (${(panel.mappings || []).length} roles)</span>`;
         const del = document.createElement("button");
+        del.type = "button";
         del.className = "danger";
         del.textContent = "Delete";
         del.onclick = async () => {
-          await apiFetch(`/api/reaction-roles/${mid}`, { method: "DELETE" });
-          await refreshAll();
+          try {
+            await apiFetch(`/api/reaction-roles/${mid}`, { method: "DELETE" });
+            await refreshAll();
+            showToast("Panel deleted.");
+          } catch (err) { showToast(err.message, true); }
         };
         div.appendChild(del);
         list.appendChild(div);
       }
     }
 
-    // Tab switching
     document.getElementById("tabs").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-tab]");
       if (!btn) return;
@@ -721,28 +812,28 @@
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
     });
 
-    document.getElementById("connect-btn").onclick = async () => {
-      localStorage.setItem("everfall_api_url", apiUrlInput.value.trim());
-      localStorage.setItem("everfall_api_key", apiKeyInput.value.trim());
-      await refreshAll();
-    };
-
     document.getElementById("rec-unlimited").onchange = (e) => {
       document.getElementById("rec-players").disabled = e.target.checked;
     };
 
-    document.getElementById("rec-post-btn").onclick = async () => {
+    bindAction("connect-btn", "Connected", async () => {
+      localStorage.setItem("everfall_api_url", apiUrlInput.value.trim());
+      localStorage.setItem("everfall_api_key", apiKeyInput.value.trim());
+      await refreshAll();
+    });
+
+    bindAction("rec-post-btn", "Recording embed posted", async () => {
       const hosts = state?.recording_hosts || [];
       const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie", user_id: "" };
       const person = host.user_id ? `<@${host.user_id}>` : host.label;
       const rawDt = document.getElementById("rec-datetime").value;
       const rawRem = document.getElementById("rec-reminder-datetime").value;
-      if (!rawDt) return alert("Pick a Recording Date & Time.");
+      if (!rawDt) throw new Error("Pick a Recording Date & Time.");
 
       await apiFetch("/api/recording", {
         method: "POST",
         body: JSON.stringify({
-          channel_id: Number(document.getElementById("rec-channel").value),
+          channel_id: mustSelectNumber("rec-channel", "channel"),
           person,
           date_time: rawDt.replace("T", " "),
           reminder_date_time: rawRem ? rawRem.replace("T", " ") : null,
@@ -754,9 +845,9 @@
         }),
       });
       await refreshAll();
-    };
+    });
 
-    document.getElementById("host-add-btn").onclick = async () => {
+    bindAction("host-add-btn", "Host added", async () => {
       await apiFetch("/api/recording-hosts", {
         method: "POST",
         body: JSON.stringify({
@@ -768,9 +859,9 @@
       document.getElementById("host-label").value = "";
       document.getElementById("host-userid").value = "";
       await refreshAll();
-    };
+    });
 
-    document.getElementById("am-save-btn").onclick = async () => {
+    bindAction("am-save-btn", "AutoMod settings", async () => {
       const words = document.getElementById("am-words").value
         .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
       const logCh = document.getElementById("am-log-channel").value;
@@ -792,31 +883,31 @@
         }),
       });
       await refreshAll();
-    };
+    });
 
-    document.getElementById("am-clear-all-btn").onclick = async () => {
+    bindAction("am-clear-all-btn", "Warnings cleared", async () => {
       await apiFetch("/api/automod/warnings/clear", { method: "POST" });
       await refreshAll();
-    };
+    });
 
-    document.getElementById("yt-save-channel-btn").onclick = async () => {
+    bindAction("yt-save-channel-btn", "YouTube channel", async () => {
       await apiFetch("/api/youtube/channel", {
         method: "POST",
-        body: JSON.stringify({ channel_id: Number(document.getElementById("yt-alert-channel").value) }),
+        body: JSON.stringify({ channel_id: mustSelectNumber("yt-alert-channel", "YouTube alert channel") }),
       });
       await refreshAll();
-    };
+    });
 
-    document.getElementById("yt-add-btn").onclick = async () => {
+    bindAction("yt-add-btn", "YouTuber tracked", async () => {
       await apiFetch("/api/youtube/add", {
         method: "POST",
         body: JSON.stringify({ query: document.getElementById("yt-query").value }),
       });
       document.getElementById("yt-query").value = "";
       await refreshAll();
-    };
+    });
 
-    document.getElementById("faq-add-btn").onclick = async () => {
+    bindAction("faq-add-btn", "FAQ added", async () => {
       await apiFetch("/api/faqs", {
         method: "POST",
         body: JSON.stringify({
@@ -827,9 +918,9 @@
       document.getElementById("faq-keywords").value = "";
       document.getElementById("faq-answer").value = "";
       await refreshAll();
-    };
+    });
 
-    document.getElementById("tk-save-btn").onclick = async () => {
+    bindAction("tk-save-btn", "Ticket settings", async () => {
       const cat = document.getElementById("tk-category").value;
       const staff = document.getElementById("tk-staff").value;
       const tr = document.getElementById("tk-transcript").value;
@@ -842,45 +933,11 @@
         }),
       });
       await refreshAll();
-    };
+    });
 
-    document.getElementById("tk-post-panel-btn").onclick = async () => {
+    bindAction("tk-post-panel-btn", "Ticket panel posted", async () => {
       await apiFetch("/api/tickets/panel", {
         method: "POST",
         body: JSON.stringify({
-          channel_id: Number(document.getElementById("tk-panel-channel").value),
-          title: document.getElementById("tk-panel-title").value,
-          description: document.getElementById("tk-panel-desc").value,
-        }),
-      });
-      await refreshAll();
-    };
-
-    document.getElementById("rr-add-row-btn").onclick = addRrRow;
-
-    document.getElementById("rr-create-btn").onclick = async () => {
-      const rows = Array.from(document.querySelectorAll("#rr-mappings .row"));
-      const mappings = rows.map(r => ({
-        emoji: r.querySelector("input").value.trim(),
-        role_id: Number(r.querySelector("select").value),
-      })).filter(m => m.emoji && m.role_id);
-
-      await apiFetch("/api/reaction-roles", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: Number(document.getElementById("rr-channel").value),
-          title: document.getElementById("rr-title").value,
-          description: document.getElementById("rr-desc").value,
-          mappings,
-        }),
-      });
-      document.getElementById("rr-mappings").innerHTML = "";
-      await refreshAll();
-    };
-
-    if (apiUrlInput.value && apiKeyInput.value) {
-      refreshAll();
-    }
-  </script>
-</body>
-</html>
+          channel_id: mustSelectNumber("tk-panel-channel", "ticket channel"),
+          title:
