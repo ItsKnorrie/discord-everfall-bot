@@ -1,0 +1,390 @@
+import os
+import re
+import json
+import asyncio
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import aiohttp
+import xml.etree.ElementTree as ET
+import uvicorn
+import discord
+from discord import app_commands
+from discord.ext import commands, tasks
+from dotenv import load_dotenv
+
+from api import create_api
+
+load_dotenv()
+TOKEN = os.getenv("DISCORD_TOKEN")
+
+CONFIG_FILE = "config.json"
+DEFAULT_TZ = "Europe/Brussels"
+
+# Put your permanent defaults here so they persist across Render restarts
+DEFAULT_CONFIG = {
+    "youtube_channel_id": None,  # Example: 123456789012345678
+    "youtubers": {
+        # "UCxxxxxxxxxxxxxxxxxxxxxx": {"name": "Knorrie", "last_video_id": None}
+    },
+    "faqs": [
+        {
+            "keywords": ["ip", "server ip", "how to join"],
+            "answer": "Check `#info` for the server IP and whitelist details!"
+        }
+    ]
+}
+
+
+def load_config() -> dict:
+    if not os.path.exists(CONFIG_FILE):
+        save_config(DEFAULT_CONFIG)
+        return json.loads(json.dumps(DEFAULT_CONFIG))
+    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_config(data: dict) -> None:
+    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+config = load_config()
+
+intents = discord.Intents.default()
+intents.message_content = True
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+
+async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
+    query = query.strip()
+
+    if re.fullmatch(r"UC[a-zA-Z0-9_-]{22}", query):
+        rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={query}"
+        async with session.get(rss_url) as resp:
+            if resp.status == 200:
+                xml_text = await resp.text()
+                root = ET.fromstring(xml_text)
+                title_el = root.find("{http://www.w3.org/2005/Atom}title")
+                name = title_el.text if title_el is not None else query
+                return query, name
+
+    if query.startswith("http"):
+        url = query
+    else:
+        handle = query if query.startswith("@") else f"@{query}"
+        url = f"https://www.youtube.com/{handle}"
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cookie": "SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmVuIAEaBgiA_LyaBg"
+    }
+
+    async with session.get(url, headers=headers, allow_redirects=True) as resp:
+        if resp.status != 200:
+            return None, None
+        html = await resp.text()
+
+    patterns = [
+        r'"externalId":"(UC[a-zA-Z0-9_-]{22})"',
+        r'"channelId":"(UC[a-zA-Z0-9_-]{22})"',
+        r'channel_id=(UC[a-zA-Z0-9_-]{22})',
+        r'https://www\.youtube\.com/channel/(UC[a-zA-Z0-9_-]{22})'
+    ]
+    channel_id = None
+    for pat in patterns:
+        match = re.search(pat, html)
+        if match:
+            channel_id = match.group(1)
+            break
+
+    if not channel_id:
+        return None, None
+
+    title_match = re.search(r'<meta property="og:title" content="([^"]+)"', html)
+    channel_name = title_match.group(1) if title_match else channel_id
+    return channel_id, channel_name
+
+
+class RecordingView(discord.ui.View):
+    def __init__(self, person: str, max_players: int, unix_ts: int, notes: str):
+        super().__init__(timeout=None)
+        self.person = person
+        self.max_players = max_players
+        self.unix_ts = unix_ts
+        self.notes = notes
+        self.joined: list[int] = []
+
+    def build_embed(self) -> discord.Embed:
+        embed = discord.Embed(
+            title=f"🎬 Recording Session — {self.person}",
+            description=self.notes or "Click below to claim a spot for this recording!",
+            color=discord.Color.orange()
+        )
+        embed.add_field(
+            name="🕒 When (Your Local Time)",
+            value=f"<t:{self.unix_ts}:F>\n(<t:{self.unix_ts}:R>)",
+            inline=False
+        )
+        mentions = "\n".join(f"• <@{uid}>" for uid in self.joined) or "*No one signed up yet*"
+        embed.add_field(
+            name=f"👥 Players Needed ({len(self.joined)}/{self.max_players})",
+            value=mentions,
+            inline=False
+        )
+        return embed
+
+    @discord.ui.button(label="Join Recording", style=discord.ButtonStyle.success, emoji="✅")
+    async def join_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        uid = interaction.user.id
+        if uid in self.joined:
+            await interaction.response.send_message("You're already signed up!", ephemeral=True)
+            return
+        if len(self.joined) >= self.max_players:
+            await interaction.response.send_message("This recording is already full!", ephemeral=True)
+            return
+        self.joined.append(uid)
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Leave", style=discord.ButtonStyle.secondary, emoji="❌")
+    async def leave_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        uid = interaction.user.id
+        if uid not in self.joined:
+            await interaction.response.send_message("You aren't on the list.", ephemeral=True)
+            return
+        self.joined.remove(uid)
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+
+@tasks.loop(minutes=3)
+async def check_youtube_uploads():
+    alert_channel_id = config.get("youtube_channel_id")
+    youtubers = config.get("youtubers", {})
+    if not alert_channel_id or not youtubers:
+        return
+
+    channel = bot.get_channel(int(alert_channel_id))
+    if not channel:
+        return
+
+    ns = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "yt": "http://www.youtube.com/xml/schemas/2015"
+    }
+
+    async with aiohttp.ClientSession() as session:
+        updated = False
+        for cid, info in list(youtubers.items()):
+            feed_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"
+            try:
+                async with session.get(feed_url, timeout=10) as resp:
+                    if resp.status != 200:
+                        continue
+                    xml_text = await resp.text()
+
+                root = ET.fromstring(xml_text)
+                entry = root.find("atom:entry", ns)
+                if entry is None:
+                    continue
+
+                video_id = entry.find("yt:videoId", ns).text
+                title = entry.find("atom:title", ns).text
+                link = f"https://www.youtube.com/watch?v={video_id}"
+
+                if not info.get("last_video_id"):
+                    info["last_video_id"] = video_id
+                    updated = True
+                    continue
+
+                if video_id != info["last_video_id"]:
+                    info["last_video_id"] = video_id
+                    updated = True
+                    await channel.send(
+                        f"📢 **{info['name']}** just uploaded a new video!\n**{title}**\n{link}"
+                    )
+            except Exception as e:
+                print(f"[YouTube Check Error] {cid}: {e}")
+
+        if updated:
+            save_config(config)
+
+
+@check_youtube_uploads.before_loop
+async def before_youtube_check():
+    await bot.wait_until_ready()
+
+
+yt_group = app_commands.Group(name="youtuber", description="Manage tracked YouTube channels")
+
+
+@yt_group.command(name="channel", description="Set the Discord channel for YouTube upload alerts")
+@app_commands.checks.has_permissions(manage_guild=True)
+async def yt_set_channel(interaction: discord.Interaction, channel: discord.TextChannel):
+    config["youtube_channel_id"] = channel.id
+    save_config(config)
+    await interaction.response.send_message(f"✅ YouTube upload alerts will post in {channel.mention}.", ephemeral=True)
+
+
+@yt_group.command(name="add", description="Track a YouTube channel by @handle, URL, or UC... ID")
+@app_commands.checks.has_permissions(manage_guild=True)
+async def yt_add(interaction: discord.Interaction, channel_query: str):
+    await interaction.response.defer(ephemeral=True)
+    async with aiohttp.ClientSession() as session:
+        cid, name = await resolve_youtube_channel(session, channel_query)
+
+    if not cid:
+        await interaction.followup.send("❌ Could not find that YouTube channel. Try pasting the `UC...` channel ID directly.")
+        return
+
+    config["youtubers"][cid] = {"name": name, "last_video_id": None}
+    save_config(config)
+    await interaction.followup.send(f"✅ Now tracking **{name}** (`{cid}`). Next new upload will post automatically!")
+
+
+@yt_group.command(name="remove", description="Stop tracking a YouTube channel")
+@app_commands.checks.has_permissions(manage_guild=True)
+async def yt_remove(interaction: discord.Interaction, channel_id_or_name: str):
+    target = channel_id_or_name.lower()
+    for cid, info in list(config["youtubers"].items()):
+        if cid.lower() == target or info["name"].lower() == target:
+            removed = config["youtubers"].pop(cid)
+            save_config(config)
+            await interaction.response.send_message(f"🗑️ Removed **{removed['name']}**.", ephemeral=True)
+            return
+    await interaction.response.send_message("❌ Channel not found in tracked list.", ephemeral=True)
+
+
+@yt_group.command(name="list", description="Show all tracked YouTube channels")
+async def yt_list(interaction: discord.Interaction):
+    youtubers = config.get("youtubers", {})
+    if not youtubers:
+        await interaction.response.send_message("No YouTube channels tracked yet.", ephemeral=True)
+        return
+    lines = [f"• **{info['name']}** (`{cid}`)" for cid, info in youtubers.items()]
+    await interaction.response.send_message("\n".join(lines), ephemeral=True)
+
+
+bot.tree.add_command(yt_group)
+
+
+@bot.tree.command(name="recording", description="Post a recording session signup embed")
+@app_commands.describe(
+    person="Who is recording (appears in the embed header)",
+    players="Total number of players needed",
+    date_time="Date & time in YYYY-MM-DD HH:MM (24h, e.g. 2026-12-26 20:00)",
+    notes="Optional details (e.g., modpack, server, voice channel)",
+    ping_role="Optional role to ping"
+)
+async def recording(
+    interaction: discord.Interaction,
+    person: str,
+    players: app_commands.Range[int, 1, 50],
+    date_time: str,
+    notes: str = "",
+    ping_role: discord.Role | None = None
+):
+    try:
+        dt = datetime.strptime(date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(DEFAULT_TZ))
+        unix_ts = int(dt.timestamp())
+    except ValueError:
+        await interaction.response.send_message(
+            "❌ Invalid date format. Use `YYYY-MM-DD HH:MM` (example: `2026-12-26 20:00`).",
+            ephemeral=True
+        )
+        return
+    except Exception as e:
+        await interaction.response.send_message(f"❌ Timezone error: `{e}`", ephemeral=True)
+        return
+
+    view = RecordingView(person=person, max_players=players, unix_ts=unix_ts, notes=notes)
+    content = ping_role.mention if ping_role else None
+    await interaction.response.send_message(content=content, embed=view.build_embed(), view=view)
+
+
+faq_group = app_commands.Group(name="faq", description="Manage automatic keyword replies")
+
+
+@faq_group.command(name="add", description="Add a keyword auto-reply")
+@app_commands.describe(
+    keywords="Comma-separated trigger phrases (e.g. 'server ip, how to join, modpack')",
+    answer="The reply the bot will send"
+)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def faq_add(interaction: discord.Interaction, keywords: str, answer: str):
+    kw_list = [k.strip().lower() for k in keywords.split(",") if k.strip()]
+    if not kw_list:
+        await interaction.response.send_message("❌ Provide at least one keyword.", ephemeral=True)
+        return
+    config["faqs"].append({"keywords": kw_list, "answer": answer})
+    save_config(config)
+    await interaction.response.send_message(f"✅ Added auto-reply for: `{', '.join(kw_list)}`", ephemeral=True)
+
+
+@faq_group.command(name="remove", description="Remove an auto-reply by its index number (see /faq list)")
+@app_commands.checks.has_permissions(manage_guild=True)
+async def faq_remove(interaction: discord.Interaction, index: int):
+    faqs = config.get("faqs", [])
+    if index < 1 or index > len(faqs):
+        await interaction.response.send_message("❌ Invalid FAQ number. Check `/faq list`.", ephemeral=True)
+        return
+    removed = faqs.pop(index - 1)
+    save_config(config)
+    await interaction.response.send_message(f"🗑️ Removed FAQ `{', '.join(removed['keywords'])}`.", ephemeral=True)
+
+
+@faq_group.command(name="list", description="List all configured keyword replies")
+async def faq_list(interaction: discord.Interaction):
+    faqs = config.get("faqs", [])
+    if not faqs:
+        await interaction.response.send_message("No keyword replies configured.", ephemeral=True)
+        return
+    lines = [
+        f"**{i}.** `{', '.join(item['keywords'])}` → {item['answer']}"
+        for i, item in enumerate(faqs, start=1)
+    ]
+    await interaction.response.send_message("\n".join(lines), ephemeral=True)
+
+
+bot.tree.add_command(faq_group)
+
+
+@bot.event
+async def on_message(message: discord.Message):
+    if message.author.bot or not message.guild:
+        return
+
+    content_lower = message.content.lower()
+    for item in config.get("faqs", []):
+        if any(re.search(rf"\b{re.escape(kw)}\b", content_lower) for kw in item["keywords"]):
+            await message.reply(item["answer"], mention_author=False)
+            break
+
+    await bot.process_commands(message)
+
+
+@bot.event
+async def on_ready():
+    await bot.tree.sync()
+    if not check_youtube_uploads.is_running():
+        check_youtube_uploads.start()
+    print(f"Logged in as {bot.user} | Slash commands synced.")
+
+
+async def main():
+    api_app = create_api(bot, config, save_config, resolve_youtube_channel, RecordingView, DEFAULT_TZ)
+    port = int(os.getenv("PORT", 8000))
+    server = uvicorn.Server(
+        uvicorn.Config(api_app, host="0.0.0.0", port=port, log_level="warning")
+    )
+    async with bot:
+        api_task = asyncio.create_task(server.serve())
+        try:
+            await bot.start(TOKEN)
+        finally:
+            server.should_exit = True
+            await api_task
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
