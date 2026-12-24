@@ -24,7 +24,10 @@ class AutoModManager:
         "warnings": {},
     }
 
-    INVITE_RE = re.compile(r"(?:https?://)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com/invite)/[a-zA-Z0-9-]+", re.I)
+    INVITE_RE = re.compile(
+        r"(?:https?://)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com/invite)/[a-zA-Z0-9-]+",
+        re.I,
+    )
     URL_RE = re.compile(r"https?://[^\s<>]+", re.I)
 
     def __init__(self, bot: discord.Client, config: dict, save_config_fn):
@@ -104,14 +107,15 @@ class AutoModManager:
 
         return None
 
-    async def enforce(self, message: discord.Message, reason: str) -> None:
+    async def warn_user(
+        self,
+        member: discord.Member,
+        reason: str,
+        channel: discord.abc.Messageable | None = None,
+        content_preview: str | None = None,
+    ) -> tuple[int, bool]:
         am = self.settings
-        try:
-            await message.delete()
-        except Exception:
-            pass
-
-        uid = str(message.author.id)
+        uid = str(member.id)
         warnings = am.setdefault("warnings", {})
         count = int(warnings.get(uid, 0)) + 1
         warnings[uid] = count
@@ -121,24 +125,15 @@ class AutoModManager:
         timeout_mins = int(am.get("timeout_minutes", 10))
         timed_out = False
 
-        if threshold > 0 and count >= threshold and timeout_mins > 0 and isinstance(message.author, discord.Member):
+        if threshold > 0 and count >= threshold and timeout_mins > 0:
             try:
-                await message.author.timeout(
+                await member.timeout(
                     discord.utils.utcnow() + timedelta(minutes=timeout_mins),
                     reason=f"AutoMod: {reason} ({count} warnings)",
                 )
                 timed_out = True
             except Exception:
                 timed_out = False
-
-        note = f"⚠️ {message.author.mention}, message removed: **{reason}** (Warning #{count})"
-        if timed_out:
-            note += f" — Timed out for **{timeout_mins}m**."
-
-        try:
-            await message.channel.send(note, delete_after=8)
-        except Exception:
-            pass
 
         log_ch_id = am.get("log_channel_id")
         if log_ch_id:
@@ -148,15 +143,45 @@ class AutoModManager:
                     title="🛡️ AutoMod Action",
                     color=discord.Color.red() if timed_out else discord.Color.orange(),
                 )
-                embed.add_field(name="User", value=f"{message.author.mention} (`{message.author.id}`)", inline=True)
-                embed.add_field(name="Channel", value=message.channel.mention, inline=True)
+                embed.add_field(name="User", value=f"{member.mention} (`{member.id}`)", inline=True)
+                if channel and hasattr(channel, "mention"):
+                    embed.add_field(name="Channel", value=channel.mention, inline=True)
                 embed.add_field(name="Reason", value=reason, inline=True)
                 embed.add_field(name="Warnings", value=str(count), inline=True)
                 if timed_out:
                     embed.add_field(name="Punishment", value=f"Timeout {timeout_mins}m", inline=True)
-                if message.content:
-                    embed.add_field(name="Content", value=message.content[:1000], inline=False)
+                if content_preview:
+                    embed.add_field(name="Content", value=content_preview[:1000], inline=False)
                 try:
                     await log_ch.send(embed=embed)
                 except Exception:
                     pass
+
+        return count, timed_out
+
+    async def enforce(self, message: discord.Message, reason: str) -> None:
+        am = self.settings
+        try:
+            await message.delete()
+        except Exception:
+            pass
+
+        if not isinstance(message.author, discord.Member):
+            return
+
+        count, timed_out = await self.warn_user(
+            message.author,
+            reason,
+            channel=message.channel,
+            content_preview=message.content,
+        )
+        timeout_mins = int(am.get("timeout_minutes", 10))
+
+        note = f"⚠️ {message.author.mention}, message removed: **{reason}** (Warning #{count})"
+        if timed_out:
+            note += f" — Timed out for **{timeout_mins}m**."
+
+        try:
+            await message.channel.send(note, delete_after=8)
+        except Exception:
+            pass
