@@ -82,7 +82,7 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem;
     }
-    h2, h3 { margin: 0 0 0.65rem; font-size: 1.08rem; }
+    h2 { margin: 0 0 0.65rem; font-size: 1.08rem; }
     .row { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.55rem; align-items: center; }
     input, select, button.action {
       padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid var(--border);
@@ -107,6 +107,7 @@
     .ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     code { background: var(--surface); padding: 0.15rem 0.42rem; border-radius: 6px; color: #b7f0ac; }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0 0; }
+    label.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--text); cursor: pointer; }
     #toast {
       position: fixed; bottom: 1.25rem; right: 1.25rem; background: var(--surface);
       border: 1px solid var(--border); padding: 0.7rem 1rem; border-radius: 12px;
@@ -133,6 +134,7 @@
         <button class="nav-item active" data-panel="panel-connection" onclick="openPanel('panel-connection', this)">🔌 Connection</button>
         <button class="nav-item" data-panel="panel-tickets" onclick="openPanel('panel-tickets', this)">🎟️ Tickets</button>
         <button class="nav-item" data-panel="panel-recording" onclick="openPanel('panel-recording', this)">🎬 Recording Embeds</button>
+        <button class="nav-item" data-panel="panel-reactions" onclick="openPanel('panel-reactions', this)">🎭 Reaction Roles</button>
         <button class="nav-item" data-panel="panel-youtube" onclick="openPanel('panel-youtube', this)">📢 YouTube Alerts</button>
         <button class="nav-item" data-panel="panel-faq" onclick="openPanel('panel-faq', this)">💬 Keyword FAQs</button>
       </nav>
@@ -198,13 +200,45 @@
           <h2>Post Recording Signup Embed</h2>
           <div class="row">
             <select id="recChannel" style="flex: 1; min-width: 180px;"></select>
-            <input id="recPerson" placeholder="Person recording" style="flex: 1; min-width: 160px;" />
-            <input id="recPlayers" type="number" min="1" max="50" value="4" style="width: 88px;" />
+            <select id="recMemberSelect" onchange="fillPersonFromMember()" style="flex: 1; min-width: 180px;">
+              <option value="">Tag member (optional)</option>
+            </select>
+            <input id="recPerson" placeholder="@knorrie of naam" style="flex: 1; min-width: 160px;" />
+          </div>
+          <div class="row">
+            <input id="recPlayers" type="number" min="1" max="50" value="4" style="width: 95px;" />
+            <label class="check"><input id="recUnlimited" type="checkbox" onchange="togglePlayersInput()" /> As much as possible</label>
             <input id="recTime" type="datetime-local" style="min-width: 200px;" />
           </div>
           <div class="row">
             <input id="recNotes" placeholder="Notes" style="flex: 2; min-width: 220px;" />
             <button class="action" onclick="postRecording()">Post Embed</button>
+          </div>
+        </section>
+
+        <section id="panel-reactions" class="panel">
+          <div class="card">
+            <h2>Create Reaction Role Panel</h2>
+            <div class="row">
+              <select id="rrChannel" style="flex: 1; min-width: 180px;"></select>
+              <input id="rrTitle" value="Roles" placeholder="Embed title" style="flex: 1; min-width: 160px;" />
+              <input id="rrDesc" value="React below to pick your roles." placeholder="Description" style="flex: 2; min-width: 200px;" />
+            </div>
+            <div id="rrRows">
+              <div class="row rr-row">
+                <input class="rr-emoji" placeholder="Emoji (⚔️)" style="width: 120px;" />
+                <select class="rr-role" style="flex: 1; min-width: 200px;"></select>
+              </div>
+            </div>
+            <div class="row">
+              <button class="action secondary" onclick="addReactionRoleRow()">+ Add Role Row</button>
+              <button class="action" onclick="createReactionRolePanel()">Post Reaction Roles</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Active Reaction Role Panels</h2>
+            <ul id="rrList"></ul>
           </div>
         </section>
 
@@ -238,6 +272,7 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
+    let cachedRoles = [];
 
     function useFallbackIcon() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#3a6b35"/><polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#68b85b" stroke="#111" stroke-width="3"/><path d="M21 17h23v8H29v4h12v7H29v4h15v8H21z" fill="#89d678" stroke="#111" stroke-width="2.5"/></svg>`;
@@ -270,6 +305,7 @@
         $("activeHeading").textContent = btn.textContent.replace(/^[^\s]+\s*/, "").trim();
       }
       if (panelId === "panel-tickets") loadTickets();
+      if (panelId === "panel-reactions") loadReactionRoles();
       if (window.innerWidth <= 760) toggleSidebar(false);
     }
 
@@ -298,6 +334,32 @@
       return data;
     }
 
+    function togglePlayersInput() {
+      $("recPlayers").disabled = $("recUnlimited").checked;
+    }
+
+    function fillPersonFromMember() {
+      const id = $("recMemberSelect").value;
+      if (id) $("recPerson").value = `<@${id}>`;
+    }
+
+    function renderRoleSelects() {
+      const roleOpts = `<option value="">Kies rol</option>` + cachedRoles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+      document.querySelectorAll(".rr-role").forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = roleOpts;
+        if (prev) sel.value = prev;
+      });
+    }
+
+    function addReactionRoleRow() {
+      const div = document.createElement("div");
+      div.className = "row rr-row";
+      div.innerHTML = `<input class="rr-emoji" placeholder="Emoji (🛡️)" style="width: 120px;" /><select class="rr-role" style="flex: 1; min-width: 200px;"></select>`;
+      $("rrRows").appendChild(div);
+      renderRoleSelects();
+    }
+
     async function connectAndLoad() {
       localStorage.setItem("bot_api_url", baseUrl());
       localStorage.setItem("bot_api_key", $("apiKey").value.trim());
@@ -314,13 +376,18 @@
         $("channelSelect").innerHTML = opts;
         $("recChannel").innerHTML = opts;
         $("tPanelChannel").innerHTML = opts;
+        $("rrChannel").innerHTML = opts;
         $("tTranscriptChannel").innerHTML = `<option value="">No transcript channel</option>` + opts;
 
         const cats = state.categories || [];
         $("tCategory").innerHTML = `<option value="">No category</option>` + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
 
-        const roles = state.roles || [];
-        $("tStaffRole").innerHTML = `<option value="">No staff role</option>` + roles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+        cachedRoles = state.roles || [];
+        $("tStaffRole").innerHTML = `<option value="">No staff role</option>` + cachedRoles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+        renderRoleSelects();
+
+        const members = state.members || [];
+        $("recMemberSelect").innerHTML = `<option value="">Tag member (optional)</option>` + members.map(m => `<option value="${m.id}">@${m.username} (${m.name})</option>`).join("");
 
         const ts = state.ticket_settings || {};
         if (ts.category_id) $("tCategory").value = ts.category_id;
@@ -338,7 +405,7 @@
           ? faqs.map((f, i) => `<li style="flex-direction:row;"><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="small danger" onclick="delFaq(${i})">Delete</button></li>`).join("")
           : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
 
-        await loadTickets();
+        await Promise.all([loadTickets(), loadReactionRoles()]);
       } catch (e) {
         setBadge("Error", "err");
         notify("Error: " + e.message);
@@ -372,9 +439,7 @@
               </li>
             `).join("")
           : `<li style="color: var(--muted);">No open tickets.</li>`;
-      } catch (e) {
-        notify("Error: " + e.message);
-      }
+      } catch (e) { notify("Error: " + e.message); }
     }
 
     async function postTicketPanel() {
@@ -423,6 +488,54 @@
         await api(`/api/tickets/${id}/close`, "POST");
         notify("Ticket closed & transcript saved.");
         loadTickets();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function createReactionRolePanel() {
+      const mappings = [];
+      document.querySelectorAll("#rrRows .rr-row").forEach(row => {
+        const emoji = row.querySelector(".rr-emoji").value.trim();
+        const role_id = row.querySelector(".rr-role").value;
+        if (emoji && role_id) mappings.push({ emoji, role_id });
+      });
+      if (!mappings.length) return notify("Add at least one emoji + role.");
+      try {
+        await api("/api/reaction-roles", "POST", {
+          channel_id: String($("rrChannel").value),
+          title: $("rrTitle").value,
+          description: $("rrDesc").value,
+          mappings,
+        });
+        notify("Reaction role panel posted!");
+        loadReactionRoles();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function loadReactionRoles() {
+      try {
+        const res = await api("/api/reaction-roles");
+        const panels = res.panels || [];
+        $("rrList").innerHTML = panels.length
+          ? panels.map(p => `
+              <li>
+                <div class="ticket-top">
+                  <div>
+                    <strong>${p.title}</strong> <code>${p.message_id}</code>
+                    <div class="hint">${p.roles.map(r => `${r.emoji} @${r.role_name}`).join(" • ")}</div>
+                  </div>
+                  <button class="small danger" onclick="deleteReactionRole('${p.message_id}')">Delete</button>
+                </div>
+              </li>
+            `).join("")
+          : `<li style="color: var(--muted);">No reaction role panels.</li>`;
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function deleteReactionRole(messageId) {
+      try {
+        await api(`/api/reaction-roles/${encodeURIComponent(messageId)}`, "DELETE");
+        notify("Deleted panel.");
+        loadReactionRoles();
       } catch (e) { notify("Error: " + e.message); }
     }
 
@@ -485,13 +598,15 @@
     async function postRecording() {
       const chVal = $("recChannel").value;
       const rawTime = $("recTime").value;
+      const unlimited = $("recUnlimited").checked;
       if (!chVal) return notify("Connect first.");
       if (!$("recPerson").value.trim() || !rawTime) return notify("Fill person and time.");
       try {
         await api("/api/recording", "POST", {
           channel_id: String(chVal),
           person: $("recPerson").value.trim(),
-          players: Number($("recPlayers").value),
+          players: unlimited ? null : Number($("recPlayers").value),
+          unlimited,
           date_time: rawTime.replace("T", " "),
           notes: $("recNotes").value.trim(),
         });
