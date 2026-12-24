@@ -217,15 +217,18 @@ class TicketManager:
         else:
             await ch.set_permissions(member, overwrite=None)
 
-    async def build_transcript(self, ch: discord.TextChannel) -> bytes:
+    async def collect_transcript_data(self, ch: discord.TextChannel) -> tuple[bytes, dict[int, discord.User | discord.Member]]:
         lines = [f"Transcript for #{ch.name} ({ch.id})", "=" * 50]
+        senders: dict[int, discord.User | discord.Member] = {}
         async for msg in ch.history(limit=500, oldest_first=True):
+            if not msg.author.bot:
+                senders[msg.author.id] = msg.author
             ts = msg.created_at.strftime("%Y-%m-%d %H:%M:%S UTC")
             content = msg.content or ""
             if msg.attachments:
                 content += " " + " ".join(a.url for a in msg.attachments)
             lines.append(f"[{ts}] {msg.author}: {content}")
-        return ("\n".join(lines)).encode("utf-8")
+        return ("\n".join(lines)).encode("utf-8"), senders
 
     async def close_channel(self, ch, closed_by: str = "Dashboard"):
         cid_str = str(ch.id)
@@ -236,11 +239,22 @@ class TicketManager:
         if transcript_cid and isinstance(ch, discord.TextChannel):
             try:
                 log_ch = self.bot.get_channel(int(transcript_cid)) or await self.bot.fetch_channel(int(transcript_cid))
-                data = await self.build_transcript(ch)
+                data, senders = await self.collect_transcript_data(ch)
                 file = discord.File(io.BytesIO(data), filename=f"{ch.name}-transcript.txt")
+
+                owner_id = meta.get("owner_id")
+                owner_name = meta.get("owner_name", "Unknown")
+                opened_line = f"{owner_name} (<@{owner_id}>)" if owner_id else owner_name
+
+                active_users = ", ".join(f"{u} (<@{uid}>)" for uid, u in senders.items()) or "*Geen*"
+
                 embed = discord.Embed(
                     title=f"Ticket Closed: #{ch.name}",
-                    description=f"Closed by: **{closed_by}**\nOpened by: <@{meta.get('owner_id', '')}>",
+                    description=(
+                        f"Closed by: **{closed_by}**\n"
+                        f"Opened by: **{opened_line}**\n"
+                        f"Active users: {active_users}"
+                    ),
                     color=0xC94A4A,
                 )
                 await log_ch.send(embed=embed, file=file)
