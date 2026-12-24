@@ -940,4 +940,41 @@
         method: "POST",
         body: JSON.stringify({
           channel_id: mustSelectNumber("tk-panel-channel", "ticket channel"),
-          title:
+          title: document.getElementById("tk-panel-title").value,
+          description: document.getElementById("tk-panel-desc").value,
+        }),
+      });
+      await refreshAll();
+    });
+
+    document.getElementById("rr-add-row-btn").onclick = addRrRow;
+
+    bindAction("rr-create-btn", "Reaction role panel posted", async () => {
+      const rows = Array.from(document.querySelectorAll("#rr-mappings .row"));
+      const mappings = rows.map(r => ({
+        emoji: r.querySelector("input").value.trim(),
+        role_id: Number(r.querySelector("select").value),
+      })).filter(m => m.emoji && m.role_id);
+
+      await apiFetch("/api/reaction-roles", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: mustSelectNumber("rr-channel", "reaction role channel"),
+          title: document.getElementById("rr-title").value,
+          description: document.getElementById("rr-desc").value,
+          mappings,
+        }),
+      });
+      document.getElementById("rr-mappings").innerHTML = "";
+      await refreshAll();
+    });
+
+    if (apiUrlInput.value && apiKeyInput.value) {
+      refreshAll().catch(err => {
+        statusEl.textContent = `Error: ${err.message}`;
+        showToast(err.message, true);
+      });
+    }
+  </script>
+</body>
+</html>
