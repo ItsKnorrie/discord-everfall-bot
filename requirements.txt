@@ -4,3 +4,4 @@ python-dotenv
 tzdata
 fastapi
 uvicorn
+firebase-admin
