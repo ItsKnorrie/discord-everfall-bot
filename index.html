@@ -273,6 +273,7 @@
   <script>
     const $ = (id) => document.getElementById(id);
     let cachedRoles = [];
+    let cachedFaqs = [];
 
     function useFallbackIcon() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#3a6b35"/><polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#68b85b" stroke="#111" stroke-width="3"/><path d="M21 17h23v8H29v4h12v7H29v4h15v8H21z" fill="#89d678" stroke="#111" stroke-width="2.5"/></svg>`;
@@ -360,6 +361,47 @@
       renderRoleSelects();
     }
 
+    function renderFaqs() {
+      $("faqList").innerHTML = cachedFaqs.length
+        ? cachedFaqs.map((f, i) => `
+            <li>
+              <div class="ticket-top">
+                <span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span>
+                <div class="row" style="margin:0;">
+                  <button class="small secondary" onclick="startEditFaq(${i})">Edit</button>
+                  <button class="small danger" onclick="delFaq(${i})">Delete</button>
+                </div>
+              </div>
+              <div id="faq-edit-${i}" class="row" style="display:none;">
+                <input id="faq-kw-${i}" value="${f.keywords.join(", ")}" style="flex:1; min-width:180px;" />
+                <input id="faq-ans-${i}" value="${f.answer.replace(/"/g, "&quot;")}" style="flex:2; min-width:220px;" />
+                <button class="small action" onclick="saveEditFaq(${i})">Save</button>
+                <button class="small secondary" onclick="cancelEditFaq(${i})">Cancel</button>
+              </div>
+            </li>
+          `).join("")
+        : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
+    }
+
+    function startEditFaq(i) {
+      $(`faq-edit-${i}`).style.display = "flex";
+    }
+
+    function cancelEditFaq(i) {
+      $(`faq-edit-${i}`).style.display = "none";
+    }
+
+    async function saveEditFaq(i) {
+      const keywords = $(`faq-kw-${i}`).value.split(",").map(s => s.trim()).filter(Boolean);
+      const answer = $(`faq-ans-${i}`).value.trim();
+      if (!keywords.length || !answer) return notify("Enter keywords and answer.");
+      try {
+        await api(`/api/faqs/${i}`, "PUT", { keywords, answer });
+        notify("Updated FAQ.");
+        connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
     async function connectAndLoad() {
       localStorage.setItem("bot_api_url", baseUrl());
       localStorage.setItem("bot_api_key", $("apiKey").value.trim());
@@ -400,10 +442,8 @@
           ? ytEntries.map(([cid, info]) => `<li style="flex-direction:row;"><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="small danger" onclick="delYt('${cid}')">Remove</button></li>`).join("")
           : `<li style="color: var(--muted);">No YouTube channels tracked yet.</li>`;
 
-        const faqs = state.faqs || [];
-        $("faqList").innerHTML = faqs.length
-          ? faqs.map((f, i) => `<li style="flex-direction:row;"><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="small danger" onclick="delFaq(${i})">Delete</button></li>`).join("")
-          : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
+        cachedFaqs = state.faqs || [];
+        renderFaqs();
 
         await Promise.all([loadTickets(), loadReactionRoles()]);
       } catch (e) {
