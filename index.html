@@ -154,10 +154,7 @@
       background: #2a342a;
       color: var(--accent);
     }
-    #status {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
+    #status { font-size: 0.85rem; color: var(--muted); }
     #toast {
       position: fixed;
       right: 20px;
@@ -198,44 +195,20 @@
   </nav>
 
   <main>
-    <!-- RECORDINGS TAB -->
     <section id="tab-recordings" class="tab active">
       <div class="card">
         <h2>Post Recording Signup Embed</h2>
         <div class="grid">
-          <label>
-            Channel
-            <select id="rec-channel"></select>
-          </label>
-          <label>
-            Host (Allowed Hosts)
-            <select id="rec-host"></select>
-          </label>
-          <label>
-            Embed Color
-            <input type="color" id="rec-color" value="#68b85b" />
-          </label>
-          <label>
-            Recording Date &amp; Time
-            <input type="datetime-local" id="rec-datetime" />
-          </label>
-          <label>
-            Reminder Date &amp; Time (optional)
-            <input type="datetime-local" id="rec-reminder-datetime" />
-          </label>
-          <label>
-            Players Needed
-            <input type="number" id="rec-players" min="0" max="50" value="4" />
-          </label>
-          <label>
-            Ping Role (optional)
-            <select id="rec-role"><option value="">None</option></select>
-          </label>
+          <label>Channel <select id="rec-channel"></select></label>
+          <label>Host (Allowed Hosts) <select id="rec-host"></select></label>
+          <label>Embed Color <input type="color" id="rec-color" value="#68b85b" /></label>
+          <label>Recording Date &amp; Time <input type="datetime-local" id="rec-datetime" /></label>
+          <label>Reminder Date &amp; Time (optional) <input type="datetime-local" id="rec-reminder-datetime" /></label>
+          <label>Players Needed <input type="number" id="rec-players" min="0" max="50" value="4" /></label>
+          <label>Ping Role (optional) <select id="rec-role"><option value="">None</option></select></label>
         </div>
         <div class="row">
-          <label class="inline">
-            <input type="checkbox" id="rec-unlimited" /> As much as possible (unlimited players)
-          </label>
+          <label class="inline"><input type="checkbox" id="rec-unlimited" /> As much as possible (unlimited players)</label>
         </div>
         <label style="margin-top: 12px;">
           Notes / Details
@@ -249,22 +222,11 @@
       <div class="card">
         <h3>Allowed Recording Hosts &amp; Colors</h3>
         <div class="grid">
-          <label>
-            Display Label
-            <input id="host-label" placeholder="e.g. Knorrie" />
-          </label>
-          <label>
-            Discord User ID (optional, for ping)
-            <input id="host-userid" placeholder="123456789012345678" />
-          </label>
-          <label>
-            Default Color
-            <input type="color" id="host-color" value="#68b85b" />
-          </label>
+          <label>Display Label <input id="host-label" placeholder="e.g. Knorrie" /></label>
+          <label>Discord User ID (optional, for ping) <input id="host-userid" placeholder="123456789012345678" /></label>
+          <label>Default Color <input type="color" id="host-color" value="#68b85b" /></label>
         </div>
-        <div class="row">
-          <button id="host-add-btn" type="button">Add Host</button>
-        </div>
+        <div class="row"><button id="host-add-btn" type="button">Add Host</button></div>
         <div id="hosts-list"></div>
       </div>
 
@@ -274,7 +236,6 @@
       </div>
     </section>
 
-    <!-- AUTOMOD TAB -->
     <section id="tab-automod" class="tab">
       <div class="card">
         <h2>AutoMod Controls</h2>
@@ -284,38 +245,14 @@
           <label class="inline"><input type="checkbox" id="am-links" /> Block External Links</label>
         </div>
         <div class="grid" style="margin-top: 12px;">
-          <label>
-            Log Channel
-            <select id="am-log-channel"><option value="">None</option></select>
-          </label>
-          <label>
-            Max Mentions
-            <input type="number" id="am-mentions" min="1" max="25" value="5" />
-          </label>
-          <label>
-            Max Lines
-            <input type="number" id="am-lines" min="2" max="50" value="12" />
-          </label>
-          <label>
-            Caps Percent Threshold (%)
-            <input type="number" id="am-caps-pct" min="30" max="100" value="75" />
-          </label>
-          <label>
-            Spam Messages Limit
-            <input type="number" id="am-spam-msgs" min="2" max="20" value="5" />
-          </label>
-          <label>
-            Spam Window (seconds)
-            <input type="number" id="am-spam-secs" min="2" max="30" value="6" />
-          </label>
-          <label>
-            Warnings Before Timeout
-            <input type="number" id="am-warn-threshold" min="1" max="10" value="3" />
-          </label>
-          <label>
-            Timeout Duration (minutes)
-            <input type="number" id="am-timeout" min="0" max="1440" value="10" />
-          </label>
+          <label>Log Channel <select id="am-log-channel"><option value="">None</option></select></label>
+          <label>Max Mentions <input type="number" id="am-mentions" min="1" max="25" value="5" /></label>
+          <label>Max Lines <input type="number" id="am-lines" min="2" max="50" value="12" /></label>
+          <label>Caps Percent Threshold (%) <input type="number" id="am-caps-pct" min="30" max="100" value="75" /></label>
+          <label>Spam Messages Limit <input type="number" id="am-spam-msgs" min="2" max="20" value="5" /></label>
+          <label>Spam Window (seconds) <input type="number" id="am-spam-secs" min="2" max="30" value="6" /></label>
+          <label>Warnings Before Timeout <input type="number" id="am-warn-threshold" min="1" max="10" value="3" /></label>
+          <label>Timeout Duration (minutes) <input type="number" id="am-timeout" min="0" max="1440" value="10" /></label>
         </div>
         <label style="margin-top: 12px;">
           Blocked Words (comma-separated)
@@ -333,7 +270,6 @@
       </div>
     </section>
 
-    <!-- YOUTUBE TAB -->
     <section id="tab-youtube" class="tab">
       <div class="card">
         <h2>YouTube Upload Alerts</h2>
@@ -349,69 +285,40 @@
       </div>
     </section>
 
-    <!-- FAQS TAB -->
     <section id="tab-faqs" class="tab">
       <div class="card">
         <h2>Keyword Auto-Replies</h2>
         <div class="grid">
-          <label>
-            Keywords (comma-separated)
-            <input id="faq-keywords" placeholder="ip, server ip, join" />
-          </label>
-          <label>
-            Reply Message
-            <input id="faq-answer" placeholder="Check #info for the IP!" />
-          </label>
+          <label>Keywords (comma-separated) <input id="faq-keywords" placeholder="ip, server ip, join" /></label>
+          <label>Reply Message <input id="faq-answer" placeholder="Check #info for the IP!" /></label>
         </div>
-        <div class="row">
-          <button id="faq-add-btn" type="button">Add FAQ</button>
-        </div>
+        <div class="row"><button id="faq-add-btn" type="button">Add FAQ</button></div>
         <div id="faq-list"></div>
       </div>
     </section>
 
-    <!-- TICKETS TAB -->
     <section id="tab-tickets" class="tab">
       <div class="card">
         <h2>Ticket Settings</h2>
         <div class="grid">
-          <label>
-            Ticket Category
-            <select id="tk-category"><option value="">None</option></select>
-          </label>
-          <label>
-            Staff Role
-            <select id="tk-staff"><option value="">None</option></select>
-          </label>
-          <label>
-            Transcript Channel
-            <select id="tk-transcript"><option value="">None</option></select>
-          </label>
+          <label>Ticket Category <select id="tk-category"><option value="">None</option></select></label>
+          <label>Staff Role <select id="tk-staff"><option value="">None</option></select></label>
+          <label>Transcript Channel <select id="tk-transcript"><option value="">None</option></select></label>
         </div>
-        <div class="row">
-          <button id="tk-save-btn" type="button">Save Ticket Settings</button>
-        </div>
+        <div class="row"><button id="tk-save-btn" type="button">Save Ticket Settings</button></div>
       </div>
 
       <div class="card">
         <h3>Post Ticket Panel</h3>
         <div class="grid">
-          <label>
-            Channel
-            <select id="tk-panel-channel"></select>
-          </label>
-          <label>
-            Title
-            <input id="tk-panel-title" value="🎫 Support Tickets" />
-          </label>
+          <label>Channel <select id="tk-panel-channel"></select></label>
+          <label>Title <input id="tk-panel-title" value="🎫 Support Tickets" /></label>
         </div>
         <label style="margin-top: 12px;">
           Description
           <textarea id="tk-panel-desc" rows="2">Click below to open a private support ticket.</textarea>
         </label>
-        <div class="row">
-          <button id="tk-post-panel-btn" type="button">Post Panel</button>
-        </div>
+        <div class="row"><button id="tk-post-panel-btn" type="button">Post Panel</button></div>
       </div>
 
       <div class="card">
@@ -420,19 +327,12 @@
       </div>
     </section>
 
-    <!-- REACTION ROLES TAB -->
     <section id="tab-roles" class="tab">
       <div class="card">
         <h2>Create Reaction Role Panel</h2>
         <div class="grid">
-          <label>
-            Channel
-            <select id="rr-channel"></select>
-          </label>
-          <label>
-            Panel Title
-            <input id="rr-title" value="🎭 Self-Assignable Roles" />
-          </label>
+          <label>Channel <select id="rr-channel"></select></label>
+          <label>Panel Title <input id="rr-title" value="🎭 Self-Assignable Roles" /></label>
         </div>
         <label style="margin-top: 12px;">
           Description
@@ -530,7 +430,7 @@
       selectEl.innerHTML = includeEmpty ? `<option value="">${emptyLabel}</option>` : "";
       for (const item of items) {
         const opt = document.createElement("option");
-        opt.value = item.id;
+        opt.value = String(item.id);
         opt.textContent = item.name;
         selectEl.appendChild(opt);
       }
@@ -539,10 +439,10 @@
       }
     }
 
-    function mustSelectNumber(id, label) {
+    function mustSelectId(id, label) {
       const val = document.getElementById(id).value;
       if (!val) throw new Error(`Select a ${label} first.`);
-      return Number(val);
+      return String(val);
     }
 
     async function refreshAll() {
@@ -550,14 +450,15 @@
       state = await apiFetch("/api/overview");
       statusEl.textContent = `Connected: ${state.bot_name} • ${state.guild_name} (${state.member_count} members)`;
 
-      const ch = (state.channels || []).map(c => ({ id: c.id, name: `#${c.name}` }));
-      const roles = (state.roles || []).map(r => ({ id: r.id, name: `@${r.name}` }));
+      const ch = (state.channels || []).map(c => ({ id: String(c.id), name: `#${c.name}` }));
+      const roles = (state.roles || []).map(r => ({ id: String(r.id), name: `@${r.name}` }));
+      const cats = (state.categories || []).map(c => ({ id: String(c.id), name: c.name }));
 
       fillSelect(document.getElementById("rec-channel"), ch);
       fillSelect(document.getElementById("rec-role"), roles, true, "None");
       fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
       fillSelect(document.getElementById("yt-alert-channel"), ch);
-      fillSelect(document.getElementById("tk-category"), state.categories || [], true, "None");
+      fillSelect(document.getElementById("tk-category"), cats, true, "None");
       fillSelect(document.getElementById("tk-staff"), roles, true, "None");
       fillSelect(document.getElementById("tk-transcript"), ch, true, "None");
       fillSelect(document.getElementById("tk-panel-channel"), ch);
@@ -661,7 +562,7 @@
         return;
       }
       for (const [uid, count] of warns) {
-        const m = (state.members || []).find(x => x.id === uid);
+        const m = (state.members || []).find(x => String(x.id) === String(uid));
         const label = m ? `${m.name} (@${m.username})` : uid;
         const div = document.createElement("div");
         div.className = "list-item";
@@ -683,7 +584,7 @@
     }
 
     function renderYouTube() {
-      document.getElementById("yt-alert-channel").value = state.youtube_channel_id || "";
+      document.getElementById("yt-alert-channel").value = state.youtube_channel_id ? String(state.youtube_channel_id) : "";
       const list = document.getElementById("yt-list");
       list.innerHTML = "";
       for (const [cid, info] of Object.entries(state.youtubers || {})) {
@@ -770,7 +671,7 @@
       emoji.placeholder = "Emoji (e.g. 🎮)";
       emoji.size = 14;
       const roleSel = document.createElement("select");
-      if (state) fillSelect(roleSel, (state.roles || []).map(r => ({ id: r.id, name: `@${r.name}` })));
+      if (state) fillSelect(roleSel, (state.roles || []).map(r => ({ id: String(r.id), name: `@${r.name}` })));
       const rem = document.createElement("button");
       rem.type = "button";
       rem.className = "danger";
@@ -833,13 +734,13 @@
       await apiFetch("/api/recording", {
         method: "POST",
         body: JSON.stringify({
-          channel_id: mustSelectNumber("rec-channel", "channel"),
+          channel_id: mustSelectId("rec-channel", "channel"),
           person,
           date_time: rawDt.replace("T", " "),
           reminder_date_time: rawRem ? rawRem.replace("T", " ") : null,
           players: Number(document.getElementById("rec-players").value || 0),
           notes: document.getElementById("rec-notes").value,
-          ping_role_id: document.getElementById("rec-role").value ? Number(document.getElementById("rec-role").value) : null,
+          ping_role_id: document.getElementById("rec-role").value || null,
           as_much_as_possible: document.getElementById("rec-unlimited").checked,
           color: document.getElementById("rec-color").value,
         }),
@@ -871,7 +772,7 @@
           enabled: document.getElementById("am-enabled").checked,
           block_invites: document.getElementById("am-invites").checked,
           block_links: document.getElementById("am-links").checked,
-          log_channel_id: logCh ? Number(logCh) : null,
+          log_channel_id: logCh || null,
           max_mentions: Number(document.getElementById("am-mentions").value || 5),
           max_lines: Number(document.getElementById("am-lines").value || 12),
           caps_percent: Number(document.getElementById("am-caps-pct").value || 75),
@@ -893,7 +794,7 @@
     bindAction("yt-save-channel-btn", "YouTube channel", async () => {
       await apiFetch("/api/youtube/channel", {
         method: "POST",
-        body: JSON.stringify({ channel_id: mustSelectNumber("yt-alert-channel", "YouTube alert channel") }),
+        body: JSON.stringify({ channel_id: mustSelectId("yt-alert-channel", "YouTube alert channel") }),
       });
       await refreshAll();
     });
@@ -927,9 +828,9 @@
       await apiFetch("/api/tickets/settings", {
         method: "POST",
         body: JSON.stringify({
-          category_id: cat ? Number(cat) : null,
-          staff_role_id: staff ? Number(staff) : null,
-          transcript_channel_id: tr ? Number(tr) : null,
+          category_id: cat || null,
+          staff_role_id: staff || null,
+          transcript_channel_id: tr || null,
         }),
       });
       await refreshAll();
@@ -939,7 +840,7 @@
       await apiFetch("/api/tickets/panel", {
         method: "POST",
         body: JSON.stringify({
-          channel_id: mustSelectNumber("tk-panel-channel", "ticket channel"),
+          channel_id: mustSelectId("tk-panel-channel", "ticket channel"),
           title: document.getElementById("tk-panel-title").value,
           description: document.getElementById("tk-panel-desc").value,
         }),
@@ -953,13 +854,13 @@
       const rows = Array.from(document.querySelectorAll("#rr-mappings .row"));
       const mappings = rows.map(r => ({
         emoji: r.querySelector("input").value.trim(),
-        role_id: Number(r.querySelector("select").value),
+        role_id: String(r.querySelector("select").value),
       })).filter(m => m.emoji && m.role_id);
 
       await apiFetch("/api/reaction-roles", {
         method: "POST",
         body: JSON.stringify({
-          channel_id: mustSelectNumber("rr-channel", "reaction role channel"),
+          channel_id: mustSelectId("rr-channel", "reaction role channel"),
           title: document.getElementById("rr-title").value,
           description: document.getElementById("rr-desc").value,
           mappings,
