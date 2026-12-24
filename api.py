@@ -173,6 +173,18 @@ def create_api(
         save_config_fn(config)
         return {"ok": True, "count": len(config["faqs"])}
 
+    @app.put("/api/faqs/{index}", dependencies=[Depends(require_key)])
+    def edit_faq(index: int, payload: FaqPayload):
+        faqs = config.get("faqs", [])
+        if index < 0 or index >= len(faqs):
+            raise HTTPException(status_code=404, detail="FAQ index out of range")
+        cleaned = [k.strip().lower() for k in payload.keywords if k.strip()]
+        if not cleaned or not payload.answer.strip():
+            raise HTTPException(status_code=400, detail="Keywords and answer are required")
+        faqs[index] = {"keywords": cleaned, "answer": payload.answer.strip()}
+        save_config_fn(config)
+        return {"ok": True, "faq": faqs[index]}
+
     @app.delete("/api/faqs/{index}", dependencies=[Depends(require_key)])
     def remove_faq(index: int):
         faqs = config.get("faqs", [])
