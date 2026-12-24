@@ -17,8 +17,20 @@ def verify_key(x_dashboard_key: str | None = Header(default=None)):
         raise HTTPException(status_code=401, detail="Invalid or missing dashboard key")
 
 
+def _to_int_id(value: str | int | None) -> int | None:
+    if value is None:
+        return None
+    s = str(value).strip()
+    if not s:
+        return None
+    try:
+        return int(s)
+    except ValueError:
+        return None
+
+
 class YouTubeChannelPayload(BaseModel):
-    channel_id: int
+    channel_id: str | int
 
 
 class YouTubeAddPayload(BaseModel):
@@ -31,13 +43,13 @@ class FaqPayload(BaseModel):
 
 
 class RecordingPayload(BaseModel):
-    channel_id: int
+    channel_id: str | int
     person: str
     date_time: str
     reminder_date_time: str | None = None
     players: int = 0
     notes: str = ""
-    ping_role_id: int | None = None
+    ping_role_id: str | int | None = None
     as_much_as_possible: bool = False
     color: str | None = None
 
@@ -49,19 +61,19 @@ class RecordingHostPayload(BaseModel):
 
 
 class TicketSettingsPayload(BaseModel):
-    category_id: int | None = None
-    staff_role_id: int | None = None
-    transcript_channel_id: int | None = None
+    category_id: str | int | None = None
+    staff_role_id: str | int | None = None
+    transcript_channel_id: str | int | None = None
 
 
 class TicketPanelPayload(BaseModel):
-    channel_id: int
+    channel_id: str | int
     title: str = "🎫 Support Tickets"
     description: str = "Need help, want to report an issue, or apply? Click below to open a private ticket."
 
 
 class ReactionRoleCreatePayload(BaseModel):
-    channel_id: int
+    channel_id: str | int
     title: str = "🎭 Self-Assignable Roles"
     description: str = "React below to grab or remove your roles!"
     mappings: list[dict]
@@ -88,6 +100,18 @@ def create_api(
         allow_headers=["*"],
     )
 
+    async def resolve_text_channel(raw_id: str | int):
+        cid = _to_int_id(raw_id)
+        if cid is None:
+            return None
+        ch = bot.get_channel(cid)
+        if ch is None:
+            try:
+                ch = await bot.fetch_channel(cid)
+            except Exception:
+                return None
+        return ch
+
     @app.get("/health")
     def health():
         return {"ok": True, "ready": bot.is_ready()}
@@ -100,14 +124,8 @@ def create_api(
         categories = []
         members = []
         if guild:
-            channels = [
-                {"id": str(c.id), "name": c.name}
-                for c in guild.text_channels
-            ]
-            categories = [
-                {"id": str(c.id), "name": c.name}
-                for c in guild.categories
-            ]
+            channels = [{"id": str(c.id), "name": c.name} for c in guild.text_channels]
+            categories = [{"id": str(c.id), "name": c.name} for c in guild.categories]
             roles = [
                 {"id": str(r.id), "name": r.name}
                 for r in sorted(guild.roles, key=lambda x: x.position, reverse=True)
@@ -140,7 +158,10 @@ def create_api(
     # --- YouTube ---
     @app.post("/api/youtube/channel")
     def set_yt_channel(payload: YouTubeChannelPayload, _=Depends(verify_key)):
-        config["youtube_channel_id"] = payload.channel_id
+        cid = _to_int_id(payload.channel_id)
+        if cid is None:
+            raise HTTPException(status_code=400, detail="Invalid channel ID")
+        config["youtube_channel_id"] = cid
         save_config_fn(config)
         return {"ok": True}
 
@@ -218,9 +239,9 @@ def create_api(
 
     @app.post("/api/recording")
     async def post_recording(payload: RecordingPayload, _=Depends(verify_key)):
-        channel = bot.get_channel(payload.channel_id)
+        channel = await resolve_text_channel(payload.channel_id)
         if not channel:
-            raise HTTPException(status_code=404, detail="Discord channel not found")
+            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
 
         try:
             dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(
@@ -254,6 +275,7 @@ def create_api(
 
         max_players = None if (payload.as_much_as_possible or payload.players <= 0) else payload.players
         color_hex = payload.color or "#ffa500"
+        ping_role_id = _to_int_id(payload.ping_role_id)
 
         view = recording_view_cls(
             person=person_str,
@@ -266,8 +288,8 @@ def create_api(
         )
 
         parts = []
-        if payload.ping_role_id:
-            parts.append(f"<@&{payload.ping_role_id}>")
+        if ping_role_id:
+            parts.append(f"<@&{ping_role_id}>")
         if match:
             parts.append(person_str)
         content = " ".join(parts) if parts else None
@@ -303,9 +325,9 @@ def create_api(
     @app.post("/api/tickets/settings")
     def update_ticket_settings(payload: TicketSettingsPayload, _=Depends(verify_key)):
         t_cfg = config.setdefault("tickets", {})
-        t_cfg["category_id"] = payload.category_id
-        t_cfg["staff_role_id"] = payload.staff_role_id
-        t_cfg["transcript_channel_id"] = payload.transcript_channel_id
+        t_cfg["category_id"] = _to_int_id(payload.category_id)
+        t_cfg["staff_role_id"] = _to_int_id(payload.staff_role_id)
+        t_cfg["transcript_channel_id"] = _to_int_id(payload.transcript_channel_id)
         save_config_fn(config)
         return {"ok": True}
 
@@ -313,17 +335,17 @@ def create_api(
     async def send_ticket_panel(payload: TicketPanelPayload, _=Depends(verify_key)):
         if not ticket_manager:
             raise HTTPException(status_code=500, detail="Ticket manager unavailable")
-        channel = bot.get_channel(payload.channel_id)
+        channel = await resolve_text_channel(payload.channel_id)
         if not channel:
-            raise HTTPException(status_code=404, detail="Channel not found")
+            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
         msg = await ticket_manager.post_panel(channel, payload.title, payload.description)
         return {"ok": True, "message_id": str(msg.id)}
 
     @app.post("/api/tickets/{channel_id}/close")
-    async def close_ticket_api(channel_id: int, _=Depends(verify_key)):
+    async def close_ticket_api(channel_id: str, _=Depends(verify_key)):
         if not ticket_manager:
             raise HTTPException(status_code=500, detail="Ticket manager unavailable")
-        channel = bot.get_channel(channel_id)
+        channel = await resolve_text_channel(channel_id)
         if not channel:
             config.get("tickets", {}).get("open", {}).pop(str(channel_id), None)
             save_config_fn(config)
@@ -336,11 +358,17 @@ def create_api(
     async def create_reaction_role(payload: ReactionRoleCreatePayload, _=Depends(verify_key)):
         if not reaction_role_manager:
             raise HTTPException(status_code=500, detail="Reaction role manager unavailable")
-        channel = bot.get_channel(payload.channel_id)
+        channel = await resolve_text_channel(payload.channel_id)
         if not channel:
-            raise HTTPException(status_code=404, detail="Channel not found")
+            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
+        normalized = []
+        for m in payload.mappings or []:
+            rid = _to_int_id(m.get("role_id"))
+            emoji = str(m.get("emoji", "")).strip()
+            if emoji and rid:
+                normalized.append({"emoji": emoji, "role_id": rid})
         msg = await reaction_role_manager.create_panel(
-            channel, payload.title, payload.description, payload.mappings
+            channel, payload.title, payload.description, normalized
         )
         return {"ok": True, "message_id": str(msg.id)}
 
@@ -361,7 +389,10 @@ def create_api(
     @app.put("/api/automod")
     def update_automod(payload: dict, _=Depends(verify_key)):
         current = automod_manager.settings if automod_manager else config.setdefault("automod", {})
-        current.update(payload)
+        cleaned = dict(payload)
+        if "log_channel_id" in cleaned:
+            cleaned["log_channel_id"] = _to_int_id(cleaned["log_channel_id"])
+        current.update(cleaned)
         save_config_fn(config)
         return {"ok": True, "automod": current}
 
