@@ -26,7 +26,8 @@ class FaqPayload(BaseModel):
 class RecordingPayload(BaseModel):
     channel_id: str
     person: str
-    players: int
+    players: int | None = None
+    unlimited: bool = False
     date_time: str
     notes: str = ""
 
@@ -49,7 +50,28 @@ class TicketMemberPayload(BaseModel):
     allow: bool = True
 
 
-def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls, default_tz: str, ticket_manager=None) -> FastAPI:
+class ReactionRoleItem(BaseModel):
+    emoji: str
+    role_id: str
+
+
+class ReactionRolePanelPayload(BaseModel):
+    channel_id: str
+    title: str = "Reaction Roles"
+    description: str = "React below to get roles."
+    mappings: list[ReactionRoleItem]
+
+
+def create_api(
+    bot,
+    config: dict,
+    save_config_fn,
+    resolve_fn,
+    recording_view_cls,
+    default_tz: str,
+    ticket_manager=None,
+    reaction_role_manager=None,
+) -> FastAPI:
     app = FastAPI(title="Discord Bot Dashboard API")
 
     app.add_middleware(
@@ -85,6 +107,9 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
         channels = []
         categories = []
         roles = []
+        members = []
+        seen_members = set()
+
         for guild in bot.guilds:
             for ch in guild.text_channels:
                 channels.append({"id": str(ch.id), "name": f"{guild.name} / #{ch.name}"})
@@ -93,6 +118,10 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
             for role in guild.roles:
                 if not role.is_default():
                     roles.append({"id": str(role.id), "name": f"{guild.name} / @{role.name}"})
+            for m in guild.members:
+                if not m.bot and m.id not in seen_members:
+                    seen_members.add(m.id)
+                    members.append({"id": str(m.id), "name": m.display_name, "username": m.name})
 
         t_cfg = config.get("tickets", {})
         return {
@@ -102,6 +131,7 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
             "channels": channels,
             "categories": categories,
             "roles": roles,
+            "members": members,
             "ticket_settings": {
                 "category_id": str(t_cfg["category_id"]) if t_cfg.get("category_id") else None,
                 "staff_role_id": str(t_cfg["staff_role_id"]) if t_cfg.get("staff_role_id") else None,
@@ -164,8 +194,11 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
                     break
         if channel is None:
             channel = await bot.fetch_channel(cid)
+
         dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
-        view = recording_view_cls(person=payload.person, max_players=payload.players, unix_ts=int(dt.timestamp()), notes=payload.notes)
+        max_players = None if (payload.unlimited or not payload.players or payload.players <= 0) else max(1, min(50, payload.players))
+
+        view = recording_view_cls(person=payload.person, max_players=max_players, unix_ts=int(dt.timestamp()), notes=payload.notes)
         msg = await channel.send(embed=view.build_embed(), view=view)
         return {"ok": True, "message_id": str(msg.id)}
 
@@ -201,7 +234,9 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
         if not ticket_manager:
             raise HTTPException(status_code=500, detail="Ticket manager not configured")
         ch = bot.get_channel(int(channel_id)) or await bot.fetch_channel(int(channel_id))
-        await ticket_manager.claim_channel(ch, bot.user)
+        claimed = await ticket_manager.claim_channel(ch, bot.user)
+        if not claimed:
+            raise HTTPException(status_code=409, detail="Already claimed")
         await ch.send("Claimed via Everfall SMP Dashboard.")
         return {"ok": True}
 
@@ -218,6 +253,31 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
             raise HTTPException(status_code=500, detail="Ticket manager not configured")
         ch = bot.get_channel(int(channel_id)) or await bot.fetch_channel(int(channel_id))
         await ticket_manager.close_channel(ch, closed_by="Dashboard")
+        return {"ok": True}
+
+    @app.get("/api/reaction-roles", dependencies=[Depends(require_key)])
+    def get_reaction_roles():
+        if not reaction_role_manager:
+            return {"panels": []}
+        return {"panels": reaction_role_manager.list_panels()}
+
+    @app.post("/api/reaction-roles", dependencies=[Depends(require_key)])
+    async def create_reaction_role_panel(payload: ReactionRolePanelPayload):
+        if not reaction_role_manager:
+            raise HTTPException(status_code=500, detail="Reaction role manager not configured")
+        msg_id = await reaction_role_manager.create_panel(
+            channel_id=int(payload.channel_id),
+            title=payload.title,
+            description=payload.description,
+            mappings=[m.model_dump() for m in payload.mappings],
+        )
+        return {"ok": True, "message_id": msg_id}
+
+    @app.delete("/api/reaction-roles/{message_id}", dependencies=[Depends(require_key)])
+    async def delete_reaction_role_panel(message_id: str):
+        if not reaction_role_manager:
+            raise HTTPException(status_code=500, detail="Reaction role manager not configured")
+        await reaction_role_manager.delete_panel(message_id)
         return {"ok": True}
 
     return app
