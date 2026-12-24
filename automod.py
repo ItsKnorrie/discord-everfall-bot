@@ -8,149 +8,155 @@ class AutoModManager:
     DEFAULT_SETTINGS = {
         "enabled": True,
         "log_channel_id": None,
-        "exempt_role_ids": [],
-        "exempt_channel_ids": [],
-        "blocked_words": [],
         "block_invites": True,
         "block_links": False,
         "max_mentions": 5,
-        "max_lines": 15,
+        "max_lines": 12,
         "caps_percent": 75,
-        "spam_max_messages": 5,
-        "spam_window_seconds": 6,
-        "warn_timeout_threshold": 3,
+        "caps_min_length": 12,
+        "spam_messages": 5,
+        "spam_seconds": 6,
         "timeout_minutes": 10,
-        "warnings": {},  # user_id_str: int
+        "warn_threshold": 3,
+        "blocked_words": [],
+        "exempt_role_ids": [],
+        "exempt_channel_ids": [],
+        "warnings": {},
     }
 
-    def __init__(self, bot, config: dict, save_config_fn):
+    INVITE_RE = re.compile(r"(?:https?://)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com/invite)/[a-zA-Z0-9-]+", re.I)
+    URL_RE = re.compile(r"https?://[^\s<>]+", re.I)
+
+    def __init__(self, bot: discord.Client, config: dict, save_config_fn):
         self.bot = bot
         self.config = config
-        self.save_config_fn = save_config_fn
-        self.recent_messages: dict[tuple[int, int], list[float]] = {}
-
-        raw = self.config.setdefault("automod", {})
-        for k, v in self.DEFAULT_SETTINGS.items():
-            raw.setdefault(k, v if not isinstance(v, (dict, list)) else list(v) if isinstance(v, list) else dict(v))
+        self.save_config = save_config_fn
+        self._recent: dict[int, list[float]] = {}
 
     @property
-    def data(self) -> dict:
-        return self.config["automod"]
+    def settings(self) -> dict:
+        am = self.config.setdefault("automod", {})
+        for k, v in self.DEFAULT_SETTINGS.items():
+            if k not in am:
+                am[k] = list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v
+        return am
 
-    def is_exempt(self, message: discord.Message) -> bool:
-        member = message.author
-        if not isinstance(member, discord.Member):
+    def _is_exempt(self, message: discord.Message) -> bool:
+        if not isinstance(message.author, discord.Member):
             return True
-        if member.bot or member.guild_permissions.administrator or member.guild_permissions.manage_guild:
+        if message.author.guild_permissions.manage_messages or message.author.guild_permissions.administrator:
             return True
-        if str(message.channel.id) in {str(x) for x in self.data.get("exempt_role_ids", [])}:
-            return False
-        exempt_channels = {str(x) for x in self.data.get("exempt_channel_ids", [])}
-        if str(message.channel.id) in exempt_channels:
+        am = self.settings
+        if str(message.channel.id) in [str(x) for x in am.get("exempt_channel_ids", [])]:
             return True
-        exempt_roles = {str(x) for x in self.data.get("exempt_role_ids", [])}
-        return any(str(r.id) in exempt_roles for r in member.roles)
+        exempt_roles = {str(x) for x in am.get("exempt_role_ids", [])}
+        if any(str(r.id) in exempt_roles for r in message.author.roles):
+            return True
+        return False
 
     def check_message(self, message: discord.Message) -> str | None:
-        if not self.data.get("enabled", True) or self.is_exempt(message):
+        am = self.settings
+        if not am.get("enabled", True):
+            return None
+        if self._is_exempt(message):
             return None
 
         content = message.content or ""
         lower = content.lower()
 
-        for word in self.data.get("blocked_words", []):
+        for word in am.get("blocked_words", []):
             w = str(word).strip().lower()
             if w and re.search(rf"\b{re.escape(w)}\b", lower):
-                return f"Blocked word: `{w}`"
+                return f"Blocked word (`{w}`)"
 
-        if self.data.get("block_invites") and re.search(r"(discord\.gg|discordapp\.com/invite|discord\.com/invite)/\S+", lower):
+        if am.get("block_invites", True) and self.INVITE_RE.search(content):
             return "Discord invite link"
 
-        if self.data.get("block_links") and re.search(r"https?://\S+", lower):
+        if am.get("block_links", False) and self.URL_RE.search(content):
             return "External link"
 
-        max_mentions = int(self.data.get("max_mentions", 5))
-        if max_mentions > 0 and (len(message.mentions) + len(message.role_mentions)) > max_mentions:
-            return f"Mention spam ({len(message.mentions) + len(message.role_mentions)} > {max_mentions})"
+        max_mentions = int(am.get("max_mentions", 5))
+        if max_mentions > 0 and len(message.mentions) + len(message.role_mentions) > max_mentions:
+            return f"Mass mentions (>{max_mentions})"
 
-        max_lines = int(self.data.get("max_lines", 15))
-        if max_lines > 0 and (content.count("\n") + 1) > max_lines:
-            return f"Line spam ({content.count(chr(10)) + 1} > {max_lines})"
+        max_lines = int(am.get("max_lines", 12))
+        if max_lines > 0 and content.count("\n") + 1 > max_lines:
+            return f"Line spam (>{max_lines} lines)"
 
-        caps_threshold = int(self.data.get("caps_percent", 75))
+        caps_min = int(am.get("caps_min_length", 12))
+        caps_pct = int(am.get("caps_percent", 75))
         letters = [c for c in content if c.isalpha()]
-        if len(letters) >= 10 and caps_threshold > 0:
-            ratio = (sum(1 for c in letters if c.isupper()) / len(letters)) * 100
-            if ratio >= caps_threshold:
-                return f"Caps spam ({ratio:.0f}%)"
+        if caps_min > 0 and len(letters) >= caps_min:
+            upper = sum(1 for c in letters if c.isupper())
+            if (upper / len(letters)) * 100 >= caps_pct:
+                return f"Excessive caps ({int((upper / len(letters)) * 100)}%)"
 
-        spam_max = int(self.data.get("spam_max_messages", 5))
-        spam_window = float(self.data.get("spam_window_seconds", 6))
-        if spam_max > 0 and message.guild:
-            key = (message.guild.id, message.author.id)
+        spam_msgs = int(am.get("spam_messages", 5))
+        spam_secs = int(am.get("spam_seconds", 6))
+        if spam_msgs > 0 and spam_secs > 0:
             now = time.monotonic()
-            bucket = [t for t in self.recent_messages.get(key, []) if now - t <= spam_window]
+            bucket = self._recent.setdefault(message.author.id, [])
             bucket.append(now)
-            self.recent_messages[key] = bucket
-            if len(bucket) > spam_max:
-                self.recent_messages[key] = []
-                return f"Message spam ({len(bucket)} in {spam_window:.0f}s)"
+            bucket[:] = [t for t in bucket if now - t <= spam_secs]
+            if len(bucket) >= spam_msgs:
+                bucket.clear()
+                return f"Message flood ({spam_msgs} msgs / {spam_secs}s)"
 
         return None
 
-    async def enforce(self, message: discord.Message, reason: str) -> bool:
+    async def enforce(self, message: discord.Message, reason: str) -> None:
+        am = self.settings
         try:
             await message.delete()
         except Exception:
             pass
 
-        uid_str = str(message.author.id)
-        warnings = self.data.setdefault("warnings", {})
-        count = int(warnings.get(uid_str, 0)) + 1
-        warnings[uid_str] = count
-        self.save_config_fn(self.config)
+        uid = str(message.author.id)
+        warnings = am.setdefault("warnings", {})
+        count = int(warnings.get(uid, 0)) + 1
+        warnings[uid] = count
+        self.save_config(self.config)
 
-        threshold = int(self.data.get("warn_timeout_threshold", 3))
-        timeout_mins = int(self.data.get("timeout_minutes", 10))
+        threshold = int(am.get("warn_threshold", 3))
+        timeout_mins = int(am.get("timeout_minutes", 10))
         timed_out = False
 
-        if threshold > 0 and count >= threshold and isinstance(message.author, discord.Member):
+        if threshold > 0 and count >= threshold and timeout_mins > 0 and isinstance(message.author, discord.Member):
             try:
-                until = discord.utils.utcnow() + timedelta(minutes=timeout_mins)
-                await message.author.timeout(until, reason=f"AutoMod: {reason}")
-                warnings[uid_str] = 0
-                self.save_config_fn(self.config)
+                await message.author.timeout(
+                    discord.utils.utcnow() + timedelta(minutes=timeout_mins),
+                    reason=f"AutoMod: {reason} ({count} warnings)",
+                )
                 timed_out = True
             except Exception:
-                pass
+                timed_out = False
+
+        note = f"⚠️ {message.author.mention}, message removed: **{reason}** (Warning #{count})"
+        if timed_out:
+            note += f" — Timed out for **{timeout_mins}m**."
 
         try:
-            msg = f"⚠️ {message.author.mention}, message removed ({reason}). Warning `{count}/{threshold}`."
-            if timed_out:
-                msg += f" Timed out for **{timeout_mins}m**."
-            await message.channel.send(msg, delete_after=8)
+            await message.channel.send(note, delete_after=8)
         except Exception:
             pass
 
-        log_cid = self.data.get("log_channel_id")
-        if log_cid:
-            try:
-                log_ch = self.bot.get_channel(int(log_cid)) or await self.bot.fetch_channel(int(log_cid))
+        log_ch_id = am.get("log_channel_id")
+        if log_ch_id:
+            log_ch = self.bot.get_channel(int(log_ch_id))
+            if log_ch:
                 embed = discord.Embed(
                     title="🛡️ AutoMod Action",
-                    color=0xC94A4A,
-                    description=(
-                        f"**User:** {message.author.mention} (`{message.author.id}`)\n"
-                        f"**Channel:** {message.channel.mention}\n"
-                        f"**Reason:** {reason}\n"
-                        f"**Warnings:** {count}/{threshold}\n"
-                        f"**Timed out:** {'Yes' if timed_out else 'No'}"
-                    ),
+                    color=discord.Color.red() if timed_out else discord.Color.orange(),
                 )
+                embed.add_field(name="User", value=f"{message.author.mention} (`{message.author.id}`)", inline=True)
+                embed.add_field(name="Channel", value=message.channel.mention, inline=True)
+                embed.add_field(name="Reason", value=reason, inline=True)
+                embed.add_field(name="Warnings", value=str(count), inline=True)
+                if timed_out:
+                    embed.add_field(name="Punishment", value=f"Timeout {timeout_mins}m", inline=True)
                 if message.content:
-                    embed.add_field(name="Message", value=message.content[:1000], inline=False)
-                await log_ch.send(embed=embed)
-            except Exception:
-                pass
-
-        return True
+                    embed.add_field(name="Content", value=message.content[:1000], inline=False)
+                try:
+                    await log_ch.send(embed=embed)
+                except Exception:
+                    pass
