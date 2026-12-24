@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 from api import create_api
 from tickets import TicketManager
 from reaction_roles import ReactionRoleManager
+from automod import AutoModManager
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -39,7 +40,11 @@ DEFAULT_CONFIG = {
         "transcript_channel_id": None,
         "open": {}
     },
-    "reaction_roles": {}
+    "reaction_roles": {},
+    "recording_hosts": [
+        {"user_id": "", "label": "Knorrie", "color": "#68b85b"}
+    ],
+    "automod": dict(AutoModManager.DEFAULT_SETTINGS),
 }
 
 
@@ -51,6 +56,8 @@ def load_config() -> dict:
         data = json.load(f)
     data.setdefault("tickets", json.loads(json.dumps(DEFAULT_CONFIG["tickets"])))
     data.setdefault("reaction_roles", {})
+    data.setdefault("recording_hosts", [])
+    data.setdefault("automod", json.loads(json.dumps(AutoModManager.DEFAULT_SETTINGS)))
     return data
 
 
@@ -68,6 +75,16 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 ticket_manager = TicketManager(bot, config, save_config)
 reaction_role_manager = ReactionRoleManager(bot, config, save_config)
+automod_manager = AutoModManager(bot, config, save_config)
+
+
+def parse_hex_color(hex_str: str | None) -> discord.Color:
+    if not hex_str:
+        return discord.Color.orange()
+    cleaned = hex_str.strip().lstrip("#")
+    if re.fullmatch(r"[0-9a-fA-F]{6}", cleaned):
+        return discord.Color(int(cleaned, 16))
+    return discord.Color.orange()
 
 
 async def resolve_person_label(client: discord.Client, person: str) -> str:
@@ -137,13 +154,22 @@ async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
 
 
 class RecordingView(discord.ui.View):
-    def __init__(self, person: str, max_players: int | None, unix_ts: int, notes: str, title_person: str | None = None):
+    def __init__(
+        self,
+        person: str,
+        max_players: int | None,
+        unix_ts: int,
+        notes: str,
+        title_person: str | None = None,
+        color_hex: str | None = None,
+    ):
         super().__init__(timeout=None)
         self.person = person
         self.title_person = title_person if title_person is not None else person
         self.max_players = max_players
         self.unix_ts = unix_ts
         self.notes = notes
+        self.color_hex = color_hex or "#ffa500"
         self.joined: list[int] = []
 
     def build_embed(self) -> discord.Embed:
@@ -151,7 +177,7 @@ class RecordingView(discord.ui.View):
         embed = discord.Embed(
             title=f"🎬 Recording Session — {clean_person}",
             description=self.notes or "Click below to claim a spot for this recording!",
-            color=discord.Color.orange()
+            color=parse_hex_color(self.color_hex)
         )
         embed.add_field(
             name="🕒 When (Your Local Time)",
@@ -303,11 +329,12 @@ bot.tree.add_command(yt_group)
 @bot.tree.command(name="recording", description="Post a recording session signup embed")
 @app_commands.describe(
     person="Who is recording (e.g. @knorrie or Knorrie)",
-    players="Number of players needed (0 or leave blank for as much as possible)",
     date_time="Date & time in YYYY-MM-DD HH:MM (24h, e.g. 2026-12-26 20:00)",
+    players="Number of players needed (0 or leave blank for as much as possible)",
     notes="Optional details",
     ping_role="Optional role to ping",
-    as_much_as_possible="Allow unlimited players"
+    as_much_as_possible="Allow unlimited players",
+    color="Hex embed color (e.g. #68b85b)"
 )
 async def recording(
     interaction: discord.Interaction,
@@ -316,7 +343,8 @@ async def recording(
     players: app_commands.Range[int, 0, 50] = 0,
     notes: str = "",
     ping_role: discord.Role | None = None,
-    as_much_as_possible: bool = False
+    as_much_as_possible: bool = False,
+    color: str = "#ffa500"
 ):
     try:
         dt = datetime.strptime(date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(DEFAULT_TZ))
@@ -330,7 +358,14 @@ async def recording(
 
     max_p = None if (as_much_as_possible or players <= 0) else players
     title_person = await resolve_person_label(bot, person)
-    view = RecordingView(person=person, max_players=max_p, unix_ts=unix_ts, notes=notes, title_person=title_person)
+    view = RecordingView(
+        person=person,
+        max_players=max_p,
+        unix_ts=unix_ts,
+        notes=notes,
+        title_person=title_person,
+        color_hex=color,
+    )
     parts = [p for p in (ping_role.mention if ping_role else None, person.strip() if re.fullmatch(r"<@!?\d+>", person.strip()) else None) if p]
     content = " ".join(parts) if parts else None
     await interaction.response.send_message(content=content, embed=view.build_embed(), view=view)
@@ -398,6 +433,11 @@ async def on_message(message: discord.Message):
     if message.author.bot or not message.guild:
         return
 
+    reason = automod_manager.check_message(message)
+    if reason:
+        await automod_manager.enforce(message, reason)
+        return
+
     content_lower = message.content.lower()
     for item in config.get("faqs", []):
         if any(re.search(rf"\b{re.escape(kw)}\b", content_lower) for kw in item["keywords"]):
@@ -426,6 +466,7 @@ async def main():
         DEFAULT_TZ,
         ticket_manager=ticket_manager,
         reaction_role_manager=reaction_role_manager,
+        automod_manager=automod_manager,
     )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
