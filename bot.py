@@ -70,6 +70,21 @@ ticket_manager = TicketManager(bot, config, save_config)
 reaction_role_manager = ReactionRoleManager(bot, config, save_config)
 
 
+async def resolve_person_label(client: discord.Client, person: str) -> str:
+    text = person.strip()
+    match = re.fullmatch(r"<@!?(\d+)>", text)
+    if not match:
+        return text
+    uid = int(match.group(1))
+    user = client.get_user(uid)
+    if user is None:
+        try:
+            user = await client.fetch_user(uid)
+        except Exception:
+            return f"@{uid}"
+    return f"@{user.name}"
+
+
 async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
     query = query.strip()
 
@@ -122,17 +137,19 @@ async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
 
 
 class RecordingView(discord.ui.View):
-    def __init__(self, person: str, max_players: int | None, unix_ts: int, notes: str):
+    def __init__(self, person: str, max_players: int | None, unix_ts: int, notes: str, title_person: str | None = None):
         super().__init__(timeout=None)
         self.person = person
-        self.max_players = max_players  # None = as much as possible
+        self.title_person = title_person if title_person is not None else person
+        self.max_players = max_players
         self.unix_ts = unix_ts
         self.notes = notes
         self.joined: list[int] = []
 
     def build_embed(self) -> discord.Embed:
+        clean_person = re.sub(r"<@!?(\d+)>", r"@\1", self.title_person)
         embed = discord.Embed(
-            title=f"🎬 Recording Session — {self.person}",
+            title=f"🎬 Recording Session — {clean_person}",
             description=self.notes or "Click below to claim a spot for this recording!",
             color=discord.Color.orange()
         )
@@ -312,8 +329,10 @@ async def recording(
         return
 
     max_p = None if (as_much_as_possible or players <= 0) else players
-    view = RecordingView(person=person, max_players=max_p, unix_ts=unix_ts, notes=notes)
-    content = ping_role.mention if ping_role else None
+    title_person = await resolve_person_label(bot, person)
+    view = RecordingView(person=person, max_players=max_p, unix_ts=unix_ts, notes=notes, title_person=title_person)
+    parts = [p for p in (ping_role.mention if ping_role else None, person.strip() if re.fullmatch(r"<@!?\d+>", person.strip()) else None) if p]
+    content = " ".join(parts) if parts else None
     await interaction.response.send_message(content=content, embed=view.build_embed(), view=view)
 
 
@@ -321,6 +340,10 @@ faq_group = app_commands.Group(name="faq", description="Manage automatic keyword
 
 
 @faq_group.command(name="add", description="Add a keyword auto-reply")
+@app_commands.describe(
+    keywords="Comma-separated trigger phrases (e.g. 'server ip, how to join, modpack')",
+    answer="The reply the bot will send"
+)
 @app_commands.checks.has_permissions(manage_guild=True)
 async def faq_add(interaction: discord.Interaction, keywords: str, answer: str):
     kw_list = [k.strip().lower() for k in keywords.split(",") if k.strip()]
