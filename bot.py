@@ -171,6 +171,8 @@ class RecordingView(discord.ui.View):
         color_hex: str | None = None,
         message_id: str | None = None,
         joined: list[int] | None = None,
+        backups: list[int] | None = None,
+        channel_id: int | None = None,
     ):
         super().__init__(timeout=None)
         self.person = person
@@ -180,9 +182,11 @@ class RecordingView(discord.ui.View):
         self.notes = notes
         self.color_hex = color_hex or "#ffa500"
         self.message_id = message_id
+        self.channel_id = channel_id
         self.joined: list[int] = list(joined or [])
+        self.backups: list[int] = list(backups or [])
 
-    def _persist_joined(self):
+    def _persist_state(self, channel_id: int | None = None):
         if not self.message_id:
             return
         recs = config.setdefault("recordings", {})
@@ -191,11 +195,18 @@ class RecordingView(discord.ui.View):
             "title_person": self.title_person,
             "max_players": self.max_players,
             "unix_ts": self.unix_ts,
+            "reminder_ts": None,
+            "reminded": False,
             "notes": self.notes,
             "color_hex": self.color_hex,
             "joined": [],
+            "backups": [],
         })
+        if channel_id is not None:
+            self.channel_id = channel_id
+            entry["channel_id"] = channel_id
         entry["joined"] = list(self.joined)
+        entry["backups"] = list(self.backups)
         save_config(config)
 
     def build_embed(self) -> discord.Embed:
@@ -217,6 +228,9 @@ class RecordingView(discord.ui.View):
             else f"👥 Players Needed ({len(self.joined)}/{self.max_players})"
         )
         embed.add_field(name=label, value=mentions, inline=False)
+
+        backup_mentions = "\n".join(f"• <@{uid}>" for uid in self.backups) or "*None*"
+        embed.add_field(name=f"🪑 Backup / Maybe ({len(self.backups)})", value=backup_mentions, inline=False)
         return embed
 
     @discord.ui.button(label="Join Recording", style=discord.ButtonStyle.success, emoji="✅", custom_id="everfall_rec_join")
@@ -228,10 +242,26 @@ class RecordingView(discord.ui.View):
             await interaction.response.send_message("You're already signed up!", ephemeral=True)
             return
         if self.max_players is not None and len(self.joined) >= self.max_players:
-            await interaction.response.send_message("This recording is already full!", ephemeral=True)
+            await interaction.response.send_message("Main roster is full—hit **Backup / Maybe** to queue up!", ephemeral=True)
             return
+        if uid in self.backups:
+            self.backups.remove(uid)
         self.joined.append(uid)
-        self._persist_joined()
+        self._persist_state(interaction.channel_id)
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Backup / Maybe", style=discord.ButtonStyle.primary, emoji="🪑", custom_id="everfall_rec_backup")
+    async def backup_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not self.message_id and interaction.message:
+            self.message_id = str(interaction.message.id)
+        uid = interaction.user.id
+        if uid in self.backups:
+            await interaction.response.send_message("You're already on the backup list.", ephemeral=True)
+            return
+        if uid in self.joined:
+            self.joined.remove(uid)
+        self.backups.append(uid)
+        self._persist_state(interaction.channel_id)
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Leave", style=discord.ButtonStyle.secondary, emoji="❌", custom_id="everfall_rec_leave")
@@ -239,11 +269,17 @@ class RecordingView(discord.ui.View):
         if not self.message_id and interaction.message:
             self.message_id = str(interaction.message.id)
         uid = interaction.user.id
-        if uid not in self.joined:
+        removed = False
+        if uid in self.joined:
+            self.joined.remove(uid)
+            removed = True
+        if uid in self.backups:
+            self.backups.remove(uid)
+            removed = True
+        if not removed:
             await interaction.response.send_message("You aren't on the list.", ephemeral=True)
             return
-        self.joined.remove(uid)
-        self._persist_joined()
+        self._persist_state(interaction.channel_id)
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
 
@@ -258,8 +294,54 @@ def register_recording_views():
             color_hex=entry.get("color_hex"),
             message_id=str(mid),
             joined=entry.get("joined", []),
+            backups=entry.get("backups", []),
+            channel_id=entry.get("channel_id"),
         )
         bot.add_view(view, message_id=int(mid))
+
+
+@tasks.loop(seconds=30)
+async def recording_reminders_loop():
+    recs = config.get("recordings") or {}
+    now = int(datetime.now(ZoneInfo(DEFAULT_TZ)).timestamp())
+    changed = False
+
+    for mid, entry in recs.items():
+        reminder_ts = entry.get("reminder_ts")
+        if not reminder_ts or entry.get("reminded") is True:
+            continue
+        if now < int(reminder_ts):
+            continue
+
+        ch_id = entry.get("channel_id")
+        if not ch_id:
+            continue
+        channel = bot.get_channel(int(ch_id))
+        if not channel:
+            continue
+
+        ts = int(entry.get("unix_ts") or 0)
+        joined = entry.get("joined") or []
+        backups = entry.get("backups") or []
+        title_person = entry.get("title_person") or entry.get("person") or "Recording"
+
+        mentions = " ".join(f"<@{u}>" for u in joined) if joined else "*No players joined yet*"
+        backup_line = f"\n🪑 **Backup / Maybe:** {', '.join(f'<@{u}>' for u in backups)}" if backups else ""
+
+        await channel.send(
+            f"⏰ **Recording Reminder** — **{title_person}** starts <t:{ts}:R> (<t:{ts}:t>)!\n"
+            f"👥 **Roster:** {mentions}{backup_line}"
+        )
+        entry["reminded"] = True
+        changed = True
+
+    if changed:
+        save_config(config)
+
+
+@recording_reminders_loop.before_loop
+async def before_recording_reminders():
+    await bot.wait_until_ready()
 
 
 @tasks.loop(minutes=3)
@@ -377,6 +459,7 @@ bot.tree.add_command(yt_group)
 @app_commands.describe(
     person="Who is recording (e.g. @knorrie or Knorrie)",
     date_time="Date & time in YYYY-MM-DD HH:MM (24h, e.g. 2026-12-26 20:00)",
+    reminder_date_time="Optional reminder date & time in YYYY-MM-DD HH:MM",
     players="Number of players needed (0 or leave blank for as much as possible)",
     notes="Optional details",
     ping_role="Optional role to ping",
@@ -387,6 +470,7 @@ async def recording(
     interaction: discord.Interaction,
     person: str,
     date_time: str,
+    reminder_date_time: str | None = None,
     players: app_commands.Range[int, 0, 50] = 0,
     notes: str = "",
     ping_role: discord.Role | None = None,
@@ -403,6 +487,18 @@ async def recording(
         )
         return
 
+    reminder_ts = None
+    if reminder_date_time and reminder_date_time.strip():
+        try:
+            r_dt = datetime.strptime(reminder_date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(DEFAULT_TZ))
+            reminder_ts = int(r_dt.timestamp())
+        except ValueError:
+            await interaction.response.send_message(
+                "❌ Invalid reminder date format. Use `YYYY-MM-DD HH:MM`.",
+                ephemeral=True
+            )
+            return
+
     max_p = None if (as_much_as_possible or players <= 0) else players
     title_person = await resolve_person_label(bot, person)
     view = RecordingView(
@@ -418,7 +514,10 @@ async def recording(
     await interaction.response.send_message(content=content, embed=view.build_embed(), view=view)
     msg = await interaction.original_response()
     view.message_id = str(msg.id)
-    view._persist_joined()
+    view._persist_state(interaction.channel_id)
+    config["recordings"][str(msg.id)]["reminder_ts"] = reminder_ts
+    config["recordings"][str(msg.id)]["reminded"] = False
+    save_config(config)
 
 
 faq_group = app_commands.Group(name="faq", description="Manage automatic keyword replies")
@@ -504,6 +603,8 @@ async def on_ready():
     await bot.tree.sync()
     if not check_youtube_uploads.is_running():
         check_youtube_uploads.start()
+    if not recording_reminders_loop.is_running():
+        recording_reminders_loop.start()
     print(f"Logged in as {bot.user} | Slash commands synced.")
 
 
