@@ -1,808 +1,886 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Everfall SMP — Bot Dashboard</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Everfall Bot Dashboard</title>
   <style>
     :root {
-      --bg: #131314;
-      --sidebar: #1e1f20;
-      --card: #1e1f20;
-      --surface: #282a2c;
-      --border: #333537;
-      --text: #e3e3e3;
-      --muted: #9aa0a6;
+      --bg: #121512;
+      --panel: #1b201b;
+      --panel-2: #232a23;
+      --border: #313b31;
+      --text: #eef3ee;
+      --muted: #9eb09e;
       --accent: #68b85b;
-      --accent-hover: #79ca6c;
-      --danger: #c94a4a;
-      --sidebar-w: 272px;
+      --accent-hover: #79ca6b;
+      --danger: #d9534f;
     }
     * { box-sizing: border-box; }
-    html, body {
-      margin: 0; height: 100%; background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
-    .app { display: flex; min-height: 100vh; }
-    .sidebar {
-      width: var(--sidebar-w); flex-shrink: 0; background: var(--sidebar);
-      border-right: 1px solid var(--border); display: flex; flex-direction: column;
-      padding: 0.85rem; gap: 0.7rem;
-    }
-    .sidebar.collapsed { width: 0; padding: 0; border-right: none; overflow: hidden; }
-    .sidebar-top { display: flex; align-items: center; justify-content: space-between; }
-    .sidebar-title { font-weight: 600; font-size: 0.95rem; }
-    .icon-btn {
-      width: 34px; height: 34px; border-radius: 999px; border: none;
-      background: transparent; color: var(--text); display: grid; place-items: center;
-      cursor: pointer; font-size: 1rem;
-    }
-    .icon-btn:hover { background: var(--surface); }
-    .search-box { position: relative; }
-    .search-box input {
-      width: 100%; padding: 0.52rem 0.75rem 0.52rem 2.1rem; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.88rem;
-    }
-    .search-box span {
-      position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);
-      color: var(--muted); font-size: 0.85rem; pointer-events: none;
-    }
-    .nav-list { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
-    .nav-item {
-      display: flex; align-items: center; gap: 0.65rem; width: 100%; text-align: left;
-      padding: 0.6rem 0.75rem; border-radius: 999px; border: none; background: transparent;
-      color: var(--text); font-size: 0.9rem; cursor: pointer;
-    }
-    .nav-item:hover { background: var(--surface); }
-    .nav-item.active { background: rgba(104, 184, 91, 0.18); color: #b7f0ac; font-weight: 600; }
-    .sidebar-footer {
-      border-top: 1px solid var(--border); padding-top: 0.65rem;
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 0.8rem; color: var(--muted);
-    }
-    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .topbar {
-      position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
-      justify-content: space-between; padding: 0.75rem 1.25rem;
-      background: rgba(19, 19, 20, 0.88); backdrop-filter: blur(10px);
+    header {
+      background: var(--panel);
       border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
     }
-    .topbar-left { display: flex; align-items: center; gap: 0.65rem; }
-    .brand-pill { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
-    .brand-name { font-weight: 600; font-size: 0.98rem; }
-    .avatar-circle {
-      width: 38px; height: 38px; border-radius: 999px; overflow: hidden;
-      border: 2px solid var(--accent); background: #284b26; display: grid; place-items: center;
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .conn {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
-    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .content { max-width: 920px; width: 100%; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
-    .panel { display: none; }
-    .panel.active { display: block; }
+    input, select, textarea, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    input[type="color"] {
+      padding: 2px;
+      width: 44px;
+      height: 36px;
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+    button {
+      background: var(--accent);
+      color: #0e140e;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #161a16;
+    }
+    nav button {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    nav button.active {
+      background: var(--accent);
+      color: #0e140e;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 1050px;
+      margin: 24px auto;
+      padding: 0 20px 60px;
+    }
+    .tab { display: none; }
+    .tab.active { display: block; }
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
     }
-    h2 { margin: 0 0 0.65rem; font-size: 1.08rem; }
-    .row { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.55rem; align-items: center; }
-    input, select, textarea, button.action {
-      padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 0.9rem;
+    .card h2, .card h3 { margin-top: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
     }
-    input[type="color"] { padding: 0.2rem; width: 52px; height: 38px; cursor: pointer; }
-    button.action {
-      background: var(--accent); color: #0e170d; border: none; font-weight: 700; cursor: pointer;
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
     }
-    button.action:hover { background: var(--accent-hover); }
-    button.secondary { background: var(--surface); color: var(--text); }
-    button.small { padding: 0.35rem 0.6rem; font-size: 0.8rem; border-radius: 8px; border: none; cursor: pointer; }
-    button.danger { background: var(--danger); color: #fff; }
-    .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; background: var(--surface); color: var(--muted); }
-    .badge.ok { background: rgba(62, 168, 107, 0.2); color: #84e6ad; }
-    .badge.err { background: rgba(201, 74, 74, 0.2); color: #f5a3a3; }
-    ul { list-style: none; padding: 0; margin: 0.85rem 0 0; }
-    li {
-      display: flex; flex-direction: column; gap: 0.5rem;
-      padding: 0.75rem; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 12px; margin-bottom: 0.55rem;
+    label.inline {
+      flex-direction: row;
+      align-items: center;
+      color: var(--text);
+      cursor: pointer;
     }
-    .ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    code { background: var(--surface); padding: 0.15rem 0.42rem; border-radius: 6px; color: #b7f0ac; }
-    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0 0; }
-    label.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--text); cursor: pointer; }
-    .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 999px; vertical-align: middle; margin-right: 0.35rem; }
-    #toast {
-      position: fixed; bottom: 1.25rem; right: 1.25rem; background: var(--surface);
-      border: 1px solid var(--border); padding: 0.7rem 1rem; border-radius: 12px;
-      font-size: 0.9rem; display: none; z-index: 50;
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
     }
-    @media (max-width: 760px) {
-      .sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; }
-      .sidebar.collapsed { transform: translateX(-100%); width: var(--sidebar-w); padding: 0.85rem; }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #2a342a;
+      color: var(--accent);
+    }
+    #status {
+      font-size: 0.85rem;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-top">
-        <span class="sidebar-title">Menus</span>
-        <button class="icon-btn" onclick="toggleSidebar(false)">✕</button>
-      </div>
-      <div class="search-box">
-        <span>🔍</span>
-        <input id="menuSearch" type="search" placeholder="Search menus..." oninput="filterMenus()" />
-      </div>
-      <nav class="nav-list" id="navList">
-        <button class="nav-item active" data-panel="panel-connection" onclick="openPanel('panel-connection', this)">🔌 Connection</button>
-        <button class="nav-item" data-panel="panel-tickets" onclick="openPanel('panel-tickets', this)">🎟️ Tickets</button>
-        <button class="nav-item" data-panel="panel-recording" onclick="openPanel('panel-recording', this)">🎬 Recording Embeds</button>
-        <button class="nav-item" data-panel="panel-reactions" onclick="openPanel('panel-reactions', this)">🎭 Reaction Roles</button>
-        <button class="nav-item" data-panel="panel-automod" onclick="openPanel('panel-automod', this)">🛡️ AutoMod</button>
-        <button class="nav-item" data-panel="panel-youtube" onclick="openPanel('panel-youtube', this)">📢 YouTube Alerts</button>
-        <button class="nav-item" data-panel="panel-faq" onclick="openPanel('panel-faq', this)">💬 Keyword FAQs</button>
-      </nav>
-      <div class="sidebar-footer">
-        <span id="sidebarStatus">Offline</span>
-        <button class="icon-btn" onclick="connectAndLoad()">↻</button>
-      </div>
-    </aside>
-
-    <div class="main-wrap">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
-          <span id="activeHeading" style="font-weight: 600;">Connection</span>
-          <span id="connBadge" class="badge">Not connected</span>
-        </div>
-        <div class="brand-pill">
-          <span class="brand-name">Everfall SMP</span>
-          <div class="avatar-circle">
-            <img id="smpIcon" src="icon.png" alt="Everfall SMP" onerror="useFallbackIcon()" />
-          </div>
-        </div>
-      </header>
-
-      <main class="content">
-        <section id="panel-connection" class="panel active card">
-          <h2>Render Backend Connection</h2>
-          <div class="row">
-            <input id="apiUrl" placeholder="https://discord-everfall-bot.onrender.com" style="flex: 2; min-width: 220px;" />
-            <input id="apiKey" type="password" placeholder="DASHBOARD_KEY" style="flex: 1; min-width: 160px;" />
-            <button class="action" onclick="connectAndLoad()">Connect</button>
-            <button class="action secondary" onclick="clearSaved()">Forget</button>
-          </div>
-          <p class="hint">Channels loaded: <strong id="channelCount">0</strong></p>
-        </section>
-
-        <section id="panel-tickets" class="panel">
-          <div class="card">
-            <h2>Post Ticket Panel & Settings</h2>
-            <div class="row">
-              <select id="tPanelChannel" style="flex: 1; min-width: 180px;"></select>
-              <select id="tCategory" style="flex: 1; min-width: 180px;"></select>
-              <select id="tStaffRole" style="flex: 1; min-width: 180px;"></select>
-              <select id="tTranscriptChannel" style="flex: 1; min-width: 180px;"></select>
-            </div>
-            <div class="row">
-              <input id="tTitle" value="Support Tickets" placeholder="Panel title" style="flex: 1; min-width: 160px;" />
-              <input id="tDesc" value="Click below to open a ticket." placeholder="Panel description" style="flex: 2; min-width: 220px;" />
-              <button class="action" onclick="postTicketPanel()">Post Panel</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="ticket-top">
-              <h2 style="margin: 0;">Active Tickets</h2>
-              <button class="action secondary" onclick="loadTickets()">Refresh Tickets</button>
-            </div>
-            <ul id="ticketList"></ul>
-          </div>
-        </section>
-
-        <section id="panel-recording" class="panel">
-          <div class="card">
-            <h2>Post Recording Signup Embed</h2>
-            <div class="row">
-              <select id="recChannel" style="flex: 1; min-width: 180px;"></select>
-              <select id="recPersonSelect" onchange="syncHostColor()" style="flex: 1; min-width: 200px;"></select>
-              <input id="recColor" type="color" value="#68b85b" title="Embed color" />
-            </div>
-            <div class="row">
-              <input id="recPlayers" type="number" min="1" max="50" value="4" style="width: 95px;" />
-              <label class="check"><input id="recUnlimited" type="checkbox" onchange="togglePlayersInput()" /> As much as possible</label>
-              <input id="recTime" type="datetime-local" style="min-width: 200px;" />
-            </div>
-            <div class="row">
-              <input id="recNotes" placeholder="Notes" style="flex: 2; min-width: 220px;" />
-              <button class="action" onclick="postRecording()">Post Embed</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2>Allowed Recording Hosts & Embed Colors</h2>
-            <div class="row">
-              <select id="hostMemberSelect" onchange="fillHostFromMember()" style="flex: 1; min-width: 180px;">
-                <option value="">Pick member (optional)</option>
-              </select>
-              <input id="hostUserId" placeholder="User ID" style="width: 170px;" />
-              <input id="hostLabel" placeholder="Name (e.g. Knorrie)" style="flex: 1; min-width: 150px;" />
-              <input id="hostColor" type="color" value="#68b85b" />
-              <button class="action" onclick="addRecordingHost()">Add Host</button>
-            </div>
-            <ul id="hostList"></ul>
-            <div class="row">
-              <button class="action" onclick="saveRecordingHosts()">Save Allowed Hosts</button>
-            </div>
-          </div>
-        </section>
-
-        <section id="panel-reactions" class="panel">
-          <div class="card">
-            <h2>Create Reaction Role Panel</h2>
-            <div class="row">
-              <select id="rrChannel" style="flex: 1; min-width: 180px;"></select>
-              <input id="rrTitle" value="Roles" placeholder="Embed title" style="flex: 1; min-width: 160px;" />
-              <input id="rrDesc" value="React below to pick your roles." placeholder="Description" style="flex: 2; min-width: 200px;" />
-            </div>
-            <div id="rrRows">
-              <div class="row rr-row">
-                <input class="rr-emoji" placeholder="Emoji (⚔️)" style="width: 120px;" />
-                <select class="rr-role" style="flex: 1; min-width: 200px;"></select>
-              </div>
-            </div>
-            <div class="row">
-              <button class="action secondary" onclick="addReactionRoleRow()">+ Add Role Row</button>
-              <button class="action" onclick="createReactionRolePanel()">Post Reaction Roles</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2>Active Reaction Role Panels</h2>
-            <ul id="rrList"></ul>
-          </div>
-        </section>
-
-        <section id="panel-automod" class="panel card">
-          <h2>AutoMod Settings</h2>
-          <div class="row">
-            <label class="check"><input id="amEnabled" type="checkbox" checked /> Enabled</label>
-            <label class="check"><input id="amInvites" type="checkbox" checked /> Block Discord Invites</label>
-            <label class="check"><input id="amLinks" type="checkbox" /> Block External Links</label>
-          </div>
-          <div class="row">
-            <select id="amLogChannel" style="flex: 1; min-width: 220px;"></select>
-            <input id="amMaxMentions" type="number" min="0" max="50" value="5" style="width: 120px;" placeholder="Max mentions" />
-            <input id="amMaxLines" type="number" min="0" max="100" value="15" style="width: 120px;" placeholder="Max lines" />
-            <input id="amCaps" type="number" min="0" max="100" value="75" style="width: 120px;" placeholder="Caps %" />
-          </div>
-          <div class="row">
-            <input id="amSpamMax" type="number" min="0" max="50" value="5" style="width: 130px;" placeholder="Spam msgs" />
-            <input id="amSpamWindow" type="number" min="1" max="60" value="6" style="width: 130px;" placeholder="Window (s)" />
-            <input id="amWarnThreshold" type="number" min="1" max="20" value="3" style="width: 130px;" placeholder="Warns/TO" />
-            <input id="amTimeoutMins" type="number" min="1" max="1440" value="10" style="width: 130px;" placeholder="TO mins" />
-          </div>
-          <div class="row">
-            <input id="amBlockedWords" placeholder="Blocked words (comma-separated)" style="flex: 1; min-width: 240px;" />
-          </div>
-          <div class="row">
-            <button class="action" onclick="saveAutoMod()">Save AutoMod</button>
-          </div>
-        </section>
-
-        <section id="panel-youtube" class="panel card">
-          <h2>YouTube Upload Alerts</h2>
-          <div class="row">
-            <select id="channelSelect" style="flex: 2; min-width: 200px;"></select>
-            <button class="action" onclick="saveChannel()">Set Alert Channel</button>
-          </div>
-          <div class="row">
-            <input id="ytQuery" placeholder="@handle, URL, or UC... ID" style="flex: 2; min-width: 220px;" />
-            <button class="action" onclick="addYoutuber()">Add YouTuber</button>
-          </div>
-          <ul id="ytList"></ul>
-        </section>
-
-        <section id="panel-faq" class="panel card">
-          <h2>Keyword Auto-Replies (FAQs)</h2>
-          <div class="row">
-            <input id="faqKeywords" placeholder="ip, join" style="flex: 1; min-width: 200px;" />
-            <input id="faqAnswer" placeholder="Bot reply message" style="flex: 2; min-width: 220px;" />
-            <button class="action" onclick="addFaq()">Add Reply</button>
-          </div>
-          <ul id="faqList"></ul>
-        </section>
-      </main>
+  <header>
+    <div>
+      <h1>🌲 Everfall Bot Dashboard</h1>
+      <div id="status">Not connected</div>
     </div>
-  </div>
+    <div class="conn">
+      <input id="api-url" placeholder="https://your-bot.onrender.com" size="28" />
+      <input id="api-key" type="password" placeholder="DASHBOARD_KEY" size="18" />
+      <button id="connect-btn" type="button">Connect</button>
+    </div>
+  </header>
 
-  <div id="toast"></div>
+  <nav id="tabs">
+    <button type="button" data-tab="recordings" class="active">🎬 Recording Embeds</button>
+    <button type="button" data-tab="automod">🛡️ AutoMod</button>
+    <button type="button" data-tab="youtube">📢 YouTube Alerts</button>
+    <button type="button" data-tab="faqs">💬 Keyword FAQs</button>
+    <button type="button" data-tab="tickets">🎫 Tickets</button>
+    <button type="button" data-tab="roles">🎭 Reaction Roles</button>
+  </nav>
+
+  <main>
+    <!-- RECORDINGS TAB -->
+    <section id="tab-recordings" class="tab active">
+      <div class="card">
+        <h2>Post Recording Signup Embed</h2>
+        <div class="grid">
+          <label>
+            Channel
+            <select id="rec-channel"></select>
+          </label>
+          <label>
+            Host (Allowed Hosts)
+            <select id="rec-host"></select>
+          </label>
+          <label>
+            Embed Color
+            <input type="color" id="rec-color" value="#68b85b" />
+          </label>
+          <label>
+            Recording Date &amp; Time
+            <input type="datetime-local" id="rec-datetime" />
+          </label>
+          <label>
+            Reminder Date &amp; Time (optional)
+            <input type="datetime-local" id="rec-reminder-datetime" />
+          </label>
+          <label>
+            Players Needed
+            <input type="number" id="rec-players" min="0" max="50" value="4" />
+          </label>
+          <label>
+            Ping Role (optional)
+            <select id="rec-role"><option value="">None</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="inline">
+            <input type="checkbox" id="rec-unlimited" /> As much as possible (unlimited players)
+          </label>
+        </div>
+        <label style="margin-top: 12px;">
+          Notes / Details
+          <textarea id="rec-notes" rows="2" placeholder="Bring armor, meeting at spawn..."></textarea>
+        </label>
+        <div class="row">
+          <button id="rec-post-btn" type="button">Post Recording Embed</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Allowed Recording Hosts &amp; Colors</h3>
+        <div class="grid">
+          <label>
+            Display Label
+            <input id="host-label" placeholder="e.g. Knorrie" />
+          </label>
+          <label>
+            Discord User ID (optional, for ping)
+            <input id="host-userid" placeholder="123456789012345678" />
+          </label>
+          <label>
+            Default Color
+            <input type="color" id="host-color" value="#68b85b" />
+          </label>
+        </div>
+        <div class="row">
+          <button id="host-add-btn" type="button">Add Host</button>
+        </div>
+        <div id="hosts-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>Active Tracked Recordings</h3>
+        <div id="recordings-list"></div>
+      </div>
+    </section>
+
+    <!-- AUTOMOD TAB -->
+    <section id="tab-automod" class="tab">
+      <div class="card">
+        <h2>AutoMod Controls</h2>
+        <div class="row">
+          <label class="inline"><input type="checkbox" id="am-enabled" /> Enable AutoMod</label>
+          <label class="inline"><input type="checkbox" id="am-invites" /> Block Discord Invites</label>
+          <label class="inline"><input type="checkbox" id="am-links" /> Block External Links</label>
+        </div>
+        <div class="grid" style="margin-top: 12px;">
+          <label>
+            Log Channel
+            <select id="am-log-channel"><option value="">None</option></select>
+          </label>
+          <label>
+            Max Mentions
+            <input type="number" id="am-mentions" min="1" max="25" value="5" />
+          </label>
+          <label>
+            Max Lines
+            <input type="number" id="am-lines" min="2" max="50" value="12" />
+          </label>
+          <label>
+            Caps Percent Threshold (%)
+            <input type="number" id="am-caps-pct" min="30" max="100" value="75" />
+          </label>
+          <label>
+            Spam Messages Limit
+            <input type="number" id="am-spam-msgs" min="2" max="20" value="5" />
+          </label>
+          <label>
+            Spam Window (seconds)
+            <input type="number" id="am-spam-secs" min="2" max="30" value="6" />
+          </label>
+          <label>
+            Warnings Before Timeout
+            <input type="number" id="am-warn-threshold" min="1" max="10" value="3" />
+          </label>
+          <label>
+            Timeout Duration (minutes)
+            <input type="number" id="am-timeout" min="0" max="1440" value="10" />
+          </label>
+        </div>
+        <label style="margin-top: 12px;">
+          Blocked Words (comma-separated)
+          <input id="am-words" placeholder="word1, word2" />
+        </label>
+        <div class="row">
+          <button id="am-save-btn" type="button">Save AutoMod Settings</button>
+          <button id="am-clear-all-btn" type="button" class="danger">Clear All Warnings</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>User Warnings</h3>
+        <div id="am-warnings-list"></div>
+      </div>
+    </section>
+
+    <!-- YOUTUBE TAB -->
+    <section id="tab-youtube" class="tab">
+      <div class="card">
+        <h2>YouTube Upload Alerts</h2>
+        <div class="row">
+          <select id="yt-alert-channel"></select>
+          <button id="yt-save-channel-btn" type="button">Save Alert Channel</button>
+        </div>
+        <div class="row">
+          <input id="yt-query" placeholder="@handle, channel URL, or UC... ID" size="34" />
+          <button id="yt-add-btn" type="button">Track YouTuber</button>
+        </div>
+        <div id="yt-list"></div>
+      </div>
+    </section>
+
+    <!-- FAQS TAB -->
+    <section id="tab-faqs" class="tab">
+      <div class="card">
+        <h2>Keyword Auto-Replies</h2>
+        <div class="grid">
+          <label>
+            Keywords (comma-separated)
+            <input id="faq-keywords" placeholder="ip, server ip, join" />
+          </label>
+          <label>
+            Reply Message
+            <input id="faq-answer" placeholder="Check #info for the IP!" />
+          </label>
+        </div>
+        <div class="row">
+          <button id="faq-add-btn" type="button">Add FAQ</button>
+        </div>
+        <div id="faq-list"></div>
+      </div>
+    </section>
+
+    <!-- TICKETS TAB -->
+    <section id="tab-tickets" class="tab">
+      <div class="card">
+        <h2>Ticket Settings</h2>
+        <div class="grid">
+          <label>
+            Ticket Category
+            <select id="tk-category"><option value="">None</option></select>
+          </label>
+          <label>
+            Staff Role
+            <select id="tk-staff"><option value="">None</option></select>
+          </label>
+          <label>
+            Transcript Channel
+            <select id="tk-transcript"><option value="">None</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="tk-save-btn" type="button">Save Ticket Settings</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Post Ticket Panel</h3>
+        <div class="grid">
+          <label>
+            Channel
+            <select id="tk-panel-channel"></select>
+          </label>
+          <label>
+            Title
+            <input id="tk-panel-title" value="🎫 Support Tickets" />
+          </label>
+        </div>
+        <label style="margin-top: 12px;">
+          Description
+          <textarea id="tk-panel-desc" rows="2">Click below to open a private support ticket.</textarea>
+        </label>
+        <div class="row">
+          <button id="tk-post-panel-btn" type="button">Post Panel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Open Tickets</h3>
+        <div id="tk-open-list"></div>
+      </div>
+    </section>
+
+    <!-- REACTION ROLES TAB -->
+    <section id="tab-roles" class="tab">
+      <div class="card">
+        <h2>Create Reaction Role Panel</h2>
+        <div class="grid">
+          <label>
+            Channel
+            <select id="rr-channel"></select>
+          </label>
+          <label>
+            Panel Title
+            <input id="rr-title" value="🎭 Self-Assignable Roles" />
+          </label>
+        </div>
+        <label style="margin-top: 12px;">
+          Description
+          <textarea id="rr-desc" rows="2">React below to grab or remove your roles!</textarea>
+        </label>
+        <div id="rr-mappings" style="margin-top: 12px;"></div>
+        <div class="row">
+          <button id="rr-add-row-btn" type="button" class="secondary">+ Add Emoji/Role Row</button>
+          <button id="rr-create-btn" type="button">Post Reaction Role Panel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Active Reaction Role Panels</h3>
+        <div id="rr-list"></div>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const $ = (id) => document.getElementById(id);
-    let cachedRoles = [];
-    let cachedFaqs = [];
-    let cachedHosts = [];
-    let cachedMembers = [];
+    let state = null;
 
-    function useFallbackIcon() {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#3a6b35"/><polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#68b85b" stroke="#111" stroke-width="3"/><path d="M21 17h23v8H29v4h12v7H29v4h15v8H21z" fill="#89d678" stroke="#111" stroke-width="2.5"/></svg>`;
-      $("smpIcon").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
+    const apiUrlInput = document.getElementById("api-url");
+    const apiKeyInput = document.getElementById("api-key");
+    const statusEl = document.getElementById("status");
 
-    function notify(msg) {
-      const t = $("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
-    }
+    apiUrlInput.value = localStorage.getItem("everfall_api_url") || "";
+    apiKeyInput.value = localStorage.getItem("everfall_api_key") || "";
 
-    function toggleSidebar(open) { $("sidebar").classList.toggle("collapsed", !open); }
+    async function apiFetch(path, options = {}) {
+      const base = apiUrlInput.value.trim().replace(/\/+$/, "");
+      const key = apiKeyInput.value.trim();
+      if (!base || !key) throw new Error("Enter Render URL and Dashboard Key first.");
 
-    function filterMenus() {
-      const q = $("menuSearch").value.trim().toLowerCase();
-      document.querySelectorAll("#navList .nav-item").forEach((btn) => {
-        btn.style.display = !q || btn.textContent.toLowerCase().includes(q) ? "flex" : "none";
-      });
-    }
-
-    function openPanel(panelId, btn) {
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      document.querySelectorAll("#navList .nav-item").forEach((b) => b.classList.remove("active"));
-      $(panelId).classList.add("active");
-      if (btn) {
-        btn.classList.add("active");
-        $("activeHeading").textContent = btn.textContent.replace(/^[^\s]+\s*/, "").trim();
-      }
-      if (panelId === "panel-tickets") loadTickets();
-      if (panelId === "panel-reactions") loadReactionRoles();
-      if (window.innerWidth <= 760) toggleSidebar(false);
-    }
-
-    function setBadge(text, cls = "") {
-      const b = $("connBadge");
-      b.textContent = text;
-      b.className = "badge " + cls;
-      $("sidebarStatus").textContent = text;
-    }
-
-    const baseUrl = () => $("apiUrl").value.trim().replace(/\/+$/, "");
-    const headers = () => ({
-      "Content-Type": "application/json",
-      "X-Dashboard-Key": $("apiKey").value.trim()
-    });
-
-    async function api(path, method = "GET", body = null) {
-      if (!baseUrl() || !$("apiKey").value.trim()) throw new Error("Enter Render URL and DASHBOARD_KEY.");
-      const res = await fetch(baseUrl() + path, {
-        method,
-        headers: headers(),
-        body: body ? JSON.stringify(body) : null,
+      const res = await fetch(base + path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Dashboard-Key": key,
+          ...(options.headers || {}),
+        },
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       return data;
     }
 
-    function togglePlayersInput() { $("recPlayers").disabled = $("recUnlimited").checked; }
-
-    function renderHostsUI() {
-      const valid = cachedHosts.filter(h => h.label);
-      $("recPersonSelect").innerHTML = valid.length
-        ? valid.map((h, i) => `<option value="${i}">@${h.label}${h.user_id ? ` (${h.user_id})` : ""}</option>`).join("")
-        : `<option value="">Add an allowed host below</option>`;
-      syncHostColor();
-
-      $("hostList").innerHTML = cachedHosts.length
-        ? cachedHosts.map((h, i) => `
-            <li style="flex-direction:row;">
-              <span><span class="swatch" style="background:${h.color || "#68b85b"}"></span><strong>@${h.label}</strong> <code>${h.user_id || "no-id"}</code> <code>${h.color || "#68b85b"}</code></span>
-              <button class="small danger" onclick="removeRecordingHost(${i})">Remove</button>
-            </li>
-          `).join("")
-        : `<li style="color: var(--muted);">No hosts configured yet.</li>`;
+    function fillSelect(selectEl, items, includeEmpty = false, emptyLabel = "None") {
+      const prev = selectEl.value;
+      selectEl.innerHTML = includeEmpty ? `<option value="">${emptyLabel}</option>` : "";
+      for (const item of items) {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = item.name;
+        selectEl.appendChild(opt);
+      }
+      if (prev) selectEl.value = prev;
     }
 
-    function syncHostColor() {
-      const idx = Number($("recPersonSelect").value);
-      const h = cachedHosts[idx];
-      if (h && h.color) $("recColor").value = h.color;
-    }
-
-    function fillHostFromMember() {
-      const uid = $("hostMemberSelect").value;
-      if (!uid) return;
-      const m = cachedMembers.find(x => x.id === uid);
-      $("hostUserId").value = uid;
-      if (m) $("hostLabel").value = m.username;
-    }
-
-    function addRecordingHost() {
-      const label = $("hostLabel").value.trim();
-      if (!label) return notify("Enter a name/label.");
-      cachedHosts.push({
-        user_id: $("hostUserId").value.trim(),
-        label,
-        color: $("hostColor").value || "#68b85b",
-      });
-      $("hostLabel").value = "";
-      $("hostUserId").value = "";
-      renderHostsUI();
-    }
-
-    function removeRecordingHost(i) {
-      cachedHosts.splice(i, 1);
-      renderHostsUI();
-    }
-
-    async function saveRecordingHosts() {
+    async function refreshAll() {
       try {
-        const res = await api("/api/recording-hosts", "PUT", { hosts: cachedHosts });
-        cachedHosts = res.recording_hosts || [];
-        renderHostsUI();
-        notify("Saved allowed hosts.");
-      } catch (e) { notify("Error: " + e.message); }
-    }
+        state = await apiFetch("/api/overview");
+        statusEl.textContent = `Connected: ${state.bot_name} • ${state.guild_name} (${state.member_count} members)`;
 
-    function renderRoleSelects() {
-      const roleOpts = `<option value="">Kies rol</option>` + cachedRoles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
-      document.querySelectorAll(".rr-role").forEach(sel => {
-        const prev = sel.value;
-        sel.innerHTML = roleOpts;
-        if (prev) sel.value = prev;
-      });
-    }
+        const ch = state.channels.map(c => ({ id: c.id, name: `#${c.name}` }));
+        const roles = state.roles.map(r => ({ id: r.id, name: `@${r.name}` }));
 
-    function addReactionRoleRow() {
-      const div = document.createElement("div");
-      div.className = "row rr-row";
-      div.innerHTML = `<input class="rr-emoji" placeholder="Emoji (🛡️)" style="width: 120px;" /><select class="rr-role" style="flex: 1; min-width: 200px;"></select>`;
-      $("rrRows").appendChild(div);
-      renderRoleSelects();
-    }
+        fillSelect(document.getElementById("rec-channel"), ch);
+        fillSelect(document.getElementById("rec-role"), roles, true, "None");
+        fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
+        fillSelect(document.getElementById("yt-alert-channel"), ch);
+        fillSelect(document.getElementById("tk-category"), state.categories, true, "None");
+        fillSelect(document.getElementById("tk-staff"), roles, true, "None");
+        fillSelect(document.getElementById("tk-transcript"), ch, true, "None");
+        fillSelect(document.getElementById("tk-panel-channel"), ch);
+        fillSelect(document.getElementById("rr-channel"), ch);
 
-    function renderFaqs() {
-      $("faqList").innerHTML = cachedFaqs.length
-        ? cachedFaqs.map((f, i) => `
-            <li>
-              <div class="ticket-top">
-                <span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span>
-                <div class="row" style="margin:0;">
-                  <button class="small secondary" onclick="startEditFaq(${i})">Edit</button>
-                  <button class="small danger" onclick="delFaq(${i})">Delete</button>
-                </div>
-              </div>
-              <div id="faq-edit-${i}" class="row" style="display:none;">
-                <input id="faq-kw-${i}" value="${f.keywords.join(", ")}" style="flex:1; min-width:180px;" />
-                <input id="faq-ans-${i}" value="${f.answer.replace(/"/g, "&quot;")}" style="flex:2; min-width:220px;" />
-                <button class="small action" onclick="saveEditFaq(${i})">Save</button>
-                <button class="small secondary" onclick="cancelEditFaq(${i})">Cancel</button>
-              </div>
-            </li>
-          `).join("")
-        : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
-    }
-
-    function startEditFaq(i) { $(`faq-edit-${i}`).style.display = "flex"; }
-    function cancelEditFaq(i) { $(`faq-edit-${i}`).style.display = "none"; }
-
-    async function saveEditFaq(i) {
-      const keywords = $(`faq-kw-${i}`).value.split(",").map(s => s.trim()).filter(Boolean);
-      const answer = $(`faq-ans-${i}`).value.trim();
-      if (!keywords.length || !answer) return notify("Enter keywords and answer.");
-      try {
-        await api(`/api/faqs/${i}`, "PUT", { keywords, answer });
-        notify("Updated FAQ.");
-        connectAndLoad();
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    function loadAutoModUI(am) {
-      $("amEnabled").checked = am.enabled !== false;
-      $("amInvites").checked = am.block_invites !== false;
-      $("amLinks").checked = Boolean(am.block_links);
-      $("amMaxMentions").value = am.max_mentions ?? 5;
-      $("amMaxLines").value = am.max_lines ?? 15;
-      $("amCaps").value = am.caps_percent ?? 75;
-      $("amSpamMax").value = am.spam_max_messages ?? 5;
-      $("amSpamWindow").value = am.spam_window_seconds ?? 6;
-      $("amWarnThreshold").value = am.warn_timeout_threshold ?? 3;
-      $("amTimeoutMins").value = am.timeout_minutes ?? 10;
-      $("amBlockedWords").value = (am.blocked_words || []).join(", ");
-      if (am.log_channel_id) $("amLogChannel").value = String(am.log_channel_id);
-    }
-
-    async function saveAutoMod() {
-      try {
-        await api("/api/automod", "PUT", {
-          enabled: $("amEnabled").checked,
-          log_channel_id: $("amLogChannel").value || null,
-          block_invites: $("amInvites").checked,
-          block_links: $("amLinks").checked,
-          max_mentions: Number($("amMaxMentions").value),
-          max_lines: Number($("amMaxLines").value),
-          caps_percent: Number($("amCaps").value),
-          spam_max_messages: Number($("amSpamMax").value),
-          spam_window_seconds: Number($("amSpamWindow").value),
-          warn_timeout_threshold: Number($("amWarnThreshold").value),
-          timeout_minutes: Number($("amTimeoutMins").value),
-          blocked_words: $("amBlockedWords").value.split(",").map(s => s.trim()).filter(Boolean),
-        });
-        notify("AutoMod saved!");
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function connectAndLoad() {
-      localStorage.setItem("bot_api_url", baseUrl());
-      localStorage.setItem("bot_api_key", $("apiKey").value.trim());
-      setBadge("Connecting...");
-      try {
-        const state = await api("/api/state");
-        setBadge("Connected", "ok");
-
-        const channels = state.channels || [];
-        $("channelCount").textContent = String(channels.length);
-        const opts = channels.length
-          ? channels.map(c => `<option value="${c.id}">${c.name}</option>`).join("")
-          : `<option value="">No text channels</option>`;
-        $("channelSelect").innerHTML = opts;
-        $("recChannel").innerHTML = opts;
-        $("tPanelChannel").innerHTML = opts;
-        $("rrChannel").innerHTML = opts;
-        $("tTranscriptChannel").innerHTML = `<option value="">No transcript channel</option>` + opts;
-        $("amLogChannel").innerHTML = `<option value="">No log channel</option>` + opts;
-
-        const cats = state.categories || [];
-        $("tCategory").innerHTML = `<option value="">No category</option>` + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-
-        cachedRoles = state.roles || [];
-        $("tStaffRole").innerHTML = `<option value="">No staff role</option>` + cachedRoles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
-        renderRoleSelects();
-
-        cachedMembers = state.members || [];
-        $("hostMemberSelect").innerHTML = `<option value="">Pick member (optional)</option>` + cachedMembers.map(m => `<option value="${m.id}">@${m.username} (${m.name})</option>`).join("");
-
-        cachedHosts = state.recording_hosts || [];
-        renderHostsUI();
-
-        loadAutoModUI(state.automod || {});
-
-        const ts = state.ticket_settings || {};
-        if (ts.category_id) $("tCategory").value = ts.category_id;
-        if (ts.staff_role_id) $("tStaffRole").value = ts.staff_role_id;
-        if (ts.transcript_channel_id) $("tTranscriptChannel").value = ts.transcript_channel_id;
-        if (state.youtube_channel_id) $("channelSelect").value = String(state.youtube_channel_id);
-
-        const ytEntries = Object.entries(state.youtubers || {});
-        $("ytList").innerHTML = ytEntries.length
-          ? ytEntries.map(([cid, info]) => `<li style="flex-direction:row;"><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="small danger" onclick="delYt('${cid}')">Remove</button></li>`).join("")
-          : `<li style="color: var(--muted);">No YouTube channels tracked yet.</li>`;
-
-        cachedFaqs = state.faqs || [];
+        renderRecordings();
+        renderAutoMod();
+        renderYouTube();
         renderFaqs();
-
-        await Promise.all([loadTickets(), loadReactionRoles()]);
-      } catch (e) {
-        setBadge("Error", "err");
-        notify("Error: " + e.message);
+        renderTickets();
+        renderReactionRoles();
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
       }
     }
 
-    async function loadTickets() {
-      try {
-        const res = await api("/api/tickets");
-        const tickets = res.tickets || [];
-        $("ticketList").innerHTML = tickets.length
-          ? tickets.map(t => `
-              <li>
-                <div class="ticket-top">
-                  <div>
-                    <strong>#${t.name}</strong> <code>${t.id}</code>
-                    <span class="hint">Owner: ${t.owner_name} ${t.claimed_by ? `• Claimed: <@${t.claimed_by}>` : "• Unclaimed"}</span>
-                  </div>
-                  <div class="row" style="margin:0;">
-                    <button class="small secondary" onclick="claimTicket('${t.id}')">Claim</button>
-                    <button class="small danger" onclick="closeTicket('${t.id}')">Close</button>
-                  </div>
-                </div>
-                <div class="row" style="margin:0;">
-                  <input id="rename-${t.id}" placeholder="New channel name" style="flex:1; min-width:140px;" />
-                  <button class="small secondary" onclick="renameTicket('${t.id}')">Rename</button>
-                  <input id="member-${t.id}" placeholder="User ID" style="width:160px;" />
-                  <button class="small secondary" onclick="setMember('${t.id}', true)">Add</button>
-                  <button class="small secondary" onclick="setMember('${t.id}', false)">Remove</button>
-                </div>
-              </li>
-            `).join("")
-          : `<li style="color: var(--muted);">No open tickets.</li>`;
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function postTicketPanel() {
-      try {
-        await api("/api/tickets/panel", "POST", {
-          channel_id: String($("tPanelChannel").value),
-          title: $("tTitle").value,
-          description: $("tDesc").value,
-          category_id: $("tCategory").value || null,
-          staff_role_id: $("tStaffRole").value || null,
-          transcript_channel_id: $("tTranscriptChannel").value || null,
-        });
-        notify("Ticket panel posted!");
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function renameTicket(id) {
-      const name = $(`rename-${id}`).value.trim();
-      if (!name) return;
-      try {
-        await api(`/api/tickets/${id}/rename`, "POST", { name });
-        notify("Renamed ticket.");
-        loadTickets();
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function claimTicket(id) {
-      try {
-        await api(`/api/tickets/${id}/claim`, "POST");
-        notify("Ticket claimed.");
-        loadTickets();
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function setMember(id, allow) {
-      const user_id = $(`member-${id}`).value.trim();
-      if (!user_id) return;
-      try {
-        await api(`/api/tickets/${id}/members`, "POST", { user_id, allow });
-        notify(allow ? "Added member." : "Removed member.");
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function closeTicket(id) {
-      try {
-        await api(`/api/tickets/${id}/close`, "POST");
-        notify("Ticket closed & transcript saved.");
-        loadTickets();
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function createReactionRolePanel() {
-      const mappings = [];
-      document.querySelectorAll("#rrRows .rr-row").forEach(row => {
-        const emoji = row.querySelector(".rr-emoji").value.trim();
-        const role_id = row.querySelector(".rr-role").value;
-        if (emoji && role_id) mappings.push({ emoji, role_id });
+    function renderRecordings() {
+      const hostSel = document.getElementById("rec-host");
+      const colorInput = document.getElementById("rec-color");
+      const hosts = state.recording_hosts || [];
+      hostSel.innerHTML = "";
+      hosts.forEach((h, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = h.label;
+        hostSel.appendChild(opt);
       });
-      if (!mappings.length) return notify("Add at least one emoji + role.");
-      try {
-        await api("/api/reaction-roles", "POST", {
-          channel_id: String($("rrChannel").value),
-          title: $("rrTitle").value,
-          description: $("rrDesc").value,
-          mappings,
-        });
-        notify("Reaction role panel posted!");
-        loadReactionRoles();
-      } catch (e) { notify("Error: " + e.message); }
+      if (hosts[0]) colorInput.value = hosts[0].color || "#68b85b";
+      hostSel.onchange = () => {
+        const chosen = hosts[Number(hostSel.value)];
+        if (chosen && chosen.color) colorInput.value = chosen.color;
+      };
+
+      const hostsList = document.getElementById("hosts-list");
+      hostsList.innerHTML = "";
+      hosts.forEach((h, idx) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong> ${h.user_id ? `(${h.user_id})` : ""}</span>`;
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Remove";
+        del.onclick = async () => {
+          await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" });
+          await refreshAll();
+        };
+        div.appendChild(del);
+        hostsList.appendChild(div);
+      });
+
+      const recsList = document.getElementById("recordings-list");
+      recsList.innerHTML = "";
+      const entries = Object.entries(state.recordings || {});
+      if (!entries.length) {
+        recsList.innerHTML = "<p style='color:var(--muted)'>No tracked recordings yet.</p>";
+        return;
+      }
+      for (const [mid, r] of entries) {
+        const when = r.unix_ts ? new Date(r.unix_ts * 1000).toLocaleString() : "";
+        const rem = r.reminder_ts ? ` • Reminder: ${new Date(r.reminder_ts * 1000).toLocaleString()}${r.reminded ? " (sent)" : ""}` : "";
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<div><strong>${r.title_person || r.person}</strong> — ${when}${rem}<br><span style="color:var(--muted);font-size:0.85rem;">Joined: ${(r.joined || []).length} • Backup: ${(r.backups || []).length}</span></div>`;
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Forget";
+        del.onclick = async () => {
+          await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" });
+          await refreshAll();
+        };
+        div.appendChild(del);
+        recsList.appendChild(div);
+      }
     }
 
-    async function loadReactionRoles() {
-      try {
-        const res = await api("/api/reaction-roles");
-        const panels = res.panels || [];
-        $("rrList").innerHTML = panels.length
-          ? panels.map(p => `
-              <li>
-                <div class="ticket-top">
-                  <div>
-                    <strong>${p.title}</strong> <code>${p.message_id}</code>
-                    <div class="hint">${p.roles.map(r => `${r.emoji} @${r.role_name}`).join(" • ")}</div>
-                  </div>
-                  <button class="small danger" onclick="deleteReactionRole('${p.message_id}')">Delete</button>
-                </div>
-              </li>
-            `).join("")
-          : `<li style="color: var(--muted);">No reaction role panels.</li>`;
-      } catch (e) { notify("Error: " + e.message); }
+    function renderAutoMod() {
+      const am = state.automod || {};
+      document.getElementById("am-enabled").checked = !!am.enabled;
+      document.getElementById("am-invites").checked = !!am.block_invites;
+      document.getElementById("am-links").checked = !!am.block_links;
+      document.getElementById("am-log-channel").value = am.log_channel_id ? String(am.log_channel_id) : "";
+      document.getElementById("am-mentions").value = am.max_mentions ?? 5;
+      document.getElementById("am-lines").value = am.max_lines ?? 12;
+      document.getElementById("am-caps-pct").value = am.caps_percent ?? 75;
+      document.getElementById("am-spam-msgs").value = am.spam_messages ?? 5;
+      document.getElementById("am-spam-secs").value = am.spam_seconds ?? 6;
+      document.getElementById("am-warn-threshold").value = am.warn_threshold ?? 3;
+      document.getElementById("am-timeout").value = am.timeout_minutes ?? 10;
+      document.getElementById("am-words").value = (am.blocked_words || []).join(", ");
+
+      const warnList = document.getElementById("am-warnings-list");
+      warnList.innerHTML = "";
+      const warns = Object.entries(am.warnings || {});
+      if (!warns.length) {
+        warnList.innerHTML = "<p style='color:var(--muted)'>No active warnings.</p>";
+        return;
+      }
+      for (const [uid, count] of warns) {
+        const m = (state.members || []).find(x => x.id === uid);
+        const label = m ? `${m.name} (@${m.username})` : uid;
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<span><strong>${label}</strong> — <span class="badge">${count} warning(s)</span></span>`;
+        const clr = document.createElement("button");
+        clr.className = "secondary";
+        clr.textContent = "Clear";
+        clr.onclick = async () => {
+          await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" });
+          await refreshAll();
+        };
+        div.appendChild(clr);
+        warnList.appendChild(div);
+      }
     }
 
-    async function deleteReactionRole(messageId) {
-      try {
-        await api(`/api/reaction-roles/${encodeURIComponent(messageId)}`, "DELETE");
-        notify("Deleted panel.");
-        loadReactionRoles();
-      } catch (e) { notify("Error: " + e.message); }
+    function renderYouTube() {
+      document.getElementById("yt-alert-channel").value = state.youtube_channel_id || "";
+      const list = document.getElementById("yt-list");
+      list.innerHTML = "";
+      for (const [cid, info] of Object.entries(state.youtubers || {})) {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<span><strong>${info.name}</strong> <span style="color:var(--muted)">(${cid})</span></span>`;
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Remove";
+        del.onclick = async () => {
+          await apiFetch(`/api/youtube/${cid}`, { method: "DELETE" });
+          await refreshAll();
+        };
+        div.appendChild(del);
+        list.appendChild(div);
+      }
     }
 
-    function clearSaved() {
-      localStorage.removeItem("bot_api_url");
-      localStorage.removeItem("bot_api_key");
-      $("apiUrl").value = "";
-      $("apiKey").value = "";
-      setBadge("Not connected");
+    function renderFaqs() {
+      const list = document.getElementById("faq-list");
+      list.innerHTML = "";
+      (state.faqs || []).forEach((f, idx) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<div><strong>${f.keywords.join(", ")}</strong><br><span style="color:var(--muted)">${f.answer}</span></div>`;
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          await apiFetch(`/api/faqs/${idx}`, { method: "DELETE" });
+          await refreshAll();
+        };
+        div.appendChild(del);
+        list.appendChild(div);
+      });
     }
 
-    async function saveChannel() {
-      try {
-        await api("/api/channel", "POST", { channel_id: String($("channelSelect").value) });
-        notify("Saved alert channel.");
-        connectAndLoad();
-      } catch (e) { notify("Error: " + e.message); }
+    function renderTickets() {
+      const t = state.tickets || {};
+      document.getElementById("tk-category").value = t.category_id ? String(t.category_id) : "";
+      document.getElementById("tk-staff").value = t.staff_role_id ? String(t.staff_role_id) : "";
+      document.getElementById("tk-transcript").value = t.transcript_channel_id ? String(t.transcript_channel_id) : "";
+
+      const list = document.getElementById("tk-open-list");
+      list.innerHTML = "";
+      const open = Object.entries(t.open || {});
+      if (!open.length) {
+        list.innerHTML = "<p style='color:var(--muted)'>No open tickets.</p>";
+        return;
+      }
+      for (const [chId, info] of open) {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<span><strong>#${info.name || chId}</strong> • Owner: ${info.user_id || "?"}</span>`;
+        const closeBtn = document.createElement("button");
+        closeBtn.className = "danger";
+        closeBtn.textContent = "Close Ticket";
+        closeBtn.onclick = async () => {
+          await apiFetch(`/api/tickets/${chId}/close`, { method: "POST" });
+          await refreshAll();
+        };
+        div.appendChild(closeBtn);
+        list.appendChild(div);
+      }
     }
 
-    async function addYoutuber() {
-      const q = $("ytQuery").value.trim();
-      if (!q) return;
-      try {
-        const res = await api("/api/youtubers", "POST", { channel_query: q });
-        $("ytQuery").value = "";
-        notify(`Added ${res.name}`);
-        connectAndLoad();
-      } catch (e) { notify("Error: " + e.message); }
+    function addRrRow() {
+      const wrap = document.getElementById("rr-mappings");
+      const row = document.createElement("div");
+      row.className = "row";
+      const emoji = document.createElement("input");
+      emoji.placeholder = "Emoji (e.g. 🎮)";
+      emoji.size = 14;
+      const roleSel = document.createElement("select");
+      if (state) {
+        fillSelect(roleSel, state.roles.map(r => ({ id: r.id, name: `@${r.name}` })));
+      }
+      const rem = document.createElement("button");
+      rem.type = "button";
+      rem.className = "danger";
+      rem.textContent = "X";
+      rem.onclick = () => row.remove();
+      row.append(emoji, roleSel, rem);
+      wrap.appendChild(row);
     }
 
-    async function delYt(cid) {
-      try {
-        await api(`/api/youtubers/${encodeURIComponent(cid)}`, "DELETE");
-        notify("Removed.");
-        connectAndLoad();
-      } catch (e) { notify("Error: " + e.message); }
+    function renderReactionRoles() {
+      const list = document.getElementById("rr-list");
+      list.innerHTML = "";
+      for (const [mid, panel] of Object.entries(state.reaction_roles || {})) {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<span><strong>${panel.title || mid}</strong> (${(panel.mappings || []).length} roles)</span>`;
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          await apiFetch(`/api/reaction-roles/${mid}`, { method: "DELETE" });
+          await refreshAll();
+        };
+        div.appendChild(del);
+        list.appendChild(div);
+      }
     }
 
-    async function addFaq() {
-      const keywords = $("faqKeywords").value.split(",").map(s => s.trim()).filter(Boolean);
-      const answer = $("faqAnswer").value.trim();
-      if (!keywords.length || !answer) return notify("Enter keywords and answer.");
-      try {
-        await api("/api/faqs", "POST", { keywords, answer });
-        $("faqKeywords").value = "";
-        $("faqAnswer").value = "";
-        notify("Added FAQ.");
-        connectAndLoad();
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function delFaq(i) {
-      try {
-        await api(`/api/faqs/${i}`, "DELETE");
-        notify("Deleted FAQ.");
-        connectAndLoad();
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    async function postRecording() {
-      const chVal = $("recChannel").value;
-      const rawTime = $("recTime").value;
-      const unlimited = $("recUnlimited").checked;
-      const idx = Number($("recPersonSelect").value);
-      const host = cachedHosts[idx];
-      if (!chVal) return notify("Connect first.");
-      if (!host) return notify("Add an allowed recording host first.");
-      if (!rawTime) return notify("Fill time.");
-      const personVal = host.user_id ? `<@${host.user_id}>` : host.label;
-      try {
-        await api("/api/recording", "POST", {
-          channel_id: String(chVal),
-          person: personVal,
-          color: $("recColor").value || host.color || "#68b85b",
-          players: unlimited ? null : Number($("recPlayers").value),
-          unlimited,
-          date_time: rawTime.replace("T", " "),
-          notes: $("recNotes").value.trim(),
-        });
-        $("recNotes").value = "";
-        notify("Posted!");
-      } catch (e) { notify("Error: " + e.message); }
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const savedUrl = localStorage.getItem("bot_api_url");
-      const savedKey = localStorage.getItem("bot_api_key");
-      if (savedUrl) $("apiUrl").value = savedUrl;
-      if (savedKey) $("apiKey").value = savedKey;
-      if (savedUrl && savedKey) connectAndLoad();
+    // Tab switching
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tab]");
+      if (!btn) return;
+      document.querySelectorAll("#tabs button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
     });
+
+    document.getElementById("connect-btn").onclick = async () => {
+      localStorage.setItem("everfall_api_url", apiUrlInput.value.trim());
+      localStorage.setItem("everfall_api_key", apiKeyInput.value.trim());
+      await refreshAll();
+    };
+
+    document.getElementById("rec-unlimited").onchange = (e) => {
+      document.getElementById("rec-players").disabled = e.target.checked;
+    };
+
+    document.getElementById("rec-post-btn").onclick = async () => {
+      const hosts = state?.recording_hosts || [];
+      const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie", user_id: "" };
+      const person = host.user_id ? `<@${host.user_id}>` : host.label;
+      const rawDt = document.getElementById("rec-datetime").value;
+      const rawRem = document.getElementById("rec-reminder-datetime").value;
+      if (!rawDt) return alert("Pick a Recording Date & Time.");
+
+      await apiFetch("/api/recording", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: Number(document.getElementById("rec-channel").value),
+          person,
+          date_time: rawDt.replace("T", " "),
+          reminder_date_time: rawRem ? rawRem.replace("T", " ") : null,
+          players: Number(document.getElementById("rec-players").value || 0),
+          notes: document.getElementById("rec-notes").value,
+          ping_role_id: document.getElementById("rec-role").value ? Number(document.getElementById("rec-role").value) : null,
+          as_much_as_possible: document.getElementById("rec-unlimited").checked,
+          color: document.getElementById("rec-color").value,
+        }),
+      });
+      await refreshAll();
+    };
+
+    document.getElementById("host-add-btn").onclick = async () => {
+      await apiFetch("/api/recording-hosts", {
+        method: "POST",
+        body: JSON.stringify({
+          label: document.getElementById("host-label").value,
+          user_id: document.getElementById("host-userid").value,
+          color: document.getElementById("host-color").value,
+        }),
+      });
+      document.getElementById("host-label").value = "";
+      document.getElementById("host-userid").value = "";
+      await refreshAll();
+    };
+
+    document.getElementById("am-save-btn").onclick = async () => {
+      const words = document.getElementById("am-words").value
+        .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+      const logCh = document.getElementById("am-log-channel").value;
+      await apiFetch("/api/automod", {
+        method: "PUT",
+        body: JSON.stringify({
+          enabled: document.getElementById("am-enabled").checked,
+          block_invites: document.getElementById("am-invites").checked,
+          block_links: document.getElementById("am-links").checked,
+          log_channel_id: logCh ? Number(logCh) : null,
+          max_mentions: Number(document.getElementById("am-mentions").value || 5),
+          max_lines: Number(document.getElementById("am-lines").value || 12),
+          caps_percent: Number(document.getElementById("am-caps-pct").value || 75),
+          spam_messages: Number(document.getElementById("am-spam-msgs").value || 5),
+          spam_seconds: Number(document.getElementById("am-spam-secs").value || 6),
+          warn_threshold: Number(document.getElementById("am-warn-threshold").value || 3),
+          timeout_minutes: Number(document.getElementById("am-timeout").value || 10),
+          blocked_words: words,
+        }),
+      });
+      await refreshAll();
+    };
+
+    document.getElementById("am-clear-all-btn").onclick = async () => {
+      await apiFetch("/api/automod/warnings/clear", { method: "POST" });
+      await refreshAll();
+    };
+
+    document.getElementById("yt-save-channel-btn").onclick = async () => {
+      await apiFetch("/api/youtube/channel", {
+        method: "POST",
+        body: JSON.stringify({ channel_id: Number(document.getElementById("yt-alert-channel").value) }),
+      });
+      await refreshAll();
+    };
+
+    document.getElementById("yt-add-btn").onclick = async () => {
+      await apiFetch("/api/youtube/add", {
+        method: "POST",
+        body: JSON.stringify({ query: document.getElementById("yt-query").value }),
+      });
+      document.getElementById("yt-query").value = "";
+      await refreshAll();
+    };
+
+    document.getElementById("faq-add-btn").onclick = async () => {
+      await apiFetch("/api/faqs", {
+        method: "POST",
+        body: JSON.stringify({
+          keywords: document.getElementById("faq-keywords").value.split(","),
+          answer: document.getElementById("faq-answer").value,
+        }),
+      });
+      document.getElementById("faq-keywords").value = "";
+      document.getElementById("faq-answer").value = "";
+      await refreshAll();
+    };
+
+    document.getElementById("tk-save-btn").onclick = async () => {
+      const cat = document.getElementById("tk-category").value;
+      const staff = document.getElementById("tk-staff").value;
+      const tr = document.getElementById("tk-transcript").value;
+      await apiFetch("/api/tickets/settings", {
+        method: "POST",
+        body: JSON.stringify({
+          category_id: cat ? Number(cat) : null,
+          staff_role_id: staff ? Number(staff) : null,
+          transcript_channel_id: tr ? Number(tr) : null,
+        }),
+      });
+      await refreshAll();
+    };
+
+    document.getElementById("tk-post-panel-btn").onclick = async () => {
+      await apiFetch("/api/tickets/panel", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: Number(document.getElementById("tk-panel-channel").value),
+          title: document.getElementById("tk-panel-title").value,
+          description: document.getElementById("tk-panel-desc").value,
+        }),
+      });
+      await refreshAll();
+    };
+
+    document.getElementById("rr-add-row-btn").onclick = addRrRow;
+
+    document.getElementById("rr-create-btn").onclick = async () => {
+      const rows = Array.from(document.querySelectorAll("#rr-mappings .row"));
+      const mappings = rows.map(r => ({
+        emoji: r.querySelector("input").value.trim(),
+        role_id: Number(r.querySelector("select").value),
+      })).filter(m => m.emoji && m.role_id);
+
+      await apiFetch("/api/reaction-roles", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: Number(document.getElementById("rr-channel").value),
+          title: document.getElementById("rr-title").value,
+          description: document.getElementById("rr-desc").value,
+          mappings,
+        }),
+      });
+      document.getElementById("rr-mappings").innerHTML = "";
+      await refreshAll();
+    };
+
+    if (apiUrlInput.value && apiKeyInput.value) {
+      refreshAll();
+    }
   </script>
 </body>
 </html>
