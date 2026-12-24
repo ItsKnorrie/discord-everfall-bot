@@ -40,8 +40,35 @@ class TicketControlView(discord.ui.View):
         custom_id="everfall_ticket_claim",
     )
     async def claim_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.manager.claim_channel(interaction.channel, interaction.user)
-        await interaction.response.send_message(f"Claimed by {interaction.user.mention}.")
+        meta = self.manager.data["open"].get(str(interaction.channel.id))
+        if not meta:
+            return await interaction.response.send_message("Ticket data not found.", ephemeral=True)
+
+        if interaction.user.id == meta.get("owner_id"):
+            return await interaction.response.send_message("You can't claim your own ticket.", ephemeral=True)
+
+        staff_role_id = self.manager.data.get("staff_role_id")
+        member = interaction.user
+        is_staff = (
+            getattr(member.guild_permissions, "administrator", False)
+            or getattr(member.guild_permissions, "manage_channels", False)
+            or (staff_role_id and any(r.id == int(staff_role_id) for r in getattr(member, "roles", [])))
+        )
+        if not is_staff:
+            return await interaction.response.send_message("Only staff can claim tickets.", ephemeral=True)
+
+        claimed_by = meta.get("claimed_by")
+        if claimed_by is not None:
+            return await interaction.response.send_message(f"Already claimed by <@{claimed_by}>.", ephemeral=True)
+
+        claimed = await self.manager.claim_channel(interaction.channel, interaction.user)
+        if not claimed:
+            return await interaction.response.send_message("Already claimed.", ephemeral=True)
+
+        button.disabled = True
+        button.label = f"Claimed by {interaction.user.display_name}"[:80]
+        await interaction.response.edit_message(view=self)
+        await interaction.followup.send(f"Claimed by {interaction.user.mention}.")
 
     @discord.ui.button(
         label="Close",
@@ -64,7 +91,7 @@ class TicketManager:
             "category_id": None,
             "staff_role_id": None,
             "transcript_channel_id": None,
-            "open": {},  # channel_id_str: {"number": int, "owner_id": int, "claimed_by": int | None, "created_at": str}
+            "open": {},
         })
 
     @property
@@ -171,11 +198,16 @@ class TicketManager:
         await ch.edit(name=clean)
         return ch.name
 
-    async def claim_channel(self, ch, user: discord.abc.User):
+    async def claim_channel(self, ch, user: discord.abc.User) -> bool:
         cid_str = str(ch.id)
-        if cid_str in self.data["open"]:
-            self.data["open"][cid_str]["claimed_by"] = user.id
-            self.save_config_fn(self.config)
+        meta = self.data["open"].get(cid_str)
+        if meta is None:
+            return False
+        if meta.get("claimed_by") is not None:
+            return False
+        meta["claimed_by"] = user.id
+        self.save_config_fn(self.config)
+        return True
 
     async def set_member(self, channel_id: int, user_id: int, allow: bool):
         ch = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
