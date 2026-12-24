@@ -110,28 +110,10 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
 
     @app.post("/api/recording", dependencies=[Depends(require_key)])
     async def post_recording(payload: RecordingPayload):
-        channel = bot.get_channel(payload.channel_id)
-        if channel is None:
-            try:
-                channel = await bot.fetch_channel(payload.channel_id)
-            except Exception:
-                channel = None
-
-        if not isinstance(channel, (discord.TextChannel, discord.Thread)):
-            raise HTTPException(
-                status_code=404,
-                detail="Text channel not found (check bot access to that channel or re-connect)"
-            )
-        try:
-            dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
-            unix_ts = int(dt.timestamp())
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Use YYYY-MM-DD HH:MM")
-
-        players = max(1, min(50, payload.players))
-        view = recording_view_cls(person=payload.person, max_players=players, unix_ts=unix_ts, notes=payload.notes)
+        channel = bot.get_channel(payload.channel_id) or await bot.fetch_channel(payload.channel_id)
+        dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
+        view = recording_view_cls(person=payload.person, max_players=payload.players, unix_ts=int(dt.timestamp()), notes=payload.notes)
         msg = await channel.send(embed=view.build_embed(), view=view)
         return {"ok": True, "message_id": str(msg.id)}
-
-
+        
     return app
