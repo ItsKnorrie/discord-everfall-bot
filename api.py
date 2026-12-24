@@ -4,8 +4,9 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 import discord
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 
@@ -37,9 +38,18 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
         CORSMiddleware,
         allow_origins=["*"],
         allow_credentials=False,
-        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Dashboard-Key"],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        origin = request.headers.get("origin", "*")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"{type(exc).__name__}: {exc}"},
+            headers={"Access-Control-Allow-Origin": origin if origin else "*"},
+        )
 
     expected_key = os.getenv("DASHBOARD_KEY", "")
 
@@ -47,7 +57,6 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
         if not expected_key or x_dashboard_key != expected_key:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
-    # Health check endpoint for UptimeRobot (every 5 minutes)
     @app.get("/")
     @app.get("/health")
     def health_check():
@@ -110,10 +119,26 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
 
     @app.post("/api/recording", dependencies=[Depends(require_key)])
     async def post_recording(payload: RecordingPayload):
-        channel = bot.get_channel(payload.channel_id) or await bot.fetch_channel(payload.channel_id)
-        dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
-        view = recording_view_cls(person=payload.person, max_players=payload.players, unix_ts=int(dt.timestamp()), notes=payload.notes)
-        msg = await channel.send(embed=view.build_embed(), view=view)
+        channel = bot.get_channel(payload.channel_id)
+        if channel is None:
+            try:
+                channel = await bot.fetch_channel(payload.channel_id)
+            except discord.HTTPException as e:
+                raise HTTPException(status_code=400, detail=f"Discord fetch failed: {e.text}")
+        if not hasattr(channel, "send"):
+            raise HTTPException(status_code=400, detail=f"Unsupported channel type: {type(channel).__name__}")
+        try:
+            dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
+            unix_ts = int(dt.timestamp())
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Use YYYY-MM-DD HH:MM")
+
+        players = max(1, min(50, payload.players))
+        view = recording_view_cls(person=payload.person, max_players=players, unix_ts=unix_ts, notes=payload.notes)
+        try:
+            msg = await channel.send(embed=view.build_embed(), view=view)
+        except discord.HTTPException as e:
+            raise HTTPException(status_code=403, detail=f"Discord send failed: {e.text}")
         return {"ok": True, "message_id": str(msg.id)}
-        
+
     return app
