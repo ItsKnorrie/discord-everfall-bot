@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 
 class ChannelPayload(BaseModel):
-    channel_id: int
+    channel_id: str
 
 
 class YoutuberPayload(BaseModel):
@@ -24,7 +24,7 @@ class FaqPayload(BaseModel):
 
 
 class RecordingPayload(BaseModel):
-    channel_id: int
+    channel_id: str
     person: str
     players: int
     date_time: str
@@ -77,9 +77,10 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
 
     @app.post("/api/channel", dependencies=[Depends(require_key)])
     def set_channel(payload: ChannelPayload):
-        config["youtube_channel_id"] = payload.channel_id
+        cid = int(payload.channel_id)
+        config["youtube_channel_id"] = cid
         save_config_fn(config)
-        return {"ok": True, "youtube_channel_id": str(payload.channel_id)}
+        return {"ok": True, "youtube_channel_id": str(cid)}
 
     @app.post("/api/youtubers", dependencies=[Depends(require_key)])
     async def add_youtuber(payload: YoutuberPayload):
@@ -119,26 +120,19 @@ def create_api(bot, config: dict, save_config_fn, resolve_fn, recording_view_cls
 
     @app.post("/api/recording", dependencies=[Depends(require_key)])
     async def post_recording(payload: RecordingPayload):
-        channel = bot.get_channel(payload.channel_id)
+        cid = int(payload.channel_id)
+        channel = bot.get_channel(cid)
         if channel is None:
-            try:
-                channel = await bot.fetch_channel(payload.channel_id)
-            except discord.HTTPException as e:
-                raise HTTPException(status_code=400, detail=f"Discord fetch failed: {e.text}")
-        if not hasattr(channel, "send"):
-            raise HTTPException(status_code=400, detail=f"Unsupported channel type: {type(channel).__name__}")
-        try:
-            dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
-            unix_ts = int(dt.timestamp())
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Use YYYY-MM-DD HH:MM")
-
-        players = max(1, min(50, payload.players))
-        view = recording_view_cls(person=payload.person, max_players=players, unix_ts=unix_ts, notes=payload.notes)
-        try:
-            msg = await channel.send(embed=view.build_embed(), view=view)
-        except discord.HTTPException as e:
-            raise HTTPException(status_code=403, detail=f"Discord send failed: {e.text}")
+            for guild in bot.guilds:
+                ch = discord.utils.get(guild.text_channels, id=cid)
+                if ch is not None:
+                    channel = ch
+                    break
+        if channel is None:
+            channel = await bot.fetch_channel(cid)
+        dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
+        view = recording_view_cls(person=payload.person, max_players=payload.players, unix_ts=int(dt.timestamp()), notes=payload.notes)
+        msg = await channel.send(embed=view.build_embed(), view=view)
         return {"ok": True, "message_id": str(msg.id)}
 
     return app
