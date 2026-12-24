@@ -24,6 +24,16 @@ class FaqPayload(BaseModel):
     answer: str
 
 
+class RecordingHostItem(BaseModel):
+    user_id: str = ""
+    label: str
+    color: str = "#68b85b"
+
+
+class RecordingHostsPayload(BaseModel):
+    hosts: list[RecordingHostItem]
+
+
 class RecordingPayload(BaseModel):
     channel_id: str
     person: str
@@ -31,6 +41,7 @@ class RecordingPayload(BaseModel):
     unlimited: bool = False
     date_time: str
     notes: str = ""
+    color: str | None = None
 
 
 class TicketPanelPayload(BaseModel):
@@ -63,6 +74,23 @@ class ReactionRolePanelPayload(BaseModel):
     mappings: list[ReactionRoleItem]
 
 
+class AutoModPayload(BaseModel):
+    enabled: bool = True
+    log_channel_id: str | None = None
+    exempt_role_ids: list[str] = []
+    exempt_channel_ids: list[str] = []
+    blocked_words: list[str] = []
+    block_invites: bool = True
+    block_links: bool = False
+    max_mentions: int = 5
+    max_lines: int = 15
+    caps_percent: int = 75
+    spam_max_messages: int = 5
+    spam_window_seconds: float = 6.0
+    warn_timeout_threshold: int = 3
+    timeout_minutes: int = 10
+
+
 def create_api(
     bot,
     config: dict,
@@ -72,6 +100,7 @@ def create_api(
     default_tz: str,
     ticket_manager=None,
     reaction_role_manager=None,
+    automod_manager=None,
 ) -> FastAPI:
     app = FastAPI(title="Discord Bot Dashboard API")
 
@@ -129,6 +158,8 @@ def create_api(
             "youtube_channel_id": str(config["youtube_channel_id"]) if config.get("youtube_channel_id") else None,
             "youtubers": config.get("youtubers", {}),
             "faqs": config.get("faqs", []),
+            "recording_hosts": config.get("recording_hosts", []),
+            "automod": config.get("automod", {}),
             "channels": channels,
             "categories": categories,
             "roles": roles,
@@ -139,6 +170,24 @@ def create_api(
                 "transcript_channel_id": str(t_cfg["transcript_channel_id"]) if t_cfg.get("transcript_channel_id") else None,
             },
         }
+
+    @app.put("/api/recording-hosts", dependencies=[Depends(require_key)])
+    def save_recording_hosts(payload: RecordingHostsPayload):
+        cleaned = [
+            {
+                "user_id": h.user_id.strip(),
+                "label": h.label.strip(),
+                "color": h.color.strip() if re.fullmatch(r"#?[0-9a-fA-F]{6}", h.color.strip()) else "#68b85b",
+            }
+            for h in payload.hosts
+            if h.label.strip()
+        ]
+        for item in cleaned:
+            if not item["color"].startswith("#"):
+                item["color"] = "#" + item["color"]
+        config["recording_hosts"] = cleaned
+        save_config_fn(config)
+        return {"ok": True, "recording_hosts": cleaned}
 
     @app.post("/api/channel", dependencies=[Depends(require_key)])
     def set_channel(payload: ChannelPayload):
@@ -208,21 +257,42 @@ def create_api(
         if channel is None:
             channel = await bot.fetch_channel(cid)
 
+        hosts = config.get("recording_hosts", [])
+        person_str = payload.person.strip()
+        matched_host = None
+        if hosts:
+            for h in hosts:
+                uid = str(h.get("user_id", "")).strip()
+                label = str(h.get("label", "")).strip()
+                if person_str in {f"<@{uid}>", f"<@!{uid}>", uid, label, f"@{label}"}:
+                    matched_host = h
+                    break
+            if matched_host is None:
+                raise HTTPException(status_code=400, detail="Selected person is not in allowed recording hosts.")
+
         dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
         max_players = None if (payload.unlimited or not payload.players or payload.players <= 0) else max(1, min(50, payload.players))
 
-        person_str = payload.person.strip()
+        mention_str = None
         title_person = person_str
-        match = re.fullmatch(r"<@!?(\d+)>", person_str)
-        if match:
-            uid = int(match.group(1))
-            user = bot.get_user(uid)
-            if user is None:
-                try:
-                    user = await bot.fetch_user(uid)
-                except Exception:
-                    user = None
-            title_person = f"@{user.name}" if user else f"@{uid}"
+        if matched_host and matched_host.get("user_id"):
+            uid = int(matched_host["user_id"])
+            mention_str = f"<@{uid}>"
+            title_person = f"@{matched_host['label']}"
+        else:
+            match = re.fullmatch(r"<@!?(\d+)>", person_str)
+            if match:
+                uid = int(match.group(1))
+                mention_str = f"<@{uid}>"
+                user = bot.get_user(uid)
+                if user is None:
+                    try:
+                        user = await bot.fetch_user(uid)
+                    except Exception:
+                        user = None
+                title_person = f"@{user.name}" if user else f"@{uid}"
+
+        color_hex = payload.color or (matched_host.get("color") if matched_host else "#ffa500")
 
         view = recording_view_cls(
             person=person_str,
@@ -230,8 +300,9 @@ def create_api(
             unix_ts=int(dt.timestamp()),
             notes=payload.notes,
             title_person=title_person,
+            color_hex=color_hex,
         )
-        content = person_str if re.fullmatch(r"<@!?\d+>", person_str) else None
+        content = mention_str
         msg = await channel.send(content=content, embed=view.build_embed(), view=view)
         return {"ok": True, "message_id": str(msg.id)}
 
@@ -312,5 +383,20 @@ def create_api(
             raise HTTPException(status_code=500, detail="Reaction role manager not configured")
         await reaction_role_manager.delete_panel(message_id)
         return {"ok": True}
+
+    @app.get("/api/automod", dependencies=[Depends(require_key)])
+    def get_automod():
+        return config.get("automod", {})
+
+    @app.put("/api/automod", dependencies=[Depends(require_key)])
+    def save_automod(payload: AutoModPayload):
+        current = config.setdefault("automod", {})
+        warnings = current.get("warnings", {})
+        updated = payload.model_dump()
+        updated["blocked_words"] = [w.strip().lower() for w in updated["blocked_words"] if w.strip()]
+        updated["warnings"] = warnings
+        config["automod"] = updated
+        save_config_fn(config)
+        return {"ok": True, "automod": updated}
 
     return app
