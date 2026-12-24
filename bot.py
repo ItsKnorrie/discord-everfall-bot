@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 
 from api import create_api
 from tickets import TicketManager
+from reaction_roles import ReactionRoleManager
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -37,7 +38,8 @@ DEFAULT_CONFIG = {
         "staff_role_id": None,
         "transcript_channel_id": None,
         "open": {}
-    }
+    },
+    "reaction_roles": {}
 }
 
 
@@ -48,6 +50,7 @@ def load_config() -> dict:
     with open(CONFIG_FILE, "r", encoding="utf-8") as f:
         data = json.load(f)
     data.setdefault("tickets", json.loads(json.dumps(DEFAULT_CONFIG["tickets"])))
+    data.setdefault("reaction_roles", {})
     return data
 
 
@@ -64,6 +67,7 @@ intents.members = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 ticket_manager = TicketManager(bot, config, save_config)
+reaction_role_manager = ReactionRoleManager(bot, config, save_config)
 
 
 async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
@@ -118,10 +122,10 @@ async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
 
 
 class RecordingView(discord.ui.View):
-    def __init__(self, person: str, max_players: int, unix_ts: int, notes: str):
+    def __init__(self, person: str, max_players: int | None, unix_ts: int, notes: str):
         super().__init__(timeout=None)
         self.person = person
-        self.max_players = max_players
+        self.max_players = max_players  # None = as much as possible
         self.unix_ts = unix_ts
         self.notes = notes
         self.joined: list[int] = []
@@ -138,11 +142,12 @@ class RecordingView(discord.ui.View):
             inline=False
         )
         mentions = "\n".join(f"• <@{uid}>" for uid in self.joined) or "*No one signed up yet*"
-        embed.add_field(
-            name=f"👥 Players Needed ({len(self.joined)}/{self.max_players})",
-            value=mentions,
-            inline=False
+        label = (
+            f"👥 Players Joined ({len(self.joined)} / As much as possible)"
+            if self.max_players is None
+            else f"👥 Players Needed ({len(self.joined)}/{self.max_players})"
         )
+        embed.add_field(name=label, value=mentions, inline=False)
         return embed
 
     @discord.ui.button(label="Join Recording", style=discord.ButtonStyle.success, emoji="✅")
@@ -151,7 +156,7 @@ class RecordingView(discord.ui.View):
         if uid in self.joined:
             await interaction.response.send_message("You're already signed up!", ephemeral=True)
             return
-        if len(self.joined) >= self.max_players:
+        if self.max_players is not None and len(self.joined) >= self.max_players:
             await interaction.response.send_message("This recording is already full!", ephemeral=True)
             return
         self.joined.append(uid)
@@ -280,19 +285,21 @@ bot.tree.add_command(yt_group)
 
 @bot.tree.command(name="recording", description="Post a recording session signup embed")
 @app_commands.describe(
-    person="Who is recording (appears in the embed header)",
-    players="Total number of players needed",
+    person="Who is recording (e.g. @knorrie or Knorrie)",
+    players="Number of players needed (0 or leave blank for as much as possible)",
     date_time="Date & time in YYYY-MM-DD HH:MM (24h, e.g. 2026-12-26 20:00)",
-    notes="Optional details (e.g., modpack, server, voice channel)",
-    ping_role="Optional role to ping"
+    notes="Optional details",
+    ping_role="Optional role to ping",
+    as_much_as_possible="Allow unlimited players"
 )
 async def recording(
     interaction: discord.Interaction,
     person: str,
-    players: app_commands.Range[int, 1, 50],
     date_time: str,
+    players: app_commands.Range[int, 0, 50] = 0,
     notes: str = "",
-    ping_role: discord.Role | None = None
+    ping_role: discord.Role | None = None,
+    as_much_as_possible: bool = False
 ):
     try:
         dt = datetime.strptime(date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(DEFAULT_TZ))
@@ -303,11 +310,9 @@ async def recording(
             ephemeral=True
         )
         return
-    except Exception as e:
-        await interaction.response.send_message(f"❌ Timezone error: `{e}`", ephemeral=True)
-        return
 
-    view = RecordingView(person=person, max_players=players, unix_ts=unix_ts, notes=notes)
+    max_p = None if (as_much_as_possible or players <= 0) else players
+    view = RecordingView(person=person, max_players=max_p, unix_ts=unix_ts, notes=notes)
     content = ping_role.mention if ping_role else None
     await interaction.response.send_message(content=content, embed=view.build_embed(), view=view)
 
@@ -316,10 +321,6 @@ faq_group = app_commands.Group(name="faq", description="Manage automatic keyword
 
 
 @faq_group.command(name="add", description="Add a keyword auto-reply")
-@app_commands.describe(
-    keywords="Comma-separated trigger phrases (e.g. 'server ip, how to join, modpack')",
-    answer="The reply the bot will send"
-)
 @app_commands.checks.has_permissions(manage_guild=True)
 async def faq_add(interaction: discord.Interaction, keywords: str, answer: str):
     kw_list = [k.strip().lower() for k in keywords.split(",") if k.strip()]
@@ -360,6 +361,16 @@ bot.tree.add_command(faq_group)
 
 
 @bot.event
+async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
+    await reaction_role_manager.handle_reaction(payload, add=True)
+
+
+@bot.event
+async def on_raw_reaction_remove(payload: discord.RawReactionActionEvent):
+    await reaction_role_manager.handle_reaction(payload, add=False)
+
+
+@bot.event
 async def on_message(message: discord.Message):
     if message.author.bot or not message.guild:
         return
@@ -391,6 +402,7 @@ async def main():
         RecordingView,
         DEFAULT_TZ,
         ticket_manager=ticket_manager,
+        reaction_role_manager=reaction_role_manager,
     )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
