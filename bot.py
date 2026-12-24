@@ -14,6 +14,7 @@ from discord.ext import commands, tasks
 from dotenv import load_dotenv
 
 from api import create_api
+from tickets import TicketManager
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -21,18 +22,22 @@ TOKEN = os.getenv("DISCORD_TOKEN")
 CONFIG_FILE = "config.json"
 DEFAULT_TZ = "Europe/Brussels"
 
-# Put your permanent defaults here so they persist across Render restarts
 DEFAULT_CONFIG = {
-    "youtube_channel_id": None,  # Example: 123456789012345678
-    "youtubers": {
-        # "UCxxxxxxxxxxxxxxxxxxxxxx": {"name": "Knorrie", "last_video_id": None}
-    },
+    "youtube_channel_id": None,
+    "youtubers": {},
     "faqs": [
         {
             "keywords": ["ip", "server ip", "how to join"],
             "answer": "Check `#info` for the server IP and whitelist details!"
         }
-    ]
+    ],
+    "tickets": {
+        "counter": 0,
+        "category_id": None,
+        "staff_role_id": None,
+        "transcript_channel_id": None,
+        "open": {}
+    }
 }
 
 
@@ -41,7 +46,9 @@ def load_config() -> dict:
         save_config(DEFAULT_CONFIG)
         return json.loads(json.dumps(DEFAULT_CONFIG))
     with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    data.setdefault("tickets", json.loads(json.dumps(DEFAULT_CONFIG["tickets"])))
+    return data
 
 
 def save_config(data: dict) -> None:
@@ -53,7 +60,10 @@ config = load_config()
 
 intents = discord.Intents.default()
 intents.message_content = True
+intents.members = True
 bot = commands.Bot(command_prefix="!", intents=intents)
+
+ticket_manager = TicketManager(bot, config, save_config)
 
 
 async def resolve_youtube_channel(session: aiohttp.ClientSession, query: str):
@@ -365,6 +375,7 @@ async def on_message(message: discord.Message):
 
 @bot.event
 async def on_ready():
+    ticket_manager.register_views()
     await bot.tree.sync()
     if not check_youtube_uploads.is_running():
         check_youtube_uploads.start()
@@ -372,7 +383,15 @@ async def on_ready():
 
 
 async def main():
-    api_app = create_api(bot, config, save_config, resolve_youtube_channel, RecordingView, DEFAULT_TZ)
+    api_app = create_api(
+        bot,
+        config,
+        save_config,
+        resolve_youtube_channel,
+        RecordingView,
+        DEFAULT_TZ,
+        ticket_manager=ticket_manager,
+    )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
         uvicorn.Config(api_app, host="0.0.0.0", port=port, log_level="warning")
