@@ -304,7 +304,7 @@ def create_api(
         )
         content = mention_str
         msg = await channel.send(content=content, embed=view.build_embed(), view=view)
-                config.setdefault("recordings", {})[str(msg.id)] = {
+        config.setdefault("recordings", {})[str(msg.id)] = {
             "person": person_str,
             "title_person": title_person,
             "max_players": max_players,
@@ -314,7 +314,6 @@ def create_api(
             "joined": [],
         }
         save_config_fn(config)
-
         return {"ok": True, "message_id": str(msg.id)}
 
     @app.get("/api/tickets", dependencies=[Depends(require_key)])
