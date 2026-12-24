@@ -20,22 +20,14 @@
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; height: 100%; background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     .app { display: flex; min-height: 100vh; }
     .sidebar {
-      width: var(--sidebar-w);
-      flex-shrink: 0;
-      background: var(--sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 0.85rem;
-      gap: 0.7rem;
+      width: var(--sidebar-w); flex-shrink: 0; background: var(--sidebar);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      padding: 0.85rem; gap: 0.7rem;
     }
     .sidebar.collapsed { width: 0; padding: 0; border-right: none; overflow: hidden; }
     .sidebar-top { display: flex; align-items: center; justify-content: space-between; }
@@ -83,37 +75,36 @@
       border: 2px solid var(--accent); background: #284b26; display: grid; place-items: center;
     }
     .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .content { max-width: 860px; width: 100%; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+    .content { max-width: 920px; width: 100%; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
     .panel { display: none; }
     .panel.active { display: block; }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem;
     }
-    h2 { margin: 0 0 0.75rem; font-size: 1.12rem; }
-    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
+    h2, h3 { margin: 0 0 0.65rem; font-size: 1.08rem; }
+    .row { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.55rem; align-items: center; }
     input, select, button.action {
-      padding: 0.58rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 0.92rem;
+      padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.9rem;
     }
     button.action {
       background: var(--accent); color: #0e170d; border: none; font-weight: 700; cursor: pointer;
     }
     button.action:hover { background: var(--accent-hover); }
     button.secondary { background: var(--surface); color: var(--text); }
-    button.danger {
-      background: var(--danger); color: #fff; border: none; border-radius: 8px;
-      padding: 0.35rem 0.65rem; font-size: 0.8rem; cursor: pointer;
-    }
+    button.small { padding: 0.35rem 0.6rem; font-size: 0.8rem; border-radius: 8px; border: none; cursor: pointer; }
+    button.danger { background: var(--danger); color: #fff; }
     .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; background: var(--surface); color: var(--muted); }
     .badge.ok { background: rgba(62, 168, 107, 0.2); color: #84e6ad; }
     .badge.err { background: rgba(201, 74, 74, 0.2); color: #f5a3a3; }
     ul { list-style: none; padding: 0; margin: 0.85rem 0 0; }
     li {
-      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
-      padding: 0.6rem 0.75rem; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; margin-bottom: 0.45rem;
+      display: flex; flex-direction: column; gap: 0.5rem;
+      padding: 0.75rem; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 0.55rem;
     }
+    .ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     code { background: var(--surface); padding: 0.15rem 0.42rem; border-radius: 6px; color: #b7f0ac; }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0 0; }
     #toast {
@@ -140,6 +131,7 @@
       </div>
       <nav class="nav-list" id="navList">
         <button class="nav-item active" data-panel="panel-connection" onclick="openPanel('panel-connection', this)">🔌 Connection</button>
+        <button class="nav-item" data-panel="panel-tickets" onclick="openPanel('panel-tickets', this)">🎟️ Tickets</button>
         <button class="nav-item" data-panel="panel-recording" onclick="openPanel('panel-recording', this)">🎬 Recording Embeds</button>
         <button class="nav-item" data-panel="panel-youtube" onclick="openPanel('panel-youtube', this)">📢 YouTube Alerts</button>
         <button class="nav-item" data-panel="panel-faq" onclick="openPanel('panel-faq', this)">💬 Keyword FAQs</button>
@@ -175,6 +167,31 @@
             <button class="action secondary" onclick="clearSaved()">Forget</button>
           </div>
           <p class="hint">Channels loaded: <strong id="channelCount">0</strong></p>
+        </section>
+
+        <section id="panel-tickets" class="panel">
+          <div class="card">
+            <h2>Post Ticket Panel & Settings</h2>
+            <div class="row">
+              <select id="tPanelChannel" style="flex: 1; min-width: 180px;"></select>
+              <select id="tCategory" style="flex: 1; min-width: 180px;"></select>
+              <select id="tStaffRole" style="flex: 1; min-width: 180px;"></select>
+              <select id="tTranscriptChannel" style="flex: 1; min-width: 180px;"></select>
+            </div>
+            <div class="row">
+              <input id="tTitle" value="Support Tickets" placeholder="Panel title" style="flex: 1; min-width: 160px;" />
+              <input id="tDesc" value="Click below to open a ticket." placeholder="Panel description" style="flex: 2; min-width: 220px;" />
+              <button class="action" onclick="postTicketPanel()">Post Panel</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ticket-top">
+              <h2 style="margin: 0;">Active Tickets</h2>
+              <button class="action secondary" onclick="loadTickets()">Refresh Tickets</button>
+            </div>
+            <ul id="ticketList"></ul>
+          </div>
         </section>
 
         <section id="panel-recording" class="panel card">
@@ -235,9 +252,7 @@
       window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
     }
 
-    function toggleSidebar(open) {
-      $("sidebar").classList.toggle("collapsed", !open);
-    }
+    function toggleSidebar(open) { $("sidebar").classList.toggle("collapsed", !open); }
 
     function filterMenus() {
       const q = $("menuSearch").value.trim().toLowerCase();
@@ -254,6 +269,7 @@
         btn.classList.add("active");
         $("activeHeading").textContent = btn.textContent.replace(/^[^\s]+\s*/, "").trim();
       }
+      if (panelId === "panel-tickets") loadTickets();
       if (window.innerWidth <= 760) toggleSidebar(false);
     }
 
@@ -289,6 +305,7 @@
       try {
         const state = await api("/api/state");
         setBadge("Connected", "ok");
+
         const channels = state.channels || [];
         $("channelCount").textContent = String(channels.length);
         const opts = channels.length
@@ -296,21 +313,117 @@
           : `<option value="">No text channels</option>`;
         $("channelSelect").innerHTML = opts;
         $("recChannel").innerHTML = opts;
+        $("tPanelChannel").innerHTML = opts;
+        $("tTranscriptChannel").innerHTML = `<option value="">No transcript channel</option>` + opts;
+
+        const cats = state.categories || [];
+        $("tCategory").innerHTML = `<option value="">No category</option>` + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+
+        const roles = state.roles || [];
+        $("tStaffRole").innerHTML = `<option value="">No staff role</option>` + roles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+
+        const ts = state.ticket_settings || {};
+        if (ts.category_id) $("tCategory").value = ts.category_id;
+        if (ts.staff_role_id) $("tStaffRole").value = ts.staff_role_id;
+        if (ts.transcript_channel_id) $("tTranscriptChannel").value = ts.transcript_channel_id;
         if (state.youtube_channel_id) $("channelSelect").value = String(state.youtube_channel_id);
 
         const ytEntries = Object.entries(state.youtubers || {});
         $("ytList").innerHTML = ytEntries.length
-          ? ytEntries.map(([cid, info]) => `<li><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="danger" onclick="delYt('${cid}')">Remove</button></li>`).join("")
+          ? ytEntries.map(([cid, info]) => `<li style="flex-direction:row;"><span><strong>${info.name}</strong> <code>${cid}</code></span><button class="small danger" onclick="delYt('${cid}')">Remove</button></li>`).join("")
           : `<li style="color: var(--muted);">No YouTube channels tracked yet.</li>`;
 
         const faqs = state.faqs || [];
         $("faqList").innerHTML = faqs.length
-          ? faqs.map((f, i) => `<li><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="danger" onclick="delFaq(${i})">Delete</button></li>`).join("")
+          ? faqs.map((f, i) => `<li style="flex-direction:row;"><span><code>${f.keywords.join(", ")}</code> → ${f.answer}</span><button class="small danger" onclick="delFaq(${i})">Delete</button></li>`).join("")
           : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
+
+        await loadTickets();
       } catch (e) {
         setBadge("Error", "err");
         notify("Error: " + e.message);
       }
+    }
+
+    async function loadTickets() {
+      try {
+        const res = await api("/api/tickets");
+        const tickets = res.tickets || [];
+        $("ticketList").innerHTML = tickets.length
+          ? tickets.map(t => `
+              <li>
+                <div class="ticket-top">
+                  <div>
+                    <strong>#${t.name}</strong> <code>${t.id}</code>
+                    <span class="hint">Owner: ${t.owner_name} ${t.claimed_by ? `• Claimed: <@${t.claimed_by}>` : "• Unclaimed"}</span>
+                  </div>
+                  <div class="row" style="margin:0;">
+                    <button class="small secondary" onclick="claimTicket('${t.id}')">Claim</button>
+                    <button class="small danger" onclick="closeTicket('${t.id}')">Close</button>
+                  </div>
+                </div>
+                <div class="row" style="margin:0;">
+                  <input id="rename-${t.id}" placeholder="New channel name" style="flex:1; min-width:140px;" />
+                  <button class="small secondary" onclick="renameTicket('${t.id}')">Rename</button>
+                  <input id="member-${t.id}" placeholder="User ID" style="width:160px;" />
+                  <button class="small secondary" onclick="setMember('${t.id}', true)">Add</button>
+                  <button class="small secondary" onclick="setMember('${t.id}', false)">Remove</button>
+                </div>
+              </li>
+            `).join("")
+          : `<li style="color: var(--muted);">No open tickets.</li>`;
+      } catch (e) {
+        notify("Error: " + e.message);
+      }
+    }
+
+    async function postTicketPanel() {
+      try {
+        await api("/api/tickets/panel", "POST", {
+          channel_id: String($("tPanelChannel").value),
+          title: $("tTitle").value,
+          description: $("tDesc").value,
+          category_id: $("tCategory").value || null,
+          staff_role_id: $("tStaffRole").value || null,
+          transcript_channel_id: $("tTranscriptChannel").value || null,
+        });
+        notify("Ticket panel posted!");
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function renameTicket(id) {
+      const name = $(`rename-${id}`).value.trim();
+      if (!name) return;
+      try {
+        await api(`/api/tickets/${id}/rename`, "POST", { name });
+        notify("Renamed ticket.");
+        loadTickets();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function claimTicket(id) {
+      try {
+        await api(`/api/tickets/${id}/claim`, "POST");
+        notify("Ticket claimed.");
+        loadTickets();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function setMember(id, allow) {
+      const user_id = $(`member-${id}`).value.trim();
+      if (!user_id) return;
+      try {
+        await api(`/api/tickets/${id}/members`, "POST", { user_id, allow });
+        notify(allow ? "Added member." : "Removed member.");
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    async function closeTicket(id) {
+      try {
+        await api(`/api/tickets/${id}/close`, "POST");
+        notify("Ticket closed & transcript saved.");
+        loadTickets();
+      } catch (e) { notify("Error: " + e.message); }
     }
 
     function clearSaved() {
