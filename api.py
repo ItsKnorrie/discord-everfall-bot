@@ -5,11 +5,18 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 import discord
-from fastapi import FastAPI, Header, HTTPException, Depends
+from fastapi import FastAPI, Header, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 DASHBOARD_KEY = os.getenv("DASHBOARD_KEY", "").strip()
+ALLOWED_ORIGINS = [
+    "https://itsknorrie.github.io",
+    "http://localhost:3000",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+]
 
 
 def verify_key(x_dashboard_key: str | None = Header(default=None)):
@@ -27,6 +34,17 @@ def _to_int_id(value: str | int | None) -> int | None:
         return int(s)
     except ValueError:
         return None
+
+
+def _cors_headers(request: Request) -> dict[str, str]:
+    origin = request.headers.get("origin", "")
+    allow_origin = origin if origin in ALLOWED_ORIGINS else "*"
+    return {
+        "Access-Control-Allow-Origin": allow_origin,
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, X-Dashboard-Key, Authorization",
+        "Vary": "Origin",
+    }
 
 
 class YouTubeChannelPayload(BaseModel):
@@ -94,11 +112,35 @@ def create_api(
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=ALLOWED_ORIGINS + ["*"],
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=_cors_headers(request),
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"Server error: {exc}"},
+            headers=_cors_headers(request),
+        )
+
+    @app.options("/{rest_of_path:path}")
+    async def preflight(rest_of_path: str, request: Request):
+        return Response(status_code=204, headers=_cors_headers(request))
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return Response(status_code=204)
 
     async def resolve_text_channel(raw_id: str | int):
         cid = _to_int_id(raw_id)
@@ -294,7 +336,11 @@ def create_api(
             parts.append(person_str)
         content = " ".join(parts) if parts else None
 
-        msg = await channel.send(content=content, embed=view.build_embed(), view=view)
+        try:
+            msg = await channel.send(content=content, embed=view.build_embed(), view=view)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Discord send failed: {exc}")
+
         view.message_id = str(msg.id)
         config.setdefault("recordings", {})[str(msg.id)] = {
             "channel_id": channel.id,
@@ -338,7 +384,10 @@ def create_api(
         channel = await resolve_text_channel(payload.channel_id)
         if not channel:
             raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
-        msg = await ticket_manager.post_panel(channel, payload.title, payload.description)
+        try:
+            msg = await ticket_manager.post_panel(channel, payload.title, payload.description)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to post ticket panel: {exc}")
         return {"ok": True, "message_id": str(msg.id)}
 
     @app.post("/api/tickets/{channel_id}/close")
@@ -350,7 +399,10 @@ def create_api(
             config.get("tickets", {}).get("open", {}).pop(str(channel_id), None)
             save_config_fn(config)
             return {"ok": True}
-        await ticket_manager.close_ticket(channel, closed_by="Dashboard Admin")
+        try:
+            await ticket_manager.close_ticket(channel, closed_by="Dashboard Admin")
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to close ticket: {exc}")
         return {"ok": True}
 
     # --- Reaction Roles ---
@@ -367,9 +419,12 @@ def create_api(
             emoji = str(m.get("emoji", "")).strip()
             if emoji and rid:
                 normalized.append({"emoji": emoji, "role_id": rid})
-        msg = await reaction_role_manager.create_panel(
-            channel, payload.title, payload.description, normalized
-        )
+        try:
+            msg = await reaction_role_manager.create_panel(
+                channel, payload.title, payload.description, normalized
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to post reaction role panel: {exc}")
         return {"ok": True, "message_id": str(msg.id)}
 
     @app.delete("/api/reaction-roles/{message_id}")
