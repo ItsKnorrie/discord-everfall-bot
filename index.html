@@ -84,10 +84,11 @@
     }
     h2 { margin: 0 0 0.65rem; font-size: 1.08rem; }
     .row { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.55rem; align-items: center; }
-    input, select, button.action {
+    input, select, textarea, button.action {
       padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid var(--border);
       background: var(--bg); color: var(--text); font-size: 0.9rem;
     }
+    input[type="color"] { padding: 0.2rem; width: 52px; height: 38px; cursor: pointer; }
     button.action {
       background: var(--accent); color: #0e170d; border: none; font-weight: 700; cursor: pointer;
     }
@@ -108,6 +109,7 @@
     code { background: var(--surface); padding: 0.15rem 0.42rem; border-radius: 6px; color: #b7f0ac; }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0 0; }
     label.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--text); cursor: pointer; }
+    .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 999px; vertical-align: middle; margin-right: 0.35rem; }
     #toast {
       position: fixed; bottom: 1.25rem; right: 1.25rem; background: var(--surface);
       border: 1px solid var(--border); padding: 0.7rem 1rem; border-radius: 12px;
@@ -135,6 +137,7 @@
         <button class="nav-item" data-panel="panel-tickets" onclick="openPanel('panel-tickets', this)">🎟️ Tickets</button>
         <button class="nav-item" data-panel="panel-recording" onclick="openPanel('panel-recording', this)">🎬 Recording Embeds</button>
         <button class="nav-item" data-panel="panel-reactions" onclick="openPanel('panel-reactions', this)">🎭 Reaction Roles</button>
+        <button class="nav-item" data-panel="panel-automod" onclick="openPanel('panel-automod', this)">🛡️ AutoMod</button>
         <button class="nav-item" data-panel="panel-youtube" onclick="openPanel('panel-youtube', this)">📢 YouTube Alerts</button>
         <button class="nav-item" data-panel="panel-faq" onclick="openPanel('panel-faq', this)">💬 Keyword FAQs</button>
       </nav>
@@ -196,23 +199,40 @@
           </div>
         </section>
 
-        <section id="panel-recording" class="panel card">
-          <h2>Post Recording Signup Embed</h2>
-          <div class="row">
-            <select id="recChannel" style="flex: 1; min-width: 180px;"></select>
-            <select id="recMemberSelect" onchange="fillPersonFromMember()" style="flex: 1; min-width: 180px;">
-              <option value="">Tag member (optional)</option>
-            </select>
-            <input id="recPerson" placeholder="@knorrie of naam" style="flex: 1; min-width: 160px;" />
+        <section id="panel-recording" class="panel">
+          <div class="card">
+            <h2>Post Recording Signup Embed</h2>
+            <div class="row">
+              <select id="recChannel" style="flex: 1; min-width: 180px;"></select>
+              <select id="recPersonSelect" onchange="syncHostColor()" style="flex: 1; min-width: 200px;"></select>
+              <input id="recColor" type="color" value="#68b85b" title="Embed color" />
+            </div>
+            <div class="row">
+              <input id="recPlayers" type="number" min="1" max="50" value="4" style="width: 95px;" />
+              <label class="check"><input id="recUnlimited" type="checkbox" onchange="togglePlayersInput()" /> As much as possible</label>
+              <input id="recTime" type="datetime-local" style="min-width: 200px;" />
+            </div>
+            <div class="row">
+              <input id="recNotes" placeholder="Notes" style="flex: 2; min-width: 220px;" />
+              <button class="action" onclick="postRecording()">Post Embed</button>
+            </div>
           </div>
-          <div class="row">
-            <input id="recPlayers" type="number" min="1" max="50" value="4" style="width: 95px;" />
-            <label class="check"><input id="recUnlimited" type="checkbox" onchange="togglePlayersInput()" /> As much as possible</label>
-            <input id="recTime" type="datetime-local" style="min-width: 200px;" />
-          </div>
-          <div class="row">
-            <input id="recNotes" placeholder="Notes" style="flex: 2; min-width: 220px;" />
-            <button class="action" onclick="postRecording()">Post Embed</button>
+
+          <div class="card">
+            <h2>Allowed Recording Hosts & Embed Colors</h2>
+            <div class="row">
+              <select id="hostMemberSelect" onchange="fillHostFromMember()" style="flex: 1; min-width: 180px;">
+                <option value="">Pick member (optional)</option>
+              </select>
+              <input id="hostUserId" placeholder="User ID" style="width: 170px;" />
+              <input id="hostLabel" placeholder="Name (e.g. Knorrie)" style="flex: 1; min-width: 150px;" />
+              <input id="hostColor" type="color" value="#68b85b" />
+              <button class="action" onclick="addRecordingHost()">Add Host</button>
+            </div>
+            <ul id="hostList"></ul>
+            <div class="row">
+              <button class="action" onclick="saveRecordingHosts()">Save Allowed Hosts</button>
+            </div>
           </div>
         </section>
 
@@ -239,6 +259,33 @@
           <div class="card">
             <h2>Active Reaction Role Panels</h2>
             <ul id="rrList"></ul>
+          </div>
+        </section>
+
+        <section id="panel-automod" class="panel card">
+          <h2>AutoMod Settings</h2>
+          <div class="row">
+            <label class="check"><input id="amEnabled" type="checkbox" checked /> Enabled</label>
+            <label class="check"><input id="amInvites" type="checkbox" checked /> Block Discord Invites</label>
+            <label class="check"><input id="amLinks" type="checkbox" /> Block External Links</label>
+          </div>
+          <div class="row">
+            <select id="amLogChannel" style="flex: 1; min-width: 220px;"></select>
+            <input id="amMaxMentions" type="number" min="0" max="50" value="5" style="width: 120px;" placeholder="Max mentions" />
+            <input id="amMaxLines" type="number" min="0" max="100" value="15" style="width: 120px;" placeholder="Max lines" />
+            <input id="amCaps" type="number" min="0" max="100" value="75" style="width: 120px;" placeholder="Caps %" />
+          </div>
+          <div class="row">
+            <input id="amSpamMax" type="number" min="0" max="50" value="5" style="width: 130px;" placeholder="Spam msgs" />
+            <input id="amSpamWindow" type="number" min="1" max="60" value="6" style="width: 130px;" placeholder="Window (s)" />
+            <input id="amWarnThreshold" type="number" min="1" max="20" value="3" style="width: 130px;" placeholder="Warns/TO" />
+            <input id="amTimeoutMins" type="number" min="1" max="1440" value="10" style="width: 130px;" placeholder="TO mins" />
+          </div>
+          <div class="row">
+            <input id="amBlockedWords" placeholder="Blocked words (comma-separated)" style="flex: 1; min-width: 240px;" />
+          </div>
+          <div class="row">
+            <button class="action" onclick="saveAutoMod()">Save AutoMod</button>
           </div>
         </section>
 
@@ -274,6 +321,8 @@
     const $ = (id) => document.getElementById(id);
     let cachedRoles = [];
     let cachedFaqs = [];
+    let cachedHosts = [];
+    let cachedMembers = [];
 
     function useFallbackIcon() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#3a6b35"/><polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#68b85b" stroke="#111" stroke-width="3"/><path d="M21 17h23v8H29v4h12v7H29v4h15v8H21z" fill="#89d678" stroke="#111" stroke-width="2.5"/></svg>`;
@@ -335,13 +384,64 @@
       return data;
     }
 
-    function togglePlayersInput() {
-      $("recPlayers").disabled = $("recUnlimited").checked;
+    function togglePlayersInput() { $("recPlayers").disabled = $("recUnlimited").checked; }
+
+    function renderHostsUI() {
+      const valid = cachedHosts.filter(h => h.label);
+      $("recPersonSelect").innerHTML = valid.length
+        ? valid.map((h, i) => `<option value="${i}">@${h.label}${h.user_id ? ` (${h.user_id})` : ""}</option>`).join("")
+        : `<option value="">Add an allowed host below</option>`;
+      syncHostColor();
+
+      $("hostList").innerHTML = cachedHosts.length
+        ? cachedHosts.map((h, i) => `
+            <li style="flex-direction:row;">
+              <span><span class="swatch" style="background:${h.color || "#68b85b"}"></span><strong>@${h.label}</strong> <code>${h.user_id || "no-id"}</code> <code>${h.color || "#68b85b"}</code></span>
+              <button class="small danger" onclick="removeRecordingHost(${i})">Remove</button>
+            </li>
+          `).join("")
+        : `<li style="color: var(--muted);">No hosts configured yet.</li>`;
     }
 
-    function fillPersonFromMember() {
-      const id = $("recMemberSelect").value;
-      if (id) $("recPerson").value = `<@${id}>`;
+    function syncHostColor() {
+      const idx = Number($("recPersonSelect").value);
+      const h = cachedHosts[idx];
+      if (h && h.color) $("recColor").value = h.color;
+    }
+
+    function fillHostFromMember() {
+      const uid = $("hostMemberSelect").value;
+      if (!uid) return;
+      const m = cachedMembers.find(x => x.id === uid);
+      $("hostUserId").value = uid;
+      if (m) $("hostLabel").value = m.username;
+    }
+
+    function addRecordingHost() {
+      const label = $("hostLabel").value.trim();
+      if (!label) return notify("Enter a name/label.");
+      cachedHosts.push({
+        user_id: $("hostUserId").value.trim(),
+        label,
+        color: $("hostColor").value || "#68b85b",
+      });
+      $("hostLabel").value = "";
+      $("hostUserId").value = "";
+      renderHostsUI();
+    }
+
+    function removeRecordingHost(i) {
+      cachedHosts.splice(i, 1);
+      renderHostsUI();
+    }
+
+    async function saveRecordingHosts() {
+      try {
+        const res = await api("/api/recording-hosts", "PUT", { hosts: cachedHosts });
+        cachedHosts = res.recording_hosts || [];
+        renderHostsUI();
+        notify("Saved allowed hosts.");
+      } catch (e) { notify("Error: " + e.message); }
     }
 
     function renderRoleSelects() {
@@ -383,13 +483,8 @@
         : `<li style="color: var(--muted);">No keyword auto-replies configured.</li>`;
     }
 
-    function startEditFaq(i) {
-      $(`faq-edit-${i}`).style.display = "flex";
-    }
-
-    function cancelEditFaq(i) {
-      $(`faq-edit-${i}`).style.display = "none";
-    }
+    function startEditFaq(i) { $(`faq-edit-${i}`).style.display = "flex"; }
+    function cancelEditFaq(i) { $(`faq-edit-${i}`).style.display = "none"; }
 
     async function saveEditFaq(i) {
       const keywords = $(`faq-kw-${i}`).value.split(",").map(s => s.trim()).filter(Boolean);
@@ -399,6 +494,41 @@
         await api(`/api/faqs/${i}`, "PUT", { keywords, answer });
         notify("Updated FAQ.");
         connectAndLoad();
+      } catch (e) { notify("Error: " + e.message); }
+    }
+
+    function loadAutoModUI(am) {
+      $("amEnabled").checked = am.enabled !== false;
+      $("amInvites").checked = am.block_invites !== false;
+      $("amLinks").checked = Boolean(am.block_links);
+      $("amMaxMentions").value = am.max_mentions ?? 5;
+      $("amMaxLines").value = am.max_lines ?? 15;
+      $("amCaps").value = am.caps_percent ?? 75;
+      $("amSpamMax").value = am.spam_max_messages ?? 5;
+      $("amSpamWindow").value = am.spam_window_seconds ?? 6;
+      $("amWarnThreshold").value = am.warn_timeout_threshold ?? 3;
+      $("amTimeoutMins").value = am.timeout_minutes ?? 10;
+      $("amBlockedWords").value = (am.blocked_words || []).join(", ");
+      if (am.log_channel_id) $("amLogChannel").value = String(am.log_channel_id);
+    }
+
+    async function saveAutoMod() {
+      try {
+        await api("/api/automod", "PUT", {
+          enabled: $("amEnabled").checked,
+          log_channel_id: $("amLogChannel").value || null,
+          block_invites: $("amInvites").checked,
+          block_links: $("amLinks").checked,
+          max_mentions: Number($("amMaxMentions").value),
+          max_lines: Number($("amMaxLines").value),
+          caps_percent: Number($("amCaps").value),
+          spam_max_messages: Number($("amSpamMax").value),
+          spam_window_seconds: Number($("amSpamWindow").value),
+          warn_timeout_threshold: Number($("amWarnThreshold").value),
+          timeout_minutes: Number($("amTimeoutMins").value),
+          blocked_words: $("amBlockedWords").value.split(",").map(s => s.trim()).filter(Boolean),
+        });
+        notify("AutoMod saved!");
       } catch (e) { notify("Error: " + e.message); }
     }
 
@@ -420,6 +550,7 @@
         $("tPanelChannel").innerHTML = opts;
         $("rrChannel").innerHTML = opts;
         $("tTranscriptChannel").innerHTML = `<option value="">No transcript channel</option>` + opts;
+        $("amLogChannel").innerHTML = `<option value="">No log channel</option>` + opts;
 
         const cats = state.categories || [];
         $("tCategory").innerHTML = `<option value="">No category</option>` + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
@@ -428,8 +559,13 @@
         $("tStaffRole").innerHTML = `<option value="">No staff role</option>` + cachedRoles.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
         renderRoleSelects();
 
-        const members = state.members || [];
-        $("recMemberSelect").innerHTML = `<option value="">Tag member (optional)</option>` + members.map(m => `<option value="${m.id}">@${m.username} (${m.name})</option>`).join("");
+        cachedMembers = state.members || [];
+        $("hostMemberSelect").innerHTML = `<option value="">Pick member (optional)</option>` + cachedMembers.map(m => `<option value="${m.id}">@${m.username} (${m.name})</option>`).join("");
+
+        cachedHosts = state.recording_hosts || [];
+        renderHostsUI();
+
+        loadAutoModUI(state.automod || {});
 
         const ts = state.ticket_settings || {};
         if (ts.category_id) $("tCategory").value = ts.category_id;
@@ -639,12 +775,17 @@
       const chVal = $("recChannel").value;
       const rawTime = $("recTime").value;
       const unlimited = $("recUnlimited").checked;
+      const idx = Number($("recPersonSelect").value);
+      const host = cachedHosts[idx];
       if (!chVal) return notify("Connect first.");
-      if (!$("recPerson").value.trim() || !rawTime) return notify("Fill person and time.");
+      if (!host) return notify("Add an allowed recording host first.");
+      if (!rawTime) return notify("Fill time.");
+      const personVal = host.user_id ? `<@${host.user_id}>` : host.label;
       try {
         await api("/api/recording", "POST", {
           channel_id: String(chVal),
-          person: $("recPerson").value.trim(),
+          person: personVal,
+          color: $("recColor").value || host.color || "#68b85b",
           players: unlimited ? null : Number($("recPlayers").value),
           unlimited,
           date_time: rawTime.replace("T", " "),
