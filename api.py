@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -210,8 +211,28 @@ def create_api(
         dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
         max_players = None if (payload.unlimited or not payload.players or payload.players <= 0) else max(1, min(50, payload.players))
 
-        view = recording_view_cls(person=payload.person, max_players=max_players, unix_ts=int(dt.timestamp()), notes=payload.notes)
-        msg = await channel.send(embed=view.build_embed(), view=view)
+        person_str = payload.person.strip()
+        title_person = person_str
+        match = re.fullmatch(r"<@!?(\d+)>", person_str)
+        if match:
+            uid = int(match.group(1))
+            user = bot.get_user(uid)
+            if user is None:
+                try:
+                    user = await bot.fetch_user(uid)
+                except Exception:
+                    user = None
+            title_person = f"@{user.name}" if user else f"@{uid}"
+
+        view = recording_view_cls(
+            person=person_str,
+            max_players=max_players,
+            unix_ts=int(dt.timestamp()),
+            notes=payload.notes,
+            title_person=title_person,
+        )
+        content = person_str if re.fullmatch(r"<@!?\d+>", person_str) else None
+        msg = await channel.send(content=content, embed=view.build_embed(), view=view)
         return {"ok": True, "message_id": str(msg.id)}
 
     @app.get("/api/tickets", dependencies=[Depends(require_key)])
