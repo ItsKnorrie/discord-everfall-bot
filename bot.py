@@ -17,6 +17,7 @@ from api import create_api
 from tickets import TicketManager
 from reaction_roles import ReactionRoleManager
 from automod import AutoModManager
+from storage import load_remote_config, save_remote_config
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -44,26 +45,32 @@ DEFAULT_CONFIG = {
     "recording_hosts": [
         {"user_id": "", "label": "Knorrie", "color": "#68b85b"}
     ],
+    "recordings": {},
     "automod": dict(AutoModManager.DEFAULT_SETTINGS),
 }
 
 
 def load_config() -> dict:
+    remote = load_remote_config(DEFAULT_CONFIG)
+    if remote is not None:
+        for k, v in DEFAULT_CONFIG.items():
+            remote.setdefault(k, json.loads(json.dumps(v)))
+        return remote
+
     if not os.path.exists(CONFIG_FILE):
         save_config(DEFAULT_CONFIG)
         return json.loads(json.dumps(DEFAULT_CONFIG))
     with open(CONFIG_FILE, "r", encoding="utf-8") as f:
         data = json.load(f)
-    data.setdefault("tickets", json.loads(json.dumps(DEFAULT_CONFIG["tickets"])))
-    data.setdefault("reaction_roles", {})
-    data.setdefault("recording_hosts", [])
-    data.setdefault("automod", json.loads(json.dumps(AutoModManager.DEFAULT_SETTINGS)))
+    for k, v in DEFAULT_CONFIG.items():
+        data.setdefault(k, json.loads(json.dumps(v)))
     return data
 
 
 def save_config(data: dict) -> None:
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
+    save_remote_config(data)
 
 
 config = load_config()
@@ -162,6 +169,8 @@ class RecordingView(discord.ui.View):
         notes: str,
         title_person: str | None = None,
         color_hex: str | None = None,
+        message_id: str | None = None,
+        joined: list[int] | None = None,
     ):
         super().__init__(timeout=None)
         self.person = person
@@ -170,7 +179,24 @@ class RecordingView(discord.ui.View):
         self.unix_ts = unix_ts
         self.notes = notes
         self.color_hex = color_hex or "#ffa500"
-        self.joined: list[int] = []
+        self.message_id = message_id
+        self.joined: list[int] = list(joined or [])
+
+    def _persist_joined(self):
+        if not self.message_id:
+            return
+        recs = config.setdefault("recordings", {})
+        entry = recs.setdefault(self.message_id, {
+            "person": self.person,
+            "title_person": self.title_person,
+            "max_players": self.max_players,
+            "unix_ts": self.unix_ts,
+            "notes": self.notes,
+            "color_hex": self.color_hex,
+            "joined": [],
+        })
+        entry["joined"] = list(self.joined)
+        save_config(config)
 
     def build_embed(self) -> discord.Embed:
         clean_person = re.sub(r"<@!?(\d+)>", r"@\1", self.title_person)
@@ -193,8 +219,10 @@ class RecordingView(discord.ui.View):
         embed.add_field(name=label, value=mentions, inline=False)
         return embed
 
-    @discord.ui.button(label="Join Recording", style=discord.ButtonStyle.success, emoji="✅")
+    @discord.ui.button(label="Join Recording", style=discord.ButtonStyle.success, emoji="✅", custom_id="everfall_rec_join")
     async def join_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not self.message_id and interaction.message:
+            self.message_id = str(interaction.message.id)
         uid = interaction.user.id
         if uid in self.joined:
             await interaction.response.send_message("You're already signed up!", ephemeral=True)
@@ -203,16 +231,35 @@ class RecordingView(discord.ui.View):
             await interaction.response.send_message("This recording is already full!", ephemeral=True)
             return
         self.joined.append(uid)
+        self._persist_joined()
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-    @discord.ui.button(label="Leave", style=discord.ButtonStyle.secondary, emoji="❌")
+    @discord.ui.button(label="Leave", style=discord.ButtonStyle.secondary, emoji="❌", custom_id="everfall_rec_leave")
     async def leave_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not self.message_id and interaction.message:
+            self.message_id = str(interaction.message.id)
         uid = interaction.user.id
         if uid not in self.joined:
             await interaction.response.send_message("You aren't on the list.", ephemeral=True)
             return
         self.joined.remove(uid)
+        self._persist_joined()
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+
+def register_recording_views():
+    for mid, entry in (config.get("recordings") or {}).items():
+        view = RecordingView(
+            person=entry.get("person", ""),
+            max_players=entry.get("max_players"),
+            unix_ts=int(entry.get("unix_ts", 0)),
+            notes=entry.get("notes", ""),
+            title_person=entry.get("title_person"),
+            color_hex=entry.get("color_hex"),
+            message_id=str(mid),
+            joined=entry.get("joined", []),
+        )
+        bot.add_view(view, message_id=int(mid))
 
 
 @tasks.loop(minutes=3)
@@ -369,6 +416,9 @@ async def recording(
     parts = [p for p in (ping_role.mention if ping_role else None, person.strip() if re.fullmatch(r"<@!?\d+>", person.strip()) else None) if p]
     content = " ".join(parts) if parts else None
     await interaction.response.send_message(content=content, embed=view.build_embed(), view=view)
+    msg = await interaction.original_response()
+    view.message_id = str(msg.id)
+    view._persist_joined()
 
 
 faq_group = app_commands.Group(name="faq", description="Manage automatic keyword replies")
@@ -450,6 +500,7 @@ async def on_message(message: discord.Message):
 @bot.event
 async def on_ready():
     ticket_manager.register_views()
+    register_recording_views()
     await bot.tree.sync()
     if not check_youtube_uploads.is_running():
         check_youtube_uploads.start()
