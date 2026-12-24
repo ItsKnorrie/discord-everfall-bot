@@ -1,7 +1,7 @@
 discord.py
-aiohttp
-python-dotenv
-tzdata
 fastapi
 uvicorn
+aiohttp
+python-dotenv
+pydantic
 firebase-admin
