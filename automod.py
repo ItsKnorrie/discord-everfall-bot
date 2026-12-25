@@ -22,6 +22,7 @@ class AutoModManager:
         "exempt_role_ids": [],
         "exempt_channel_ids": [],
         "warnings": {},
+        "warning_history": {},
     }
 
     INVITE_RE = re.compile(
@@ -119,6 +120,14 @@ class AutoModManager:
         warnings = am.setdefault("warnings", {})
         count = int(warnings.get(uid, 0)) + 1
         warnings[uid] = count
+
+        history = am.setdefault("warning_history", {}).setdefault(uid, [])
+        history.append({
+            "reason": reason,
+            "channel": getattr(channel, "name", None) or "DM/System",
+            "timestamp": int(discord.utils.utcnow().timestamp()),
+            "source": "content" if content_preview else "manual",
+        })
         self.save_config(self.config)
 
         threshold = int(am.get("warn_threshold", 3))
