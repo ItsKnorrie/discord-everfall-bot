@@ -47,6 +47,21 @@ def _cors_headers(request: Request) -> dict[str, str]:
     }
 
 
+def _normalize_rr_panel(panel: dict) -> dict:
+    raw_list = panel.get("mappings") or panel.get("roles") or panel.get("entries") or []
+    norm = []
+    for item in raw_list:
+        if not isinstance(item, dict):
+            continue
+        rid = _to_int_id(item.get("role_id") or item.get("id"))
+        emoji = str(item.get("emoji", "")).strip()
+        if emoji and rid:
+            norm.append({"emoji": emoji, "role_id": str(rid)})
+    out = dict(panel)
+    out["mappings"] = norm
+    return out
+
+
 class YouTubeChannelPayload(BaseModel):
     channel_id: str | int
 
@@ -193,7 +208,10 @@ def create_api(
             "recording_hosts": config.get("recording_hosts", []),
             "recordings": config.get("recordings", {}),
             "tickets": config.get("tickets", {}),
-            "reaction_roles": config.get("reaction_roles", {}),
+            "reaction_roles": {
+                str(mid): _normalize_rr_panel(p if isinstance(p, dict) else {})
+                for mid, p in (config.get("reaction_roles") or {}).items()
+            },
             "automod": config.get("automod", {}),
         }
 
@@ -419,6 +437,8 @@ def create_api(
             emoji = str(m.get("emoji", "")).strip()
             if emoji and rid:
                 normalized.append({"emoji": emoji, "role_id": rid})
+        if not normalized:
+            raise HTTPException(status_code=400, detail="Add at least one valid emoji + role mapping")
         try:
             msg = await reaction_role_manager.create_panel(
                 channel, payload.title, payload.description, normalized
@@ -455,11 +475,14 @@ def create_api(
     def clear_automod_warnings(user_id: str | None = None, _=Depends(verify_key)):
         am = automod_manager.settings if automod_manager else config.setdefault("automod", {})
         warnings = am.setdefault("warnings", {})
+        history = am.setdefault("warning_history", {})
         if user_id:
             warnings.pop(str(user_id), None)
+            history.pop(str(user_id), None)
         else:
             warnings.clear()
+            history.clear()
         save_config_fn(config)
-        return {"ok": True, "warnings": warnings}
+        return {"ok": True, "warnings": warnings, "warning_history": history}
 
     return app
