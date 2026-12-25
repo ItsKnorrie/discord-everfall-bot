@@ -1,8 +1,9 @@
 import os
 import re
 import json
+import time
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -17,6 +18,7 @@ from api import create_api
 from tickets import TicketManager
 from reaction_roles import ReactionRoleManager
 from automod import AutoModManager
+from polls import PollManager
 from storage import load_remote_config, save_remote_config
 
 load_dotenv()
@@ -46,6 +48,8 @@ DEFAULT_CONFIG = {
         {"user_id": "", "label": "Knorrie", "color": "#68b85b"}
     ],
     "recordings": {},
+    "polls": {},
+    "mod_logs": [],
     "automod": dict(AutoModManager.DEFAULT_SETTINGS),
 }
 
@@ -83,6 +87,50 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 ticket_manager = TicketManager(bot, config, save_config)
 reaction_role_manager = ReactionRoleManager(bot, config, save_config)
 automod_manager = AutoModManager(bot, config, save_config)
+poll_manager = PollManager(bot, config, save_config)
+
+
+async def log_mod_action(
+    guild: discord.Guild | None,
+    action: str,
+    target: str,
+    moderator: str,
+    reason: str,
+    extra: str = "",
+):
+    logs = config.setdefault("mod_logs", [])
+    case_num = len(logs) + 1
+    entry = {
+        "case": case_num,
+        "action": action,
+        "target": target,
+        "moderator": moderator,
+        "reason": reason,
+        "extra": extra,
+        "timestamp": int(time.time()),
+    }
+    logs.append(entry)
+    if len(logs) > 200:
+        del logs[:-200]
+    save_config(config)
+
+    log_ch_id = (config.get("automod") or {}).get("log_channel_id")
+    if guild and log_ch_id:
+        ch = guild.get_channel(int(log_ch_id))
+        if ch and isinstance(ch, discord.TextChannel):
+            embed = discord.Embed(
+                title=f"🔨 Mod Case #{case_num:04d} — {action}",
+                color=discord.Color.orange(),
+            )
+            embed.add_field(name="Target", value=target, inline=True)
+            embed.add_field(name="Moderator", value=moderator, inline=True)
+            embed.add_field(name="Reason", value=reason or "No reason provided", inline=False)
+            if extra:
+                embed.add_field(name="Details", value=extra, inline=True)
+            try:
+                await ch.send(embed=embed)
+            except Exception:
+                pass
 
 
 def parse_hex_color(hex_str: str | None) -> discord.Color:
@@ -301,33 +349,27 @@ def register_recording_views():
 
 
 @tasks.loop(seconds=30)
-async def recording_reminders_loop():
-    recs = config.get("recordings") or {}
+async def background_timers_loop():
     now = int(datetime.now(ZoneInfo(DEFAULT_TZ)).timestamp())
     changed = False
 
-    for mid, entry in recs.items():
+    # Recording reminders
+    for mid, entry in (config.get("recordings") or {}).items():
         reminder_ts = entry.get("reminder_ts")
         if not reminder_ts or entry.get("reminded") is True:
             continue
         if now < int(reminder_ts):
             continue
-
         ch_id = entry.get("channel_id")
-        if not ch_id:
-            continue
-        channel = bot.get_channel(int(ch_id))
+        channel = bot.get_channel(int(ch_id)) if ch_id else None
         if not channel:
             continue
-
         ts = int(entry.get("unix_ts") or 0)
         joined = entry.get("joined") or []
         backups = entry.get("backups") or []
         title_person = entry.get("title_person") or entry.get("person") or "Recording"
-
         mentions = " ".join(f"<@{u}>" for u in joined) if joined else "*No players joined yet*"
         backup_line = f"\n🪑 **Backup / Maybe:** {', '.join(f'<@{u}>' for u in backups)}" if backups else ""
-
         await channel.send(
             f"⏰ **Recording Reminder** — **{title_person}** starts <t:{ts}:R> (<t:{ts}:t>)!\n"
             f"👥 **Roster:** {mentions}{backup_line}"
@@ -335,12 +377,20 @@ async def recording_reminders_loop():
         entry["reminded"] = True
         changed = True
 
+    # Timed poll auto-close
+    now_utc = int(time.time())
+    for mid, poll in list((config.get("polls") or {}).items()):
+        ends_at = poll.get("ends_at")
+        if ends_at and not poll.get("closed") and now_utc >= int(ends_at):
+            await poll_manager.close_poll(mid)
+            changed = True
+
     if changed:
         save_config(config)
 
 
-@recording_reminders_loop.before_loop
-async def before_recording_reminders():
+@background_timers_loop.before_loop
+async def before_background_timers():
     await bot.wait_until_ready()
 
 
@@ -402,6 +452,7 @@ async def before_youtube_check():
     await bot.wait_until_ready()
 
 
+# --- YouTube Commands ---
 yt_group = app_commands.Group(name="youtuber", description="Manage tracked YouTube channels")
 
 
@@ -455,6 +506,7 @@ async def yt_list(interaction: discord.Interaction):
 bot.tree.add_command(yt_group)
 
 
+# --- Recording Command ---
 @bot.tree.command(name="recording", description="Post a recording session signup embed")
 @app_commands.describe(
     person="Who is recording (e.g. @knorrie or Knorrie)",
@@ -520,14 +572,11 @@ async def recording(
     save_config(config)
 
 
+# --- FAQ Commands ---
 faq_group = app_commands.Group(name="faq", description="Manage automatic keyword replies")
 
 
 @faq_group.command(name="add", description="Add a keyword auto-reply")
-@app_commands.describe(
-    keywords="Comma-separated trigger phrases (e.g. 'server ip, how to join, modpack')",
-    answer="The reply the bot will send"
-)
 @app_commands.checks.has_permissions(manage_guild=True)
 async def faq_add(interaction: discord.Interaction, keywords: str, answer: str):
     kw_list = [k.strip().lower() for k in keywords.split(",") if k.strip()]
@@ -539,7 +588,7 @@ async def faq_add(interaction: discord.Interaction, keywords: str, answer: str):
     await interaction.response.send_message(f"✅ Added auto-reply for: `{', '.join(kw_list)}`", ephemeral=True)
 
 
-@faq_group.command(name="remove", description="Remove an auto-reply by its index number (see /faq list)")
+@faq_group.command(name="remove", description="Remove an auto-reply by its index number")
 @app_commands.checks.has_permissions(manage_guild=True)
 async def faq_remove(interaction: discord.Interaction, index: int):
     faqs = config.get("faqs", [])
@@ -566,6 +615,8 @@ async def faq_list(interaction: discord.Interaction):
 
 bot.tree.add_command(faq_group)
 
+
+# --- Warn Commands ---
 warn_group = app_commands.Group(name="warn", description="Manage member warnings")
 
 
@@ -573,6 +624,7 @@ warn_group = app_commands.Group(name="warn", description="Manage member warnings
 @app_commands.checks.has_permissions(moderate_members=True)
 async def warn_add(interaction: discord.Interaction, member: discord.Member, reason: str = "Rule violation"):
     count, timed_out = await automod_manager.warn_user(member, reason, channel=interaction.channel)
+    await log_mod_action(interaction.guild, "Warn", f"{member} ({member.id})", str(interaction.user), reason, f"Total: {count}")
     msg = f"⚠️ Warned {member.mention} (**{reason}**). Total warnings: **{count}**."
     if timed_out:
         msg += f" Timed out for **{automod_manager.settings.get('timeout_minutes', 10)}m**."
@@ -589,13 +641,174 @@ async def warn_check(interaction: discord.Interaction, member: discord.Member):
 @warn_group.command(name="clear", description="Clear warnings for a member")
 @app_commands.checks.has_permissions(moderate_members=True)
 async def warn_clear(interaction: discord.Interaction, member: discord.Member):
-    warnings = config.setdefault("automod", {}).setdefault("warnings", {})
-    warnings.pop(str(member.id), None)
+    am = config.setdefault("automod", {})
+    am.setdefault("warnings", {}).pop(str(member.id), None)
+    am.setdefault("warning_history", {}).pop(str(member.id), None)
     save_config(config)
     await interaction.response.send_message(f"🧹 Cleared warnings for {member.mention}.", ephemeral=True)
 
 
 bot.tree.add_command(warn_group)
+
+
+# --- Moderation Commands ---
+@bot.tree.command(name="kick", description="Kick a member from the server")
+@app_commands.checks.has_permissions(kick_members=True)
+async def mod_kick(interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided"):
+    if interaction.guild and member.top_role >= interaction.guild.me.top_role:
+        await interaction.response.send_message("❌ I cannot kick someone with a role equal to or higher than mine.", ephemeral=True)
+        return
+    await member.kick(reason=f"{interaction.user}: {reason}")
+    await log_mod_action(interaction.guild, "Kick", f"{member} ({member.id})", str(interaction.user), reason)
+    await interaction.response.send_message(f"👢 Kicked **{member}** — {reason}")
+
+
+@bot.tree.command(name="ban", description="Ban a member from the server")
+@app_commands.checks.has_permissions(ban_members=True)
+@app_commands.describe(delete_days="Days of message history to delete (0–7)")
+async def mod_ban(
+    interaction: discord.Interaction,
+    member: discord.Member,
+    reason: str = "No reason provided",
+    delete_days: app_commands.Range[int, 0, 7] = 0,
+):
+    if interaction.guild and member.top_role >= interaction.guild.me.top_role:
+        await interaction.response.send_message("❌ I cannot ban someone with a role equal to or higher than mine.", ephemeral=True)
+        return
+    await member.ban(reason=f"{interaction.user}: {reason}", delete_message_seconds=delete_days * 86400)
+    await log_mod_action(interaction.guild, "Ban", f"{member} ({member.id})", str(interaction.user), reason)
+    await interaction.response.send_message(f"🔨 Banned **{member}** — {reason}")
+
+
+@bot.tree.command(name="timeout", description="Timeout (mute) a member for a number of minutes")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def mod_timeout(
+    interaction: discord.Interaction,
+    member: discord.Member,
+    minutes: app_commands.Range[int, 1, 40320],
+    reason: str = "No reason provided",
+):
+    if interaction.guild and member.top_role >= interaction.guild.me.top_role:
+        await interaction.response.send_message("❌ I cannot timeout someone with a role equal to or higher than mine.", ephemeral=True)
+        return
+    await member.timeout(discord.utils.utcnow() + timedelta(minutes=minutes), reason=f"{interaction.user}: {reason}")
+    await log_mod_action(interaction.guild, "Timeout", f"{member} ({member.id})", str(interaction.user), reason, f"{minutes}m")
+    await interaction.response.send_message(f"⏳ Timed out {member.mention} for **{minutes}m** — {reason}")
+
+
+@bot.tree.command(name="untimeout", description="Remove timeout from a member")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def mod_untimeout(interaction: discord.Interaction, member: discord.Member, reason: str = "Timeout lifted"):
+    await member.timeout(None, reason=f"{interaction.user}: {reason}")
+    await log_mod_action(interaction.guild, "Untimeout", f"{member} ({member.id})", str(interaction.user), reason)
+    await interaction.response.send_message(f"✅ Removed timeout from {member.mention}.")
+
+
+@bot.tree.command(name="purge", description="Bulk-delete recent messages in this channel")
+@app_commands.checks.has_permissions(manage_messages=True)
+async def mod_purge(
+    interaction: discord.Interaction,
+    amount: app_commands.Range[int, 1, 100],
+    user: discord.Member | None = None,
+):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        await interaction.response.send_message("❌ Only works in text channels.", ephemeral=True)
+        return
+    await interaction.response.defer(ephemeral=True)
+    check = (lambda m: m.author.id == user.id) if user else (lambda m: True)
+    deleted = await interaction.channel.purge(limit=amount, check=check)
+    await log_mod_action(
+        interaction.guild,
+        "Purge",
+        f"#{interaction.channel.name}",
+        str(interaction.user),
+        f"Deleted {len(deleted)} messages" + (f" from {user}" if user else ""),
+    )
+    await interaction.followup.send(f"🧹 Deleted **{len(deleted)}** message(s).", ephemeral=True)
+
+
+@bot.tree.command(name="slowmode", description="Set channel slowmode in seconds (0 to disable)")
+@app_commands.checks.has_permissions(manage_channels=True)
+async def mod_slowmode(interaction: discord.Interaction, seconds: app_commands.Range[int, 0, 21600]):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        await interaction.response.send_message("❌ Only works in text channels.", ephemeral=True)
+        return
+    await interaction.channel.edit(slowmode_delay=seconds)
+    await interaction.response.send_message(
+        f"🐢 Slowmode set to **{seconds}s**." if seconds > 0 else "🐇 Slowmode disabled."
+    )
+
+
+@bot.tree.command(name="lock", description="Lock the current channel for @everyone")
+@app_commands.checks.has_permissions(manage_channels=True)
+async def mod_lock(interaction: discord.Interaction, reason: str = "Channel locked by staff"):
+    if not interaction.guild or not isinstance(interaction.channel, discord.TextChannel):
+        return
+    overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
+    overwrite.send_messages = False
+    await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite, reason=reason)
+    await interaction.response.send_message(f"🔒 Locked {interaction.channel.mention} — {reason}")
+
+
+@bot.tree.command(name="unlock", description="Unlock the current channel for @everyone")
+@app_commands.checks.has_permissions(manage_channels=True)
+async def mod_unlock(interaction: discord.Interaction):
+    if not interaction.guild or not isinstance(interaction.channel, discord.TextChannel):
+        return
+    overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
+    overwrite.send_messages = None
+    await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
+    await interaction.response.send_message(f"🔓 Unlocked {interaction.channel.mention}.")
+
+
+@bot.tree.command(name="modlogs", description="View the 10 most recent moderation actions")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def mod_logs_cmd(interaction: discord.Interaction):
+    logs = (config.get("mod_logs") or [])[-10:]
+    if not logs:
+        await interaction.response.send_message("No moderation actions logged yet.", ephemeral=True)
+        return
+    lines = [
+        f"**#{entry['case']:04d}** `{entry['action']}` → **{entry['target']}** by {entry['moderator']} — *{entry['reason']}*"
+        for entry in reversed(logs)
+    ]
+    await interaction.response.send_message("\n".join(lines), ephemeral=True)
+
+
+# --- Poll Command ---
+@bot.tree.command(name="poll", description="Create an interactive persistent poll")
+@app_commands.describe(
+    question="Poll question",
+    options="Comma-separated options (2 to 10, e.g. 'Yes, No, Maybe')",
+    allow_multiple="Allow voting for multiple options",
+    duration_minutes="Optional auto-close timer in minutes (0 = manual close)",
+)
+async def create_poll_cmd(
+    interaction: discord.Interaction,
+    question: str,
+    options: str,
+    allow_multiple: bool = False,
+    duration_minutes: app_commands.Range[int, 0, 10080] = 0,
+):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        await interaction.response.send_message("❌ Polls can only be posted in text channels.", ephemeral=True)
+        return
+    opt_list = [o.strip() for o in options.split(",") if o.strip()]
+    if len(opt_list) < 2 or len(opt_list) > 10:
+        await interaction.response.send_message("❌ Provide between **2** and **10** comma-separated options.", ephemeral=True)
+        return
+
+    await interaction.response.defer(ephemeral=True)
+    msg = await poll_manager.create_poll(
+        channel=interaction.channel,
+        question=question,
+        options=opt_list,
+        allow_multiple=allow_multiple,
+        duration_minutes=duration_minutes or None,
+        creator_id=str(interaction.user.id),
+        creator_name=str(interaction.user),
+    )
+    await interaction.followup.send(f"✅ Poll posted: {msg.jump_url}", ephemeral=True)
 
 
 @bot.event
@@ -631,11 +844,12 @@ async def on_message(message: discord.Message):
 async def on_ready():
     ticket_manager.register_views()
     register_recording_views()
+    poll_manager.register_views()
     await bot.tree.sync()
     if not check_youtube_uploads.is_running():
         check_youtube_uploads.start()
-    if not recording_reminders_loop.is_running():
-        recording_reminders_loop.start()
+    if not background_timers_loop.is_running():
+        background_timers_loop.start()
     print(f"Logged in as {bot.user} | Slash commands synced.")
 
 
@@ -650,6 +864,7 @@ async def main():
         ticket_manager=ticket_manager,
         reaction_role_manager=reaction_role_manager,
         automod_manager=automod_manager,
+        poll_manager=poll_manager,
     )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
