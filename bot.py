@@ -20,6 +20,9 @@ from reaction_roles import ReactionRoleManager
 from automod import AutoModManager
 from polls import PollManager
 from storage import load_remote_config, save_remote_config
+from security import SecurityManager
+# in DEFAULT_CONFIG: "security": dict(SecurityManager.DEFAULT_SETTINGS),
+security_manager = SecurityManager(bot, config, save_config)
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -810,6 +813,44 @@ async def create_poll_cmd(
     )
     await interaction.followup.send(f"✅ Poll posted: {msg.jump_url}", ephemeral=True)
 
+# --- lockdown Command ---
+@bot.tree.command(name="lockdown", description="Lock all text channels and save previous permissions")
+@app_commands.checks.has_permissions(administrator=True)
+async def lockdown_cmd(interaction: discord.Interaction, reason: str = "Emergency lockdown"):
+    if not interaction.guild:
+        return
+    await interaction.response.defer(ephemeral=True)
+    count = await security_manager.lockdown(interaction.guild, reason=reason)
+    await interaction.followup.send(f"🔒 Locked **{count}** text channel(s).", ephemeral=True)
+
+@bot.tree.command(name="unlockdown", description="Restore channel permissions from before lockdown")
+@app_commands.checks.has_permissions(administrator=True)
+async def unlockdown_cmd(interaction: discord.Interaction):
+    if not interaction.guild:
+        return
+    await interaction.response.defer(ephemeral=True)
+    count = await security_manager.unlockdown(interaction.guild)
+    await interaction.followup.send(f"🔓 Restored **{count}** text channel(s).", ephemeral=True)
+
+@bot.event
+async def on_member_join(member: discord.Member):
+    await security_manager.handle_member_join(member)
+
+@bot.event
+async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
+    await security_manager.record_nuke_action(channel.guild, "channel_delete", f"#{channel.name}")
+
+@bot.event
+async def on_guild_role_delete(role: discord.Role):
+    await security_manager.record_nuke_action(role.guild, "role_delete", f"@{role.name}")
+
+@bot.event
+async def on_member_ban(guild: discord.Guild, user: discord.User):
+    await security_manager.record_nuke_action(guild, "member_ban", f"{user} ({user.id})")
+
+@bot.event
+async def on_webhooks_update(channel: discord.abc.GuildChannel):
+    await security_manager.record_nuke_action(channel.guild, "webhook_create", f"#{channel.name}")
 
 @bot.event
 async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
