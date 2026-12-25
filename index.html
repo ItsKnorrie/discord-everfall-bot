@@ -35,12 +35,7 @@
       justify-content: space-between;
     }
     header h1 { margin: 0; font-size: 1.25rem; }
-    .conn {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .conn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input, select, textarea, button {
       font: inherit;
       color: var(--text);
@@ -49,128 +44,70 @@
       border-radius: 8px;
       padding: 8px 10px;
     }
-    input[type="color"] {
-      padding: 2px;
-      width: 44px;
-      height: 36px;
-      cursor: pointer;
-    }
-    input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-    }
-    button {
-      background: var(--accent);
-      color: #0e140e;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-    }
+    input[type="color"] { padding: 2px; width: 44px; height: 36px; cursor: pointer; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+    button { background: var(--accent); color: #0e140e; font-weight: 600; border: none; cursor: pointer; }
     button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.6; cursor: wait; }
-    button.secondary {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    button.danger {
-      background: var(--danger);
-      color: #fff;
-    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: var(--danger); color: #fff; }
     nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 12px 24px;
-      border-bottom: 1px solid var(--border);
-      background: #161a16;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 12px 24px; border-bottom: 1px solid var(--border); background: #161a16;
     }
-    nav button {
-      background: var(--panel-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-    nav button.active {
-      background: var(--accent);
-      color: #0e140e;
-      border-color: var(--accent);
-    }
-    main {
-      max-width: 1050px;
-      margin: 24px auto;
-      padding: 0 20px 60px;
-    }
+    nav button { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+    nav button.active { background: var(--accent); color: #0e140e; border-color: var(--accent); }
+    main { max-width: 1050px; margin: 24px auto; padding: 0 20px 60px; }
     .tab { display: none; }
     .tab.active { display: block; }
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 18px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 18px;
     }
     .card h2, .card h3 { margin-top: 0; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 12px;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-    label.inline {
-      flex-direction: row;
-      align-items: center;
-      color: var(--text);
-      cursor: pointer;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-top: 12px;
-    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+    label.inline { flex-direction: row; align-items: center; color: var(--text); cursor: pointer; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
     .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-top: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; margin-top: 8px;
     }
+    .clickable-user {
+      background: none; border: none; padding: 0; color: var(--text);
+      font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    }
+    .clickable-user:hover { color: var(--accent); background: none; }
     .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      background: #2a342a;
-      color: var(--accent);
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.8rem; background: #2a342a; color: var(--accent);
     }
     #status { font-size: 0.85rem; color: var(--muted); }
     #toast {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      max-width: 420px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      display: none;
-      z-index: 9999;
+      position: fixed; right: 20px; bottom: 20px; max-width: 420px;
+      padding: 12px 16px; border-radius: 10px; background: var(--panel-2);
+      border: 1px solid var(--border); color: var(--text); display: none; z-index: 9999;
     }
     #toast.err { border-color: var(--danger); color: #ffb4b2; }
     #toast.ok { border-color: var(--accent); color: #c8f3c2; }
+
+    /* Warning History Modal */
+    #modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 10000; padding: 16px;
+    }
+    #modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 540px; max-height: 80vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; }
+    .warn-entry {
+      padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -215,9 +152,7 @@
           Notes / Details
           <textarea id="rec-notes" rows="2" placeholder="Bring armor, meeting at spawn..."></textarea>
         </label>
-        <div class="row">
-          <button id="rec-post-btn" type="button">Post Recording Embed</button>
-        </div>
+        <div class="row"><button id="rec-post-btn" type="button">Post Recording Embed</button></div>
       </div>
 
       <div class="card">
@@ -266,7 +201,7 @@
       </div>
 
       <div class="card">
-        <h3>User Warnings</h3>
+        <h3>User Warnings <span style="color:var(--muted);font-size:0.85rem;font-weight:400;">(click a user to view reasons)</span></h3>
         <div id="am-warnings-list"></div>
       </div>
     </section>
@@ -353,6 +288,16 @@
     </section>
   </main>
 
+  <div id="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Warnings</h3>
+        <button id="modal-close" type="button" class="secondary">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
@@ -362,10 +307,35 @@
     const apiKeyInput = document.getElementById("api-key");
     const statusEl = document.getElementById("status");
     const toastEl = document.getElementById("toast");
+    const modalBackdrop = document.getElementById("modal-backdrop");
     let toastTimer = null;
 
     apiUrlInput.value = localStorage.getItem("everfall_api_url") || "";
     apiKeyInput.value = localStorage.getItem("everfall_api_key") || "";
+
+    function closeModal() { modalBackdrop.classList.remove("open"); }
+    document.getElementById("modal-close").onclick = closeModal;
+    modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) closeModal(); };
+
+    function openWarningsModal(uid, label, count) {
+      document.getElementById("modal-title").textContent = `Warnings — ${label}`;
+      const body = document.getElementById("modal-body");
+      body.innerHTML = "";
+      const history = (state?.automod?.warning_history || {})[String(uid)] || [];
+
+      if (!history.length) {
+        body.innerHTML = `<p style="color:var(--muted);">Total warnings: <strong>${count}</strong>. No detailed reasons were recorded before this update.</p>`;
+      } else {
+        history.forEach((item, i) => {
+          const when = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString() : "Unknown time";
+          const div = document.createElement("div");
+          div.className = "warn-entry";
+          div.innerHTML = `<strong>#${i + 1} — ${item.reason || "Rule violation"}</strong><br><span style="color:var(--muted);font-size:0.85rem;">${when} • #${item.channel || "server"}</span>`;
+          body.appendChild(div);
+        });
+      }
+      modalBackdrop.classList.add("open");
+    }
 
     function showToast(msg, isError = false) {
       toastEl.textContent = msg;
@@ -396,9 +366,7 @@
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
         return data;
       } catch (err) {
-        if (err.name === "AbortError") {
-          throw new Error("Request timed out (Render free tier may still be waking up).");
-        }
+        if (err.name === "AbortError") throw new Error("Request timed out (Render free tier may still be waking up).");
         throw err;
       } finally {
         clearTimeout(timer);
@@ -435,9 +403,25 @@
         opt.textContent = item.name;
         selectEl.appendChild(opt);
       }
-      if (prev && Array.from(selectEl.options).some(o => o.value === prev)) {
-        selectEl.value = prev;
+      if (prev && Array.from(selectEl.options).some(o => o.value === prev)) selectEl.value = prev;
+    }
+
+    function setSelectReadable(selectEl, value, fallbackCollection, prefix = "") {
+      const target = value ? String(value) : "";
+      if (!target) {
+        selectEl.value = "";
+        return;
       }
+      if (Array.from(selectEl.options).some(o => o.value === target)) {
+        selectEl.value = target;
+        return;
+      }
+      const match = (fallbackCollection || []).find(x => String(x.id) === target);
+      const opt = document.createElement("option");
+      opt.value = target;
+      opt.textContent = match ? `${prefix}${match.name}` : `${prefix}Configured`;
+      selectEl.appendChild(opt);
+      selectEl.value = target;
     }
 
     function mustSelectId(id, label) {
@@ -495,7 +479,7 @@
       hosts.forEach((h, idx) => {
         const div = document.createElement("div");
         div.className = "list-item";
-        div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong> ${h.user_id ? `(${h.user_id})` : ""}</span>`;
+        div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong></span>`;
         const del = document.createElement("button");
         del.type = "button";
         del.className = "danger";
@@ -545,7 +529,7 @@
       document.getElementById("am-enabled").checked = !!am.enabled;
       document.getElementById("am-invites").checked = !!am.block_invites;
       document.getElementById("am-links").checked = !!am.block_links;
-      document.getElementById("am-log-channel").value = am.log_channel_id ? String(am.log_channel_id) : "";
+      setSelectReadable(document.getElementById("am-log-channel"), am.log_channel_id, state.channels, "#");
       document.getElementById("am-mentions").value = am.max_mentions ?? 5;
       document.getElementById("am-lines").value = am.max_lines ?? 12;
       document.getElementById("am-caps-pct").value = am.caps_percent ?? 75;
@@ -564,10 +548,23 @@
       }
       for (const [uid, count] of warns) {
         const m = (state.members || []).find(x => String(x.id) === String(uid));
-        const label = m ? `${m.name} (@${m.username})` : uid;
+        const label = m ? `${m.name} (@${m.username})` : `Member ${uid}`;
         const div = document.createElement("div");
         div.className = "list-item";
-        div.innerHTML = `<span><strong>${label}</strong> — <span class="badge">${count} warning(s)</span></span>`;
+
+        const left = document.createElement("div");
+        const nameBtn = document.createElement("button");
+        nameBtn.type = "button";
+        nameBtn.className = "clickable-user";
+        nameBtn.textContent = label;
+        nameBtn.onclick = () => openWarningsModal(uid, label, count);
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.style.marginLeft = "8px";
+        badge.textContent = `${count} warning(s)`;
+        left.append(nameBtn, badge);
+
         const clr = document.createElement("button");
         clr.type = "button";
         clr.className = "secondary";
@@ -579,19 +576,19 @@
             showToast("Warning cleared.");
           } catch (err) { showToast(err.message, true); }
         };
-        div.appendChild(clr);
+        div.append(left, clr);
         warnList.appendChild(div);
       }
     }
 
     function renderYouTube() {
-      document.getElementById("yt-alert-channel").value = state.youtube_channel_id ? String(state.youtube_channel_id) : "";
+      setSelectReadable(document.getElementById("yt-alert-channel"), state.youtube_channel_id, state.channels, "#");
       const list = document.getElementById("yt-list");
       list.innerHTML = "";
       for (const [cid, info] of Object.entries(state.youtubers || {})) {
         const div = document.createElement("div");
         div.className = "list-item";
-        div.innerHTML = `<span><strong>${info.name}</strong> <span style="color:var(--muted)">(${cid})</span></span>`;
+        div.innerHTML = `<span><strong>${info.name}</strong></span>`;
         const del = document.createElement("button");
         del.type = "button";
         del.className = "danger";
@@ -631,27 +628,11 @@
       });
     }
 
-function setSelectIfPresent(selectEl, value) {
-      const target = value ? String(value) : "";
-      const hasOption = Array.from(selectEl.options).some(o => o.value === target);
-      if (hasOption) {
-        selectEl.value = target;
-      } else if (target) {
-        const opt = document.createElement("option");
-        opt.value = target;
-        opt.textContent = `(Saved ID: ${target})`;
-        selectEl.appendChild(opt);
-        selectEl.value = target;
-      } else {
-        selectEl.value = "";
-      }
-    }
-
     function renderTickets() {
       const t = state.tickets || {};
-      setSelectIfPresent(document.getElementById("tk-category"), t.category_id);
-      setSelectIfPresent(document.getElementById("tk-staff"), t.staff_role_id);
-      setSelectIfPresent(document.getElementById("tk-transcript"), t.transcript_channel_id);
+      setSelectReadable(document.getElementById("tk-category"), t.category_id, state.categories, "");
+      setSelectReadable(document.getElementById("tk-staff"), t.staff_role_id, state.roles, "@");
+      setSelectReadable(document.getElementById("tk-transcript"), t.transcript_channel_id, state.channels, "#");
 
       const list = document.getElementById("tk-open-list");
       list.innerHTML = "";
@@ -661,9 +642,11 @@ function setSelectIfPresent(selectEl, value) {
         return;
       }
       for (const [chId, info] of open) {
+        const member = (state.members || []).find(m => String(m.id) === String(info.user_id));
+        const ownerLabel = member ? member.name : "Member";
         const div = document.createElement("div");
         div.className = "list-item";
-        div.innerHTML = `<span><strong>#${info.name || chId}</strong> • Owner: ${info.user_id || "?"}</span>`;
+        div.innerHTML = `<span><strong>#${info.name || "ticket"}</strong> • Owner: ${ownerLabel}</span>`;
         const closeBtn = document.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "danger";
@@ -702,9 +685,14 @@ function setSelectIfPresent(selectEl, value) {
       const list = document.getElementById("rr-list");
       list.innerHTML = "";
       for (const [mid, panel] of Object.entries(state.reaction_roles || {})) {
+        const rows = panel.mappings || panel.roles || panel.entries || [];
+        const roleLabels = rows.map(r => {
+          const found = (state.roles || []).find(x => String(x.id) === String(r.role_id));
+          return `${r.emoji} @${found ? found.name : "role"}`;
+        }).join(", ");
         const div = document.createElement("div");
         div.className = "list-item";
-        div.innerHTML = `<span><strong>${panel.title || mid}</strong> (${(panel.mappings || []).length} roles)</span>`;
+        div.innerHTML = `<div><strong>${panel.title || "Roles Panel"}</strong> <span class="badge">${rows.length} role(s)</span><br><span style="color:var(--muted);font-size:0.85rem;">${roleLabels || "No roles mapped"}</span></div>`;
         const del = document.createElement("button");
         del.type = "button";
         del.className = "danger";
@@ -873,6 +861,7 @@ function setSelectIfPresent(selectEl, value) {
         emoji: r.querySelector("input").value.trim(),
         role_id: String(r.querySelector("select").value),
       })).filter(m => m.emoji && m.role_id);
+      if (!mappings.length) throw new Error("Add at least one emoji + role row.");
 
       await apiFetch("/api/reaction-roles", {
         method: "POST",
