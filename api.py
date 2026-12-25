@@ -167,7 +167,7 @@ def create_api(
                 ch = await bot.fetch_channel(cid)
             except Exception:
                 return None
-        return ch
+        return ch if isinstance(ch, discord.TextChannel) else None
 
     @app.get("/health")
     def health():
