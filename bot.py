@@ -19,10 +19,8 @@ from tickets import TicketManager
 from reaction_roles import ReactionRoleManager
 from automod import AutoModManager
 from polls import PollManager
-from storage import load_remote_config, save_remote_config
 from security import SecurityManager
-# in DEFAULT_CONFIG: "security": dict(SecurityManager.DEFAULT_SETTINGS),
-security_manager = SecurityManager(bot, config, save_config)
+from storage import load_remote_config, save_remote_config
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -54,6 +52,7 @@ DEFAULT_CONFIG = {
     "polls": {},
     "mod_logs": [],
     "automod": dict(AutoModManager.DEFAULT_SETTINGS),
+    "security": dict(SecurityManager.DEFAULT_SETTINGS),
 }
 
 
@@ -91,6 +90,7 @@ ticket_manager = TicketManager(bot, config, save_config)
 reaction_role_manager = ReactionRoleManager(bot, config, save_config)
 automod_manager = AutoModManager(bot, config, save_config)
 poll_manager = PollManager(bot, config, save_config)
+security_manager = SecurityManager(bot, config, save_config)
 
 
 async def log_mod_action(
@@ -356,7 +356,6 @@ async def background_timers_loop():
     now = int(datetime.now(ZoneInfo(DEFAULT_TZ)).timestamp())
     changed = False
 
-    # Recording reminders
     for mid, entry in (config.get("recordings") or {}).items():
         reminder_ts = entry.get("reminder_ts")
         if not reminder_ts or entry.get("reminded") is True:
@@ -380,7 +379,6 @@ async def background_timers_loop():
         entry["reminded"] = True
         changed = True
 
-    # Timed poll auto-close
     now_utc = int(time.time())
     for mid, poll in list((config.get("polls") or {}).items()):
         ends_at = poll.get("ends_at")
@@ -778,6 +776,29 @@ async def mod_logs_cmd(interaction: discord.Interaction):
     await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
 
+# --- Security / Lockdown Commands ---
+@bot.tree.command(name="lockdown", description="Lock all text channels and save previous permissions")
+@app_commands.checks.has_permissions(administrator=True)
+async def lockdown_cmd(interaction: discord.Interaction, reason: str = "Emergency lockdown"):
+    if not interaction.guild:
+        return
+    await interaction.response.defer(ephemeral=True)
+    count = await security_manager.lockdown(interaction.guild, reason=reason)
+    await log_mod_action(interaction.guild, "Lockdown", "All text channels", str(interaction.user), reason, f"{count} channels")
+    await interaction.followup.send(f"🔒 Locked **{count}** text channel(s).", ephemeral=True)
+
+
+@bot.tree.command(name="unlockdown", description="Restore channel permissions from before lockdown")
+@app_commands.checks.has_permissions(administrator=True)
+async def unlockdown_cmd(interaction: discord.Interaction):
+    if not interaction.guild:
+        return
+    await interaction.response.defer(ephemeral=True)
+    count = await security_manager.unlockdown(interaction.guild)
+    await log_mod_action(interaction.guild, "Unlockdown", "All text channels", str(interaction.user), "Lockdown lifted", f"{count} channels")
+    await interaction.followup.send(f"🔓 Restored **{count}** text channel(s).", ephemeral=True)
+
+
 # --- Poll Command ---
 @bot.tree.command(name="poll", description="Create an interactive persistent poll")
 @app_commands.describe(
@@ -813,44 +834,34 @@ async def create_poll_cmd(
     )
     await interaction.followup.send(f"✅ Poll posted: {msg.jump_url}", ephemeral=True)
 
-# --- lockdown Command ---
-@bot.tree.command(name="lockdown", description="Lock all text channels and save previous permissions")
-@app_commands.checks.has_permissions(administrator=True)
-async def lockdown_cmd(interaction: discord.Interaction, reason: str = "Emergency lockdown"):
-    if not interaction.guild:
-        return
-    await interaction.response.defer(ephemeral=True)
-    count = await security_manager.lockdown(interaction.guild, reason=reason)
-    await interaction.followup.send(f"🔒 Locked **{count}** text channel(s).", ephemeral=True)
 
-@bot.tree.command(name="unlockdown", description="Restore channel permissions from before lockdown")
-@app_commands.checks.has_permissions(administrator=True)
-async def unlockdown_cmd(interaction: discord.Interaction):
-    if not interaction.guild:
-        return
-    await interaction.response.defer(ephemeral=True)
-    count = await security_manager.unlockdown(interaction.guild)
-    await interaction.followup.send(f"🔓 Restored **{count}** text channel(s).", ephemeral=True)
-
+# --- Security & Moderation Events ---
 @bot.event
 async def on_member_join(member: discord.Member):
     await security_manager.handle_member_join(member)
 
+
 @bot.event
 async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
-    await security_manager.record_nuke_action(channel.guild, "channel_delete", f"#{channel.name}")
+    if getattr(channel, "guild", None):
+        await security_manager.record_nuke_action(channel.guild, "channel_delete", f"#{channel.name}")
+
 
 @bot.event
 async def on_guild_role_delete(role: discord.Role):
     await security_manager.record_nuke_action(role.guild, "role_delete", f"@{role.name}")
 
+
 @bot.event
 async def on_member_ban(guild: discord.Guild, user: discord.User):
     await security_manager.record_nuke_action(guild, "member_ban", f"{user} ({user.id})")
 
+
 @bot.event
 async def on_webhooks_update(channel: discord.abc.GuildChannel):
-    await security_manager.record_nuke_action(channel.guild, "webhook_create", f"#{channel.name}")
+    if getattr(channel, "guild", None):
+        await security_manager.record_nuke_action(channel.guild, "webhook_create", f"#{channel.name}")
+
 
 @bot.event
 async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
