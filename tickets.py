@@ -141,6 +141,7 @@ class TicketManager:
 
     async def close_ticket(self, channel: discord.TextChannel, closed_by: str = "Staff"):
         t = self._tickets_cfg()
+        ticket_meta = (t.get("open") or {}).get(str(channel.id), {})
         transcript_id = _parse_id(t.get("transcript_channel_id"))
         transcript_ch = None
         if transcript_id:
@@ -159,12 +160,31 @@ class TicketManager:
                 ts = msg.created_at.strftime("%Y-%m-%d %H:%M")
                 body = msg.content or "[embed/attachment]"
                 lines.append(f"[{ts}] {msg.author}: {body}")
-            text = "\n".join(lines) or "(No messages)"
-            file = discord.File(io.BytesIO(text.encode("utf-8")), filename=f"{channel.name}-transcript.txt")
-            await transcript_ch.send(
-                content=f"📄 Transcript for **#{channel.name}** (closed by {closed_by})",
-                file=file,
+
+            full_text = "\n".join(lines) or "(No messages)"
+            file = discord.File(
+                io.BytesIO(full_text.encode("utf-8")),
+                filename=f"{channel.name}-transcript.txt",
             )
+
+            # File first, then embed below it
+            await transcript_ch.send(file=file)
+
+            preview_lines = lines[-20:] if lines else ["(No messages)"]
+            preview = "\n".join(preview_lines)
+            if len(preview) > 3800:
+                preview = "…\n" + preview[-3800:]
+
+            embed = discord.Embed(
+                title=f"📄 Ticket Transcript — #{channel.name}",
+                description=f"```\n{preview}\n```",
+                color=discord.Color.from_str("#68b85b"),
+            )
+            embed.add_field(name="Closed By", value=closed_by, inline=True)
+            embed.add_field(name="Messages", value=str(len(lines)), inline=True)
+            if ticket_meta.get("user_id"):
+                embed.add_field(name="Opened By", value=f"<@{ticket_meta['user_id']}>", inline=True)
+            await transcript_ch.send(embed=embed)
 
         t["open"].pop(str(channel.id), None)
         self.save_config(self.config)
