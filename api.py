@@ -112,6 +112,14 @@ class ReactionRoleCreatePayload(BaseModel):
     mappings: list[dict]
 
 
+class PollCreatePayload(BaseModel):
+    channel_id: str | int
+    question: str
+    options: list[str]
+    allow_multiple: bool = False
+    duration_minutes: int = 0
+
+
 def create_api(
     bot: discord.Client,
     config: dict,
@@ -122,6 +130,7 @@ def create_api(
     ticket_manager=None,
     reaction_role_manager=None,
     automod_manager=None,
+    poll_manager=None,
 ) -> FastAPI:
     app = FastAPI(title="Everfall Bot API")
 
@@ -212,6 +221,8 @@ def create_api(
                 str(mid): _normalize_rr_panel(p if isinstance(p, dict) else {})
                 for mid, p in (config.get("reaction_roles") or {}).items()
             },
+            "polls": config.get("polls", {}),
+            "mod_logs": (config.get("mod_logs") or [])[-30:],
             "automod": config.get("automod", {}),
         }
 
@@ -250,18 +261,6 @@ def create_api(
         if not kws or not payload.answer.strip():
             raise HTTPException(status_code=400, detail="Keywords and answer required")
         config.setdefault("faqs", []).append({"keywords": kws, "answer": payload.answer.strip()})
-        save_config_fn(config)
-        return {"ok": True}
-
-    @app.put("/api/faqs/{index}")
-    def update_faq(index: int, payload: FaqPayload, _=Depends(verify_key)):
-        faqs = config.get("faqs", [])
-        if index < 0 or index >= len(faqs):
-            raise HTTPException(status_code=404, detail="FAQ not found")
-        kws = [k.strip().lower() for k in payload.keywords if k.strip()]
-        if not kws or not payload.answer.strip():
-            raise HTTPException(status_code=400, detail="Keywords and answer required")
-        faqs[index] = {"keywords": kws, "answer": payload.answer.strip()}
         save_config_fn(config)
         return {"ok": True}
 
@@ -383,6 +382,43 @@ def create_api(
             raise HTTPException(status_code=404, detail="Recording not found")
         recs.pop(message_id)
         save_config_fn(config)
+        return {"ok": True}
+
+    # --- Polls ---
+    @app.post("/api/polls")
+    async def create_poll_api(payload: PollCreatePayload, _=Depends(verify_key)):
+        if not poll_manager:
+            raise HTTPException(status_code=500, detail="Poll manager unavailable")
+        channel = await resolve_text_channel(payload.channel_id)
+        if not channel:
+            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
+        try:
+            msg = await poll_manager.create_poll(
+                channel=channel,
+                question=payload.question,
+                options=payload.options,
+                allow_multiple=payload.allow_multiple,
+                duration_minutes=payload.duration_minutes or None,
+                creator_name="Dashboard",
+            )
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to post poll: {exc}")
+        return {"ok": True, "message_id": str(msg.id)}
+
+    @app.post("/api/polls/{message_id}/close")
+    async def close_poll_api(message_id: str, _=Depends(verify_key)):
+        if not poll_manager:
+            raise HTTPException(status_code=500, detail="Poll manager unavailable")
+        await poll_manager.close_poll(message_id)
+        return {"ok": True}
+
+    @app.delete("/api/polls/{message_id}")
+    async def delete_poll_api(message_id: str, _=Depends(verify_key)):
+        if not poll_manager:
+            raise HTTPException(status_code=500, detail="Poll manager unavailable")
+        await poll_manager.delete_poll(message_id)
         return {"ok": True}
 
     # --- Tickets ---
