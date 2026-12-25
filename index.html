@@ -92,7 +92,6 @@
     #toast.err { border-color: var(--danger); color: #ffb4b2; }
     #toast.ok { border-color: var(--accent); color: #c8f3c2; }
 
-    /* Warning History Modal */
     #modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       display: none; align-items: center; justify-content: center; z-index: 10000; padding: 16px;
@@ -125,7 +124,8 @@
 
   <nav id="tabs">
     <button type="button" data-tab="recordings" class="active">🎬 Recording Embeds</button>
-    <button type="button" data-tab="automod">🛡️ AutoMod</button>
+    <button type="button" data-tab="polls">📊 Polls</button>
+    <button type="button" data-tab="automod">🛡️ AutoMod &amp; Logs</button>
     <button type="button" data-tab="youtube">📢 YouTube Alerts</button>
     <button type="button" data-tab="faqs">💬 Keyword FAQs</button>
     <button type="button" data-tab="tickets">🎫 Tickets</button>
@@ -133,6 +133,7 @@
   </nav>
 
   <main>
+    <!-- RECORDINGS -->
     <section id="tab-recordings" class="tab active">
       <div class="card">
         <h2>Post Recording Signup Embed</h2>
@@ -172,6 +173,35 @@
       </div>
     </section>
 
+    <!-- POLLS -->
+    <section id="tab-polls" class="tab">
+      <div class="card">
+        <h2>Create Interactive Poll</h2>
+        <div class="grid">
+          <label>Channel <select id="poll-channel"></select></label>
+          <label>Duration in Minutes (0 = manual close) <input type="number" id="poll-duration" min="0" max="10080" value="0" /></label>
+        </div>
+        <label style="margin-top: 12px;">
+          Question
+          <input id="poll-question" placeholder="When should we do the next Everfall event?" />
+        </label>
+        <div class="row">
+          <label class="inline"><input type="checkbox" id="poll-multi" /> Allow multiple choices per voter</label>
+        </div>
+        <div id="poll-options-wrap" style="margin-top: 12px;"></div>
+        <div class="row">
+          <button id="poll-add-opt-btn" type="button" class="secondary">+ Add Option</button>
+          <button id="poll-post-btn" type="button">Post Poll</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Tracked Polls</h3>
+        <div id="polls-list"></div>
+      </div>
+    </section>
+
+    <!-- AUTOMOD & MOD LOGS -->
     <section id="tab-automod" class="tab">
       <div class="card">
         <h2>AutoMod Controls</h2>
@@ -204,8 +234,14 @@
         <h3>User Warnings <span style="color:var(--muted);font-size:0.85rem;font-weight:400;">(click a user to view reasons)</span></h3>
         <div id="am-warnings-list"></div>
       </div>
+
+      <div class="card">
+        <h3>Recent Moderation Logs</h3>
+        <div id="mod-logs-list"></div>
+      </div>
     </section>
 
+    <!-- YOUTUBE -->
     <section id="tab-youtube" class="tab">
       <div class="card">
         <h2>YouTube Upload Alerts</h2>
@@ -221,6 +257,7 @@
       </div>
     </section>
 
+    <!-- FAQS -->
     <section id="tab-faqs" class="tab">
       <div class="card">
         <h2>Keyword Auto-Replies</h2>
@@ -233,6 +270,7 @@
       </div>
     </section>
 
+    <!-- TICKETS -->
     <section id="tab-tickets" class="tab">
       <div class="card">
         <h2>Ticket Settings</h2>
@@ -263,6 +301,7 @@
       </div>
     </section>
 
+    <!-- REACTION ROLES -->
     <section id="tab-roles" class="tab">
       <div class="card">
         <h2>Create Reaction Role Panel</h2>
@@ -430,6 +469,24 @@
       return String(val);
     }
 
+    function addPollOptionRow(defaultVal = "") {
+      const wrap = document.getElementById("poll-options-wrap");
+      if (wrap.children.length >= 10) return;
+      const row = document.createElement("div");
+      row.className = "row";
+      const inp = document.createElement("input");
+      inp.placeholder = `Option ${wrap.children.length + 1}`;
+      inp.value = defaultVal;
+      inp.style.flex = "1";
+      const rem = document.createElement("button");
+      rem.type = "button";
+      rem.className = "danger";
+      rem.textContent = "X";
+      rem.onclick = () => row.remove();
+      row.append(inp, rem);
+      wrap.appendChild(row);
+    }
+
     async function refreshAll() {
       statusEl.textContent = "Connecting / waking Render...";
       state = await apiFetch("/api/overview");
@@ -441,6 +498,7 @@
 
       fillSelect(document.getElementById("rec-channel"), ch);
       fillSelect(document.getElementById("rec-role"), roles, true, "None");
+      fillSelect(document.getElementById("poll-channel"), ch);
       fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
       fillSelect(document.getElementById("yt-alert-channel"), ch);
       fillSelect(document.getElementById("tk-category"), cats, true, "None");
@@ -450,6 +508,7 @@
       fillSelect(document.getElementById("rr-channel"), ch);
 
       renderRecordings();
+      renderPolls();
       renderAutoMod();
       renderYouTube();
       renderFaqs();
@@ -524,6 +583,57 @@
       }
     }
 
+    function renderPolls() {
+      const list = document.getElementById("polls-list");
+      list.innerHTML = "";
+      const entries = Object.entries(state.polls || {});
+      if (!entries.length) {
+        list.innerHTML = "<p style='color:var(--muted)'>No polls created yet.</p>";
+        return;
+      }
+      for (const [mid, p] of entries) {
+        const votes = Object.keys(p.votes || {}).length;
+        const statusBadge = p.closed ? "Ended" : "Open";
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `<div><strong>${p.question}</strong> <span class="badge">${statusBadge} • ${votes} voter(s)</span><br><span style="color:var(--muted);font-size:0.85rem;">${(p.options || []).join(" • ")}</span></div>`;
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "8px";
+
+        if (!p.closed) {
+          const endBtn = document.createElement("button");
+          endBtn.type = "button";
+          endBtn.className = "secondary";
+          endBtn.textContent = "End";
+          endBtn.onclick = async () => {
+            try {
+              await apiFetch(`/api/polls/${mid}/close`, { method: "POST" });
+              await refreshAll();
+              showToast("Poll ended.");
+            } catch (err) { showToast(err.message, true); }
+          };
+          actions.appendChild(endBtn);
+        }
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          try {
+            await apiFetch(`/api/polls/${mid}`, { method: "DELETE" });
+            await refreshAll();
+            showToast("Poll deleted.");
+          } catch (err) { showToast(err.message, true); }
+        };
+        actions.appendChild(del);
+        div.appendChild(actions);
+        list.appendChild(div);
+      }
+    }
+
     function renderAutoMod() {
       const am = state.automod || {};
       document.getElementById("am-enabled").checked = !!am.enabled;
@@ -544,40 +654,55 @@
       const warns = Object.entries(am.warnings || {});
       if (!warns.length) {
         warnList.innerHTML = "<p style='color:var(--muted)'>No active warnings.</p>";
+      } else {
+        for (const [uid, count] of warns) {
+          const m = (state.members || []).find(x => String(x.id) === String(uid));
+          const label = m ? `${m.name} (@${m.username})` : `Member ${uid}`;
+          const div = document.createElement("div");
+          div.className = "list-item";
+
+          const left = document.createElement("div");
+          const nameBtn = document.createElement("button");
+          nameBtn.type = "button";
+          nameBtn.className = "clickable-user";
+          nameBtn.textContent = label;
+          nameBtn.onclick = () => openWarningsModal(uid, label, count);
+
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.style.marginLeft = "8px";
+          badge.textContent = `${count} warning(s)`;
+          left.append(nameBtn, badge);
+
+          const clr = document.createElement("button");
+          clr.type = "button";
+          clr.className = "secondary";
+          clr.textContent = "Clear";
+          clr.onclick = async () => {
+            try {
+              await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" });
+              await refreshAll();
+              showToast("Warning cleared.");
+            } catch (err) { showToast(err.message, true); }
+          };
+          div.append(left, clr);
+          warnList.appendChild(div);
+        }
+      }
+
+      const logsList = document.getElementById("mod-logs-list");
+      logsList.innerHTML = "";
+      const logs = (state.mod_logs || []).slice().reverse();
+      if (!logs.length) {
+        logsList.innerHTML = "<p style='color:var(--muted)'>No moderation actions logged yet.</p>";
         return;
       }
-      for (const [uid, count] of warns) {
-        const m = (state.members || []).find(x => String(x.id) === String(uid));
-        const label = m ? `${m.name} (@${m.username})` : `Member ${uid}`;
+      for (const entry of logs) {
+        const when = entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : "";
         const div = document.createElement("div");
         div.className = "list-item";
-
-        const left = document.createElement("div");
-        const nameBtn = document.createElement("button");
-        nameBtn.type = "button";
-        nameBtn.className = "clickable-user";
-        nameBtn.textContent = label;
-        nameBtn.onclick = () => openWarningsModal(uid, label, count);
-
-        const badge = document.createElement("span");
-        badge.className = "badge";
-        badge.style.marginLeft = "8px";
-        badge.textContent = `${count} warning(s)`;
-        left.append(nameBtn, badge);
-
-        const clr = document.createElement("button");
-        clr.type = "button";
-        clr.className = "secondary";
-        clr.textContent = "Clear";
-        clr.onclick = async () => {
-          try {
-            await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" });
-            await refreshAll();
-            showToast("Warning cleared.");
-          } catch (err) { showToast(err.message, true); }
-        };
-        div.append(left, clr);
-        warnList.appendChild(div);
+        div.innerHTML = `<div><span class="badge">#${String(entry.case).padStart(4, "0")} • ${entry.action}</span> <strong>${entry.target}</strong><br><span style="color:var(--muted);font-size:0.85rem;">${entry.reason} • by ${entry.moderator} (${when})</span></div>`;
+        logsList.appendChild(div);
       }
     }
 
@@ -722,6 +847,10 @@
       document.getElementById("rec-players").disabled = e.target.checked;
     };
 
+    document.getElementById("poll-add-opt-btn").onclick = () => addPollOptionRow("");
+    addPollOptionRow("");
+    addPollOptionRow("");
+
     bindAction("connect-btn", "Connected", async () => {
       localStorage.setItem("everfall_api_url", apiUrlInput.value.trim());
       localStorage.setItem("everfall_api_key", apiKeyInput.value.trim());
@@ -750,6 +879,31 @@
           color: document.getElementById("rec-color").value,
         }),
       });
+      await refreshAll();
+    });
+
+    bindAction("poll-post-btn", "Poll posted", async () => {
+      const question = document.getElementById("poll-question").value.trim();
+      if (!question) throw new Error("Enter a poll question.");
+      const options = Array.from(document.querySelectorAll("#poll-options-wrap input"))
+        .map(i => i.value.trim())
+        .filter(Boolean);
+      if (options.length < 2) throw new Error("Enter at least 2 poll options.");
+
+      await apiFetch("/api/polls", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: mustSelectId("poll-channel", "poll channel"),
+          question,
+          options,
+          allow_multiple: document.getElementById("poll-multi").checked,
+          duration_minutes: Number(document.getElementById("poll-duration").value || 0),
+        }),
+      });
+      document.getElementById("poll-question").value = "";
+      document.getElementById("poll-options-wrap").innerHTML = "";
+      addPollOptionRow("");
+      addPollOptionRow("");
       await refreshAll();
     });
 
