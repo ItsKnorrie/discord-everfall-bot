@@ -200,6 +200,19 @@ class CharacterManager:
             await self._sync_message(char, "lifesmp")
         return self.get_overview()
 
+    async def switch_to_hardcore(self) -> dict:
+        st = self._state()
+        st["mode"] = "hardcore"
+        st["default_lives"] = 1
+        for char in st["items"].values():
+            char["lives"] = 1
+            if char.get("status") == "Eliminated":
+                char["status"] = "Alive"
+        self.save_config(self.config)
+        for char in st["items"].values():
+            await self._sync_message(char, "hardcore")
+        return self.get_overview()
+
     async def delete_character(self, char_id: str) -> bool:
         st = self._state()
         char = st["items"].pop(char_id, None)
