@@ -20,6 +20,7 @@ from reaction_roles import ReactionRoleManager
 from automod import AutoModManager
 from polls import PollManager
 from security import SecurityManager
+from backup import BackupManager
 from storage import load_remote_config, save_remote_config
 
 load_dotenv()
@@ -51,6 +52,7 @@ DEFAULT_CONFIG = {
     "recordings": {},
     "polls": {},
     "mod_logs": [],
+    "backups": {},
     "automod": dict(AutoModManager.DEFAULT_SETTINGS),
     "security": dict(SecurityManager.DEFAULT_SETTINGS),
 }
@@ -91,6 +93,7 @@ reaction_role_manager = ReactionRoleManager(bot, config, save_config)
 automod_manager = AutoModManager(bot, config, save_config)
 poll_manager = PollManager(bot, config, save_config)
 security_manager = SecurityManager(bot, config, save_config)
+backup_manager = BackupManager(bot, config, save_config)
 
 
 async def log_mod_action(
@@ -799,6 +802,55 @@ async def unlockdown_cmd(interaction: discord.Interaction):
     await interaction.followup.send(f"🔓 Restored **{count}** text channel(s).", ephemeral=True)
 
 
+# --- Backup Commands ---
+backup_group = app_commands.Group(name="backup", description="Server layout backup and restore")
+
+
+@backup_group.command(name="create", description="Snapshot roles, categories, channels, and permissions")
+@app_commands.checks.has_permissions(administrator=True)
+async def backup_create_cmd(interaction: discord.Interaction, name: str = ""):
+    if not interaction.guild:
+        return
+    await interaction.response.defer(ephemeral=True)
+    snap = backup_manager.create_snapshot(interaction.guild, name=name, created_by=str(interaction.user))
+    await interaction.followup.send(
+        f"💾 Saved **{snap['name']}** (`{snap['id']}`) — {snap['role_count']} roles, {snap['category_count']} categories, {snap['channel_count']} channels.",
+        ephemeral=True,
+    )
+
+
+@backup_group.command(name="list", description="List saved server backups")
+@app_commands.checks.has_permissions(administrator=True)
+async def backup_list_cmd(interaction: discord.Interaction):
+    items = backup_manager.list_backups(interaction.guild.id if interaction.guild else None)[:10]
+    if not items:
+        await interaction.response.send_message("No backups saved yet.", ephemeral=True)
+        return
+    lines = [f"• **`{b['id']}`** — {b['name']} ({b['role_count']}R / {b['channel_count']}C)" for b in items]
+    await interaction.response.send_message("\n".join(lines), ephemeral=True)
+
+
+@backup_group.command(name="restore", description="Restore missing roles/channels/overwrites from a backup")
+@app_commands.checks.has_permissions(administrator=True)
+async def backup_restore_cmd(interaction: discord.Interaction, backup_id: str, dry_run: bool = False):
+    if not interaction.guild:
+        return
+    await interaction.response.defer(ephemeral=True)
+    try:
+        res = await backup_manager.restore_snapshot(interaction.guild, backup_id, dry_run=dry_run)
+    except KeyError:
+        await interaction.followup.send("❌ Backup ID not found.", ephemeral=True)
+        return
+    prefix = "🧪 Dry-run" if dry_run else "✅ Restored"
+    await interaction.followup.send(
+        f"{prefix} `{backup_id}`: +{res['created_roles']} roles, +{res['created_categories']} categories, +{res['created_channels']} channels, {res['updated_overwrites']} overwrites.",
+        ephemeral=True,
+    )
+
+
+bot.tree.add_command(backup_group)
+
+
 # --- Poll Command ---
 @bot.tree.command(name="poll", description="Create an interactive persistent poll")
 @app_commands.describe(
@@ -918,6 +970,7 @@ async def main():
         automod_manager=automod_manager,
         poll_manager=poll_manager,
         security_manager=security_manager,
+        backup_manager=backup_manager,
     )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
