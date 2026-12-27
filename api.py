@@ -23,6 +23,8 @@ def create_api(
     poll_manager=None,
     security_manager=None,
     backup_manager=None,
+    app_manager=None,
+    char_manager=None,
 ) -> FastAPI:
     app = FastAPI(title="Everfall Bot API")
 
@@ -142,6 +144,37 @@ def create_api(
         restore_channels: bool = True
         restore_overwrites: bool = True
         dry_run: bool = False
+
+    class ApplyPanelPayload(BaseModel):
+        channel_id: str
+        title: str = "📝 Apply for Everfall Staff"
+        description: str = "Click **Apply for Staff** below to fill out the application form."
+        color: str = "#68b85b"
+
+    class AppReviewPayload(BaseModel):
+        status: str
+        note: str = ""
+
+    class CharacterCreatePayload(BaseModel):
+        channel_id: str
+        name: str
+        arc: str = "Arc I"
+        status: str = "Alive"
+        bio: str = ""
+        image_url: str = ""
+        color: str = "#68b85b"
+
+    class CharacterUpdatePayload(BaseModel):
+        name: str | None = None
+        arc: str | None = None
+        status: str | None = None
+        bio: str | None = None
+        image_url: str | None = None
+        color: str | None = None
+        lives: int | None = None
+
+    class LivesDeltaPayload(BaseModel):
+        delta: int
 
     # --- Health & Overview ---
     @app.get("/")
@@ -576,6 +609,100 @@ def create_api(
     async def delete_backup_route(backup_id: str):
         if not backup_manager or not backup_manager.delete_backup(backup_id):
             raise HTTPException(status_code=404, detail="Backup not found")
+        return {"ok": True}
+
+    # --- Applications ---
+    @app.get("/api/applications", dependencies=[Depends(verify_auth)])
+    async def list_applications_route(status: str = "all"):
+        items = app_manager.list_submissions(status=status) if app_manager else []
+        return {"applications": items}
+
+    @app.post("/api/applications/panel", dependencies=[Depends(verify_auth)])
+    async def post_application_panel_route(payload: ApplyPanelPayload):
+        if not app_manager:
+            raise HTTPException(status_code=503, detail="Application manager unavailable")
+        guild = _get_guild()
+        ch = guild.get_channel(int(payload.channel_id))
+        if not isinstance(ch, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Channel not found")
+        msg = await app_manager.post_apply_embed(
+            ch, title=payload.title, description=payload.description, color_hex=payload.color
+        )
+        return {"ok": True, "message_id": str(msg.id)}
+
+    @app.post("/api/applications/{app_id}/review", dependencies=[Depends(verify_auth)])
+    async def review_application_route(app_id: str, payload: AppReviewPayload):
+        if not app_manager:
+            raise HTTPException(status_code=503, detail="Application manager unavailable")
+        try:
+            item = await app_manager.review_submission(app_id, payload.status, payload.note)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid review status")
+        if not item:
+            raise HTTPException(status_code=404, detail="Application not found")
+        return {"ok": True, "application": item}
+
+    @app.delete("/api/applications/{app_id}", dependencies=[Depends(verify_auth)])
+    async def delete_application_route(app_id: str):
+        if not app_manager or not app_manager.delete_submission(app_id):
+            raise HTTPException(status_code=404, detail="Application not found")
+        return {"ok": True}
+
+    # --- Characters & Info ---
+    @app.get("/api/characters", dependencies=[Depends(verify_auth)])
+    async def get_characters_route():
+        if not char_manager:
+            return {"mode": "hardcore", "max_lives": 1, "characters": []}
+        return char_manager.get_overview()
+
+    @app.post("/api/characters", dependencies=[Depends(verify_auth)])
+    async def create_character_route(payload: CharacterCreatePayload):
+        if not char_manager:
+            raise HTTPException(status_code=503, detail="Character manager unavailable")
+        guild = _get_guild()
+        ch = guild.get_channel(int(payload.channel_id))
+        if not isinstance(ch, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Channel not found")
+        char = await char_manager.create_character(
+            channel=ch,
+            name=payload.name,
+            arc=payload.arc,
+            status=payload.status,
+            bio=payload.bio,
+            image_url=payload.image_url,
+            color=payload.color,
+        )
+        return {"ok": True, "character": char}
+
+    @app.patch("/api/characters/{char_id}", dependencies=[Depends(verify_auth)])
+    async def update_character_route(char_id: str, payload: CharacterUpdatePayload):
+        if not char_manager:
+            raise HTTPException(status_code=503, detail="Character manager unavailable")
+        char = await char_manager.update_character(char_id, payload.model_dump(exclude_none=True))
+        if not char:
+            raise HTTPException(status_code=404, detail="Character not found")
+        return {"ok": True, "character": char}
+
+    @app.post("/api/characters/{char_id}/lives", dependencies=[Depends(verify_auth)])
+    async def adjust_character_lives_route(char_id: str, payload: LivesDeltaPayload):
+        if not char_manager:
+            raise HTTPException(status_code=503, detail="Character manager unavailable")
+        char = await char_manager.adjust_lives(char_id, payload.delta)
+        if not char:
+            raise HTTPException(status_code=404, detail="Character not found")
+        return {"ok": True, "character": char}
+
+    @app.post("/api/characters/switch-lifesmp", dependencies=[Depends(verify_auth)])
+    async def switch_lifesmp_route():
+        if not char_manager:
+            raise HTTPException(status_code=503, detail="Character manager unavailable")
+        overview = await char_manager.switch_to_lifesmp()
+        return {"ok": True, **overview}
+
+    @app.delete("/api/characters/{char_id}", dependencies=[Depends(verify_auth)])
+    async def delete_character_route(char_id: str):
+        if not char_manager or not await char_manager.delete_character(char_id):
+            raise HTTPException(status_code=404, detail="Character not found")
         return {"ok": True}
 
     return app
