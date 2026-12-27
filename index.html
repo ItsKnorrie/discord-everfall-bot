@@ -173,7 +173,7 @@
       background: var(--accent); color: #0e140e; font-weight: 600; border: none; cursor: pointer;
     }
     button:hover { filter: brightness(1.06); }
-    button:disabled { opacity: 0.6; cursor: wait; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; }
     button.danger { background: var(--danger); color: #fff; border: none; cursor: pointer; }
 
@@ -217,10 +217,6 @@
       display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
       padding: 14px; background: var(--panel-2); border: 1px solid var(--border);
       border-radius: 12px; margin-top: 10px;
-    }
-    .char-thumb {
-      width: 72px; height: 72px; border-radius: 10px; object-fit: cover;
-      border: 1px solid var(--border); flex-shrink: 0;
     }
 
     /* Discord-style Embed Preview */
@@ -609,7 +605,10 @@
               <h2 style="margin-bottom:4px;">📜 Server Info &amp; Character Roster</h2>
               <div id="char-mode-banner" style="color:var(--muted);">Mode: <strong>Hardcore (1 Life)</strong></div>
             </div>
-            <button id="char-upgrade-lifesmp-btn" type="button">❤️ Switch to LifeSMP (Give Everyone 3 Lives)</button>
+            <div class="row" style="margin-top:0;">
+              <button id="char-upgrade-lifesmp-btn" type="button">❤️ Switch to LifeSMP (3 Lives)</button>
+              <button id="char-downgrade-hardcore-btn" type="button" class="secondary">💀 Switch to Hardcore (1 Life)</button>
+            </div>
           </div>
 
           <div class="card">
@@ -763,6 +762,7 @@
     let securityState = null;
     let allServerRoles = [];
     let visibleRoleIds = [];
+    let allServerMembers = [];
     let backupsList = [];
     let applicationsList = [];
     let charOverview = { mode: "hardcore", max_lives: 1, characters: [] };
@@ -931,7 +931,6 @@
     }
 
     function updateEmbedPreviews() {
-      // Recording preview
       const hosts = state?.recording_hosts || [];
       const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie" };
       const recColor = document.getElementById("rec-color").value || "#68b85b";
@@ -947,13 +946,11 @@
       document.getElementById("rec-preview-when").textContent = recDt ? recDt.replace("T", " ") : "Not set";
       document.getElementById("rec-preview-roster").textContent = (recUnlimited || recPlayers <= 0) ? "0 / Unlimited" : `0/${recPlayers}`;
 
-      // Application preview
       const appPreview = document.getElementById("app-preview");
       appPreview.style.borderLeftColor = document.getElementById("app-color").value || "#68b85b";
       document.getElementById("app-preview-title").textContent = document.getElementById("app-title").value || "📝 Apply for Everfall Staff";
       document.getElementById("app-preview-desc").textContent = document.getElementById("app-desc").value || "";
 
-      // Character preview
       const maxLives = charOverview.max_lives || 1;
       const charColor = document.getElementById("char-color").value || "#68b85b";
       const charPreview = document.getElementById("char-preview");
@@ -979,6 +976,7 @@
     async function refreshAll() {
       statusEl.textContent = "Connecting / waking Render...";
       state = await apiFetch("/api/overview");
+      allServerMembers = state.members || [];
       statusEl.textContent = `Connected: ${state.bot_name} • ${state.guild_name} (${state.member_count} members)`;
 
       const ch = (state.channels || []).map(c => ({ id: String(c.id), name: `#${c.name}` }));
@@ -1051,18 +1049,24 @@
 
         const approveBtn = document.createElement("button"); approveBtn.type = "button"; approveBtn.textContent = "Approve";
         approveBtn.onclick = async () => {
-          await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "approved", note: noteInp.value }) });
-          showToast("Application approved."); await refreshApplications();
+          try {
+            await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "approved", note: noteInp.value }) });
+            showToast("Application approved."); await refreshApplications();
+          } catch (err) { showToast(err.message, true); }
         };
         const denyBtn = document.createElement("button"); denyBtn.type = "button"; denyBtn.className = "danger"; denyBtn.textContent = "Deny";
         denyBtn.onclick = async () => {
-          await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "denied", note: noteInp.value }) });
-          showToast("Application denied."); await refreshApplications();
+          try {
+            await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "denied", note: noteInp.value }) });
+            showToast("Application denied."); await refreshApplications();
+          } catch (err) { showToast(err.message, true); }
         };
         const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "secondary"; delBtn.textContent = "Delete";
         delBtn.onclick = async () => {
-          await apiFetch(`/api/applications/${a.id}`, { method: "DELETE" });
-          showToast("Application deleted."); await refreshApplications();
+          try {
+            await apiFetch(`/api/applications/${a.id}`, { method: "DELETE" });
+            showToast("Application deleted."); await refreshApplications();
+          } catch (err) { showToast(err.message, true); }
         };
         actions.append(approveBtn, denyBtn, delBtn);
         div.appendChild(actions); wrap.appendChild(div);
@@ -1079,11 +1083,16 @@
 
     function renderCharacters() {
       const banner = document.getElementById("char-mode-banner");
-      const upgradeBtn = document.getElementById("char-upgrade-lifesmp-btn");
+      const lifesmpBtn = document.getElementById("char-upgrade-lifesmp-btn");
+      const hardcoreBtn = document.getElementById("char-downgrade-hardcore-btn");
       const isLifeSmp = charOverview.mode === "lifesmp";
-      banner.innerHTML = isLifeSmp ? `Mode: <span class="badge">LifeSMP (3 Lives)</span>` : `Mode: <span class="badge">Hardcore (1 Life)</span>`;
-      upgradeBtn.disabled = isLifeSmp;
-      upgradeBtn.textContent = isLifeSmp ? "❤️ LifeSMP Active (3 Lives)" : "❤️ Switch to LifeSMP (Give Everyone 3 Lives)";
+      banner.innerHTML = isLifeSmp
+        ? `Mode: <span class="badge">LifeSMP (3 Lives)</span>`
+        : `Mode: <span class="badge">Hardcore (1 Life)</span>`;
+      lifesmpBtn.disabled = isLifeSmp;
+      hardcoreBtn.disabled = !isLifeSmp;
+      lifesmpBtn.textContent = isLifeSmp ? "❤️ LifeSMP Active (3 Lives)" : "❤️ Switch to LifeSMP (3 Lives)";
+      hardcoreBtn.textContent = !isLifeSmp ? "💀 Hardcore Active (1 Life)" : "💀 Switch to Hardcore (1 Life)";
 
       const wrap = document.getElementById("characters-list");
       wrap.innerHTML = "";
@@ -1116,26 +1125,34 @@
         `;
 
         left.querySelector(".c-minus").onclick = async () => {
-          await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: -1 }) });
-          showToast(`Took 1 life from ${c.name}.`); await refreshCharacters();
+          try {
+            await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: -1 }) });
+            showToast(`Took 1 life from ${c.name}.`); await refreshCharacters();
+          } catch (err) { showToast(err.message, true); }
         };
         left.querySelector(".c-plus").onclick = async () => {
-          await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: 1 }) });
-          showToast(`Gave 1 life to ${c.name}.`); await refreshCharacters();
+          try {
+            await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: 1 }) });
+            showToast(`Gave 1 life to ${c.name}.`); await refreshCharacters();
+          } catch (err) { showToast(err.message, true); }
         };
         left.querySelector(".c-save").onclick = async () => {
-          const fd = new FormData();
-          fd.append("name", left.querySelector(".c-name").value);
-          fd.append("arc", left.querySelector(".c-arc").value);
-          fd.append("status", left.querySelector(".c-status").value);
-          const fileInput = left.querySelector(".c-file");
-          if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
-          await apiFetch(`/api/characters/${c.id}`, { method: "PATCH", body: fd });
-          showToast(`Updated ${c.name}.`); await refreshCharacters();
+          try {
+            const fd = new FormData();
+            fd.append("name", left.querySelector(".c-name").value);
+            fd.append("arc", left.querySelector(".c-arc").value);
+            fd.append("status", left.querySelector(".c-status").value);
+            const fileInput = left.querySelector(".c-file");
+            if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
+            await apiFetch(`/api/characters/${c.id}`, { method: "PATCH", body: fd });
+            showToast(`Updated ${c.name}.`); await refreshCharacters();
+          } catch (err) { showToast(err.message, true); }
         };
         left.querySelector(".c-del").onclick = async () => {
-          await apiFetch(`/api/characters/${c.id}`, { method: "DELETE" });
-          showToast(`Deleted ${c.name}.`); await refreshCharacters();
+          try {
+            await apiFetch(`/api/characters/${c.id}`, { method: "DELETE" });
+            showToast(`Deleted ${c.name}.`); await refreshCharacters();
+          } catch (err) { showToast(err.message, true); }
         };
 
         div.appendChild(left);
@@ -1162,36 +1179,45 @@
 
         const dryBtn = document.createElement("button"); dryBtn.type = "button"; dryBtn.className = "secondary"; dryBtn.textContent = "Preview";
         dryBtn.onclick = async () => {
-          const r = await apiFetch(`/api/backups/${b.id}/restore`, {
-            method: "POST",
-            body: JSON.stringify({
-              restore_roles: document.getElementById("bk-opt-roles").checked,
-              restore_channels: document.getElementById("bk-opt-channels").checked,
-              restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
-              dry_run: true,
-            }),
-          });
-          showToast(`Preview: +${r.created_roles} roles, +${r.created_categories} cats, +${r.created_channels} ch, ${r.updated_overwrites} overwrites.`);
+          try {
+            const r = await apiFetch(`/api/backups/${b.id}/restore`, {
+              method: "POST",
+              body: JSON.stringify({
+                restore_roles: document.getElementById("bk-opt-roles").checked,
+                restore_channels: document.getElementById("bk-opt-channels").checked,
+                restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
+                dry_run: true,
+              }),
+            });
+            showToast(`Preview: +${r.created_roles} roles, +${r.created_categories} cats, +${r.created_channels} ch, ${r.updated_overwrites} overwrites.`);
+          } catch (err) { showToast(err.message, true); }
         };
 
         const restoreBtn = document.createElement("button"); restoreBtn.type = "button"; restoreBtn.textContent = "Restore";
         restoreBtn.onclick = async () => {
           if (!confirm(`Restore snapshot "${b.name}" into ${state?.guild_name || "this server"}?`)) return;
-          const r = await apiFetch(`/api/backups/${b.id}/restore`, {
-            method: "POST",
-            body: JSON.stringify({
-              restore_roles: document.getElementById("bk-opt-roles").checked,
-              restore_channels: document.getElementById("bk-opt-channels").checked,
-              restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
-              dry_run: false,
-            }),
-          });
-          showToast(`Restored: +${r.created_roles} roles, +${r.created_channels} channels, ${r.updated_overwrites} overwrites.`);
-          await refreshAll();
+          try {
+            const r = await apiFetch(`/api/backups/${b.id}/restore`, {
+              method: "POST",
+              body: JSON.stringify({
+                restore_roles: document.getElementById("bk-opt-roles").checked,
+                restore_channels: document.getElementById("bk-opt-channels").checked,
+                restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
+                dry_run: false,
+              }),
+            });
+            showToast(`Restored: +${r.created_roles} roles, +${r.created_channels} channels, ${r.updated_overwrites} overwrites.`);
+            await refreshAll();
+          } catch (err) { showToast(err.message, true); }
         };
 
         const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "Delete";
-        delBtn.onclick = async () => { await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" }); showToast("Snapshot deleted."); await refreshBackups(); };
+        delBtn.onclick = async () => {
+          try {
+            await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" });
+            showToast("Snapshot deleted."); await refreshBackups();
+          } catch (err) { showToast(err.message, true); }
+        };
 
         actions.append(dryBtn, restoreBtn, delBtn); div.appendChild(actions); wrap.appendChild(div);
       }
@@ -1208,6 +1234,9 @@
         const rolesRes = await apiFetch("/api/security/roles");
         allServerRoles = rolesRes.roles || [];
         visibleRoleIds = rolesRes.visible_role_ids || [];
+        if (rolesRes.members && rolesRes.members.length) {
+          allServerMembers = rolesRes.members;
+        }
         renderSecurityRoleCheckboxes();
         renderSecurityRoles();
       } catch (err) { console.warn("Security roles endpoint error:", err); }
@@ -1256,7 +1285,6 @@
         : allServerRoles;
       if (!filtered.length) { grid.innerHTML = "<p style='color:var(--muted);'>No roles to display.</p>"; return; }
 
-      const allMembers = state?.members || [];
       for (const role of filtered) {
         const card = document.createElement("div"); card.className = "role-card";
         const head = document.createElement("div"); head.className = "role-card-head";
@@ -1281,9 +1309,15 @@
               const rmBtn = document.createElement("button");
               rmBtn.type = "button"; rmBtn.className = "danger role-remove-btn"; rmBtn.textContent = "Remove";
               rmBtn.onclick = async () => {
-                await apiFetch(`/api/security/roles/${role.id}/members/${m.id}`, { method: "DELETE" });
-                showToast(`Removed @${role.name} from ${m.name}.`);
-                await refreshSecurity();
+                rmBtn.disabled = true;
+                try {
+                  await apiFetch(`/api/security/roles/${role.id}/members/${m.id}`, { method: "DELETE" });
+                  showToast(`Removed @${role.name} from ${m.name}.`);
+                  await refreshSecurity();
+                } catch (err) {
+                  showToast(err.message, true);
+                  rmBtn.disabled = false;
+                }
               };
               row.appendChild(rmBtn);
             }
@@ -1295,24 +1329,36 @@
 
         if (!role.managed) {
           const existingIds = new Set((role.members || []).map(x => String(x.id)));
-          const candidates = allMembers.filter(m => !existingIds.has(String(m.id)));
+          const candidates = allServerMembers.filter(m => !existingIds.has(String(m.id)));
           const addRow = document.createElement("div"); addRow.className = "role-edit-row";
           const sel = document.createElement("select");
-          candidates.forEach(m => {
+          if (!candidates.length) {
             const opt = document.createElement("option");
-            opt.value = String(m.id); opt.textContent = `${m.name} (@${m.username})`;
+            opt.value = ""; opt.textContent = "No available members";
             sel.appendChild(opt);
-          });
+          } else {
+            candidates.forEach(m => {
+              const opt = document.createElement("option");
+              opt.value = String(m.id); opt.textContent = `${m.name} (@${m.username})`;
+              sel.appendChild(opt);
+            });
+          }
           const addBtn = document.createElement("button"); addBtn.type = "button"; addBtn.textContent = "Add";
           addBtn.disabled = !candidates.length;
           addBtn.onclick = async () => {
             if (!sel.value) return;
-            await apiFetch(`/api/security/roles/${role.id}/members`, {
-              method: "POST",
-              body: JSON.stringify({ user_id: sel.value }),
-            });
-            showToast(`Added member to @${role.name}.`);
-            await refreshSecurity();
+            addBtn.disabled = true;
+            try {
+              await apiFetch(`/api/security/roles/${role.id}/members`, {
+                method: "POST",
+                body: JSON.stringify({ user_id: sel.value }),
+              });
+              showToast(`Added member to @${role.name}.`);
+              await refreshSecurity();
+            } catch (err) {
+              showToast(err.message, true);
+              addBtn.disabled = false;
+            }
           };
           addRow.append(sel, addBtn);
           card.appendChild(addRow);
@@ -1342,7 +1388,10 @@
         const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong></span>`;
         const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Remove";
-        del.onclick = async () => { await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("Host removed."); };
+        del.onclick = async () => {
+          try { await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("Host removed."); }
+          catch (err) { showToast(err.message, true); }
+        };
         div.appendChild(del); hostsList.appendChild(div);
       });
 
@@ -1355,7 +1404,10 @@
         const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<div><strong>${r.title_person || r.person}</strong> — ${when}${rem}<br><span style="color:var(--muted);font-size:0.85rem;">Joined: ${(r.joined || []).length} • Backup: ${(r.backups || []).length}</span></div>`;
         const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Forget";
-        del.onclick = async () => { await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Recording removed."); };
+        del.onclick = async () => {
+          try { await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Recording removed."); }
+          catch (err) { showToast(err.message, true); }
+        };
         div.appendChild(del); recsList.appendChild(div);
       }
     }
@@ -1371,11 +1423,17 @@
         const actions = document.createElement("div"); actions.style.display = "flex"; actions.style.gap = "8px";
         if (!p.closed) {
           const endBtn = document.createElement("button"); endBtn.type = "button"; endBtn.className = "secondary"; endBtn.textContent = "End";
-          endBtn.onclick = async () => { await apiFetch(`/api/polls/${mid}/close`, { method: "POST" }); await refreshAll(); showToast("Poll ended."); };
+          endBtn.onclick = async () => {
+            try { await apiFetch(`/api/polls/${mid}/close`, { method: "POST" }); await refreshAll(); showToast("Poll ended."); }
+            catch (err) { showToast(err.message, true); }
+          };
           actions.appendChild(endBtn);
         }
         const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
-        del.onclick = async () => { await apiFetch(`/api/polls/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Poll deleted."); };
+        del.onclick = async () => {
+          try { await apiFetch(`/api/polls/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Poll deleted."); }
+          catch (err) { showToast(err.message, true); }
+        };
         actions.appendChild(del); div.appendChild(actions); list.appendChild(div);
       }
     }
@@ -1401,7 +1459,7 @@
         warnList.innerHTML = "<p style='color:var(--muted)'>No active warnings.</p>";
       } else {
         for (const [uid, count] of warns) {
-          const m = (state.members || []).find(x => String(x.id) === String(uid));
+          const m = allServerMembers.find(x => String(x.id) === String(uid));
           const label = m ? `${m.name} (@${m.username})` : `Member ${uid}`;
           const div = document.createElement("div"); div.className = "list-item";
           const left = document.createElement("div");
@@ -1410,7 +1468,10 @@
           const badge = document.createElement("span"); badge.className = "badge"; badge.style.marginLeft = "8px"; badge.textContent = `${count} warning(s)`;
           left.append(nameBtn, badge);
           const clr = document.createElement("button"); clr.type = "button"; clr.className = "secondary"; clr.textContent = "Clear";
-          clr.onclick = async () => { await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" }); await refreshAll(); showToast("Warning cleared."); };
+          clr.onclick = async () => {
+            try { await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" }); await refreshAll(); showToast("Warning cleared."); }
+            catch (err) { showToast(err.message, true); }
+          };
           div.append(left, clr); warnList.appendChild(div);
         }
       }
@@ -1433,7 +1494,10 @@
         const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<span><strong>${info.name}</strong></span>`;
         const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Remove";
-        del.onclick = async () => { await apiFetch(`/api/youtube/${cid}`, { method: "DELETE" }); await refreshAll(); showToast("YouTuber removed."); };
+        del.onclick = async () => {
+          try { await apiFetch(`/api/youtube/${cid}`, { method: "DELETE" }); await refreshAll(); showToast("YouTuber removed."); }
+          catch (err) { showToast(err.message, true); }
+        };
         div.appendChild(del); list.appendChild(div);
       }
     }
@@ -1444,7 +1508,10 @@
         const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<div><strong>${f.keywords.join(", ")}</strong><br><span style="color:var(--muted)">${f.answer}</span></div>`;
         const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
-        del.onclick = async () => { await apiFetch(`/api/faqs/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("FAQ deleted."); };
+        del.onclick = async () => {
+          try { await apiFetch(`/api/faqs/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("FAQ deleted."); }
+          catch (err) { showToast(err.message, true); }
+        };
         div.appendChild(del); list.appendChild(div);
       });
     }
@@ -1458,11 +1525,14 @@
       const open = Object.entries(t.open || {});
       if (!open.length) { list.innerHTML = "<p style='color:var(--muted)'>No open tickets.</p>"; return; }
       for (const [chId, info] of open) {
-        const member = (state.members || []).find(m => String(m.id) === String(info.user_id));
+        const member = allServerMembers.find(m => String(m.id) === String(info.user_id));
         const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<span><strong>#${info.name || "ticket"}</strong> • Owner: ${member ? member.name : "Member"}</span>`;
         const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "danger"; closeBtn.textContent = "Close Ticket";
-        closeBtn.onclick = async () => { await apiFetch(`/api/tickets/${chId}/close`, { method: "POST" }); await refreshAll(); showToast("Ticket closed."); };
+        closeBtn.onclick = async () => {
+          try { await apiFetch(`/api/tickets/${chId}/close`, { method: "POST" }); await refreshAll(); showToast("Ticket closed."); }
+          catch (err) { showToast(err.message, true); }
+        };
         div.appendChild(closeBtn); list.appendChild(div);
       }
     }
@@ -1488,7 +1558,10 @@
         const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<div><strong>${panel.title || "Roles Panel"}</strong> <span class="badge">${rows.length} role(s)</span><br><span style="color:var(--muted);font-size:0.85rem;">${roleLabels || "No roles mapped"}</span></div>`;
         const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
-        del.onclick = async () => { await apiFetch(`/api/reaction-roles/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Panel deleted."); };
+        del.onclick = async () => {
+          try { await apiFetch(`/api/reaction-roles/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Panel deleted."); }
+          catch (err) { showToast(err.message, true); }
+        };
         div.appendChild(del); list.appendChild(div);
       }
     }
@@ -1550,7 +1623,7 @@
     document.getElementById("app-filter").onchange = refreshApplications;
     bindAction("app-refresh-btn", "Applications list", refreshApplications);
 
-    // Characters & LifeSMP (File Upload)
+    // Characters & LifeSMP / Hardcore Toggle
     bindAction("char-create-btn", "Character embed posted", async () => {
       const name = document.getElementById("char-name").value.trim();
       if (!name) throw new Error("Enter a character name.");
@@ -1575,6 +1648,13 @@
     bindAction("char-upgrade-lifesmp-btn", "Switched to LifeSMP", async () => {
       if (!confirm("Switch Everfall SMP from Hardcore (1 life) to LifeSMP (3 lives for everyone)?")) return;
       charOverview = await apiFetch("/api/characters/switch-lifesmp", { method: "POST" });
+      renderCharacters();
+      updateEmbedPreviews();
+    });
+
+    bindAction("char-downgrade-hardcore-btn", "Switched to Hardcore", async () => {
+      if (!confirm("Switch Everfall SMP back to Hardcore (1 life for everyone)?")) return;
+      charOverview = await apiFetch("/api/characters/switch-hardcore", { method: "POST" });
       renderCharacters();
       updateEmbedPreviews();
     });
