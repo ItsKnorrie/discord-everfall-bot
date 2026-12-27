@@ -4,33 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="icon.png" />
-  <title>Everfall SMP Dashboard</title>
+  <title>Everfall Control — SMP Dashboard</title>
   <style>
     :root {
-      --bg: #0f1510;
-      --rail: #141d16;
-      --panel: #19241b;
-      --panel-2: #213024;
-      --border: #2f4333;
+      --bg: #0c120d;
+      --rail: #111913;
+      --panel: #162118;
+      --panel-2: #1d2b20;
+      --panel-3: #243628;
+      --border: #2a3e2e;
       --text: #edf6ee;
-      --muted: #9cb3a0;
+      --muted: #8fa994;
       --accent: #68b85b;
-      --accent-hover: #79ca6b;
+      --accent-2: #48d18a;
       --accent-soft: rgba(104, 184, 91, 0.16);
-      --danger: #d9534f;
-      --sidebar-w: 268px;
+      --accent-glow: rgba(104, 184, 91, 0.28);
+      --danger: #e05a54;
+      --warn: #e5a93c;
+      --sidebar-w: 256px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
     .app-shell { display: flex; min-height: 100vh; }
 
-    /* Collapsible Gemini-style Left Sidebar */
+    /* Left Sidebar (Reference Layout in Everfall Green/Dark) */
     aside.sidebar {
       width: var(--sidebar-w);
       flex-shrink: 0;
@@ -38,127 +41,450 @@
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      transition: width 0.2s ease, transform 0.2s ease;
       position: sticky;
       top: 0;
       height: 100vh;
       z-index: 30;
+      transition: transform 0.2s ease, width 0.2s ease;
     }
-    aside.sidebar.collapsed { width: 66px; }
-    .sidebar-top {
+    .brand-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 14px 12px;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      padding: 16px 16px 12px;
     }
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      display: inline-flex;
+    .brand-logo-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 10px;
-      background: transparent;
-      color: var(--text);
-      border: 1px solid transparent;
-      cursor: pointer;
-      padding: 0;
-      font-size: 1.05rem;
+      overflow: hidden;
       flex-shrink: 0;
+      box-shadow: 0 0 18px var(--accent-soft);
     }
-    .icon-btn:hover { background: var(--panel-2); border-color: var(--border); }
-    .sidebar-search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    .sidebar-search-box {
+    .brand-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-meta { min-width: 0; }
+    .brand-title {
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 0.98rem;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .brand-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6b7d6f;
+      display: inline-block;
+    }
+    .dot.online { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+    .dot.offline { background: var(--danger); }
+
+    /* Server Selector Dropdown */
+    .server-select-wrap {
+      padding: 4px 14px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .server-picker {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
+      border-radius: 10px;
+      padding: 6px 10px;
     }
-    .sidebar-search-box input {
-      width: 100%;
+    .server-picker img {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--panel-3);
+    }
+    .server-picker select {
+      flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
-      padding: 0;
       color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 2px 0;
       outline: none;
-      font-size: 0.9rem;
+      cursor: pointer;
     }
-    aside.sidebar.collapsed .sidebar-search-wrap,
-    aside.sidebar.collapsed .nav-label,
-    aside.sidebar.collapsed .sidebar-footer-text { display: none; }
-    .nav-list {
-      padding: 10px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      overflow-y: auto;
+    .server-picker select option { background: var(--panel); color: var(--text); }
+
+    /* Grouped Sidebar Nav */
+    .nav-scroll {
       flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px 14px;
+    }
+    .nav-group-label {
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      padding: 10px 10px 5px;
+      text-transform: uppercase;
     }
     .nav-tab {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 999px;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 2px;
+      border-radius: 9px;
       background: transparent;
       color: var(--muted);
       border: 1px solid transparent;
       text-align: left;
       cursor: pointer;
-      font-weight: 600;
-      font-size: 0.92rem;
+      font-weight: 500;
+      font-size: 0.88rem;
+      transition: all 0.14s ease;
     }
-    .nav-tab:hover { background: var(--panel-2); color: var(--text); }
+    .nav-tab:hover { background: var(--panel); color: var(--text); }
     .nav-tab.active {
-      background: var(--accent-soft);
-      color: #c8f3c2;
-      border-color: rgba(104, 184, 91, 0.45);
+      background: linear-gradient(90deg, var(--accent-soft), rgba(104, 184, 91, 0.06));
+      color: #d6f8d1;
+      border-color: rgba(104, 184, 91, 0.42);
+      font-weight: 600;
     }
-    aside.sidebar.collapsed .nav-tab { justify-content: center; padding: 10px; }
-    .sidebar-footer { padding: 12px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+    .nav-icon { width: 18px; text-align: center; font-size: 0.95rem; }
 
-    /* Main Workspace */
+    /* Bottom-Left Session / User Card */
+    .session-card {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(17, 25, 19, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .session-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .session-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--panel-3);
+      border: 1px solid var(--border);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .session-info { min-width: 0; }
+    .session-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .session-role { font-size: 0.75rem; color: var(--muted); }
+    .session-action-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .session-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Main Workspace & Top Header */
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     header.topbar {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(20, 29, 22, 0.92);
-      backdrop-filter: blur(8px);
+      background: rgba(12, 18, 13, 0.9);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 22px;
+      padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
     }
-    .topbar-left { display: flex; align-items: center; gap: 10px; }
-    #status { font-size: 0.84rem; color: var(--muted); }
-    .topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: auto; }
-    .conn { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .brand-badge {
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; }
+    .mobile-toggle {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .top-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .top-search input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--text);
+      font-size: 0.86rem;
+      outline: none;
+    }
+    .topbar-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      font-weight: 700;
-      font-size: 1rem;
-      color: var(--text);
-    }
-    .brand-badge img {
-      width: 30px;
-      height: 30px;
+      gap: 6px;
+      padding: 6px 11px;
       border-radius: 8px;
-      object-fit: cover;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--panel);
       border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.green {
+      background: rgba(72, 209, 138, 0.12);
+      border-color: rgba(72, 209, 138, 0.35);
+      color: #8bf0b8;
+    }
+    .pill.accent {
+      background: var(--accent-soft);
+      border-color: rgba(104, 184, 91, 0.4);
+      color: #c9f5c2;
+    }
+    .invite-btn {
+      background: var(--accent);
+      color: #0b120b;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .invite-btn:hover { filter: brightness(1.07); }
+
+    /* Breadcrumb Bar */
+    .subbar {
+      padding: 14px 24px 0;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .breadcrumb { font-size: 0.92rem; color: var(--muted); }
+    .breadcrumb strong { color: var(--text); font-weight: 600; }
+
+    main { max-width: 1240px; width: 100%; margin: 16px auto; padding: 0 24px 60px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin-top: 0; font-size: 1.02rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+    /* Overview KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 114px;
+    }
+    .kpi-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .kpi-value { font-size: 1.65rem; font-weight: 800; line-height: 1.1; }
+    .kpi-sub { font-size: 0.78rem; color: var(--accent-2); margin-top: 4px; font-weight: 600; }
+
+    /* Overview Middle Split (Chart + Quick Toggles) */
+    .dash-mid-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-head-row h3 { margin: 0; font-size: 0.98rem; }
+    .range-pills {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .range-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .range-btn.active { background: var(--panel-3); color: var(--text); }
+    .chart-box {
+      width: 100%;
+      height: 210px;
+      background: linear-gradient(180deg, rgba(104, 184, 91, 0.05), transparent);
+      border: 1px solid rgba(42, 62, 46, 0.65);
+      border-radius: 10px;
+      padding: 10px;
     }
 
+    /* Quick Feature Toggle Switches */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 4px;
+      border-bottom: 1px solid rgba(42, 62, 46, 0.55);
+      font-size: 0.88rem;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: var(--panel-3);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 2px;
+      bottom: 2px;
+      background: #dbe8dd;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(18px); background: #0c120d; }
+
+    /* Overview Bottom 3 Columns */
+    .dash-bot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .activity-bar-row { margin-bottom: 11px; }
+    .activity-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 5px;
+    }
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    /* Form Controls */
     input, select, textarea, button {
       font: inherit;
       color: var(--text);
@@ -168,31 +494,27 @@
       padding: 8px 10px;
     }
     input[type="color"] { padding: 2px; width: 44px; height: 36px; cursor: pointer; }
-    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
-    button:not(.icon-btn):not(.nav-tab):not(.secondary):not(.danger):not(.clickable-user) {
-      background: var(--accent); color: #0e140e; font-weight: 600; border: none; cursor: pointer;
+    input[type="checkbox"]:not(.switch input) { width: 16px; height: 16px; accent-color: var(--accent); }
+    button.primary,
+    button:not(.nav-tab):not(.secondary):not(.danger):not(.clickable-user):not(.session-action-btn):not(.mobile-toggle):not(.range-btn) {
+      background: var(--accent);
+      color: #0b120b;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
     }
     button:hover { filter: brightness(1.06); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; }
     button.danger { background: var(--danger); color: #fff; border: none; cursor: pointer; }
 
-    main { max-width: 1080px; width: 100%; margin: 24px auto; padding: 0 20px 60px; }
-    .tab { display: none; }
-    .tab.active { display: block; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px; margin-bottom: 18px;
-    }
-    .card h2, .card h3 { margin-top: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
     label.inline { flex-direction: row; align-items: center; color: var(--text); cursor: pointer; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
     .list-item {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
       padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 8px; margin-top: 8px;
+      border-radius: 9px; margin-top: 8px;
     }
     .clickable-user {
       background: none; border: none; padding: 0; color: var(--text);
@@ -201,13 +523,15 @@
     .clickable-user:hover { color: var(--accent); }
     .badge {
       display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.8rem; background: #263829; color: var(--accent);
+      font-size: 0.78rem; background: var(--panel-3); color: #b7efb0;
     }
+
+    /* Role Roster */
     .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
     .role-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .role-card-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
     .role-member-list { max-height: 220px; overflow-y: auto; }
-    .role-member-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.88rem; }
+    .role-member-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.86rem; }
     .role-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; font-size: 0.82rem; color: var(--text); cursor: pointer; }
     .role-edit-row { display: flex; gap: 6px; margin-top: 8px; }
     .role-edit-row select { flex: 1; min-width: 0; padding: 6px 8px; font-size: 0.84rem; }
@@ -219,125 +543,281 @@
       border-radius: 12px; margin-top: 10px;
     }
 
-    /* Discord-style Embed Preview */
+    /* Discord Embed Preview */
     .embed-preview {
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-      background: #141b15;
-      border: 1px solid var(--border);
-      border-left: 4px solid #68b85b;
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-top: 12px;
+      display: flex; justify-content: space-between; gap: 16px;
+      background: #111812; border: 1px solid var(--border);
+      border-left: 4px solid #68b85b; border-radius: 10px;
+      padding: 14px 16px; margin-top: 12px;
     }
     .embed-preview-body { flex: 1; min-width: 0; }
     .embed-preview-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
     .embed-preview-desc { color: var(--muted); font-size: 0.9rem; white-space: pre-wrap; }
-    .embed-preview-fields {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-      font-size: 0.86rem;
-    }
+    .embed-preview-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; font-size: 0.86rem; }
     .embed-preview-field-label { color: var(--muted); font-size: 0.76rem; font-weight: 700; margin-bottom: 2px; }
     .embed-preview-footer { color: var(--muted); font-size: 0.78rem; margin-top: 10px; }
-    .embed-preview-thumb {
-      width: 80px;
-      height: 80px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-      display: none;
-    }
+    .embed-preview-thumb { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; display: none; }
 
-    #toast {
-      position: fixed; right: 20px; bottom: 20px; max-width: 420px;
-      padding: 12px 16px; border-radius: 10px; background: var(--panel-2);
-      border: 1px solid var(--border); color: var(--text); display: none; z-index: 9999;
-    }
-    #toast.err { border-color: var(--danger); color: #ffb4b2; }
-    #toast.ok { border-color: var(--accent); color: #c8f3c2; }
-
-    #modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.74);
       display: none; align-items: center; justify-content: center; z-index: 10000; padding: 16px;
     }
-    #modal-backdrop.open { display: flex; }
+    .modal-backdrop.open { display: flex; }
     .modal-card {
-      width: 100%; max-width: 540px; max-height: 80vh; overflow-y: auto;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+      width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-head h3 { margin: 0; }
     .warn-entry { padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
 
+    #toast {
+      position: fixed; right: 20px; bottom: 20px; max-width: 420px;
+      padding: 12px 16px; border-radius: 10px; background: var(--panel-2);
+      border: 1px solid var(--border); color: var(--text); display: none; z-index: 11000;
+    }
+    #toast.err { border-color: var(--danger); color: #ffb4b2; }
+    #toast.ok { border-color: var(--accent); color: #c8f3c2; }
+
+    @media (max-width: 1060px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dash-mid-grid, .dash-bot-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 820px) {
-      aside.sidebar { position: fixed; left: 0; transform: translateX(0); }
-      aside.sidebar.collapsed { transform: translateX(-100%); width: var(--sidebar-w); }
+      aside.sidebar { position: fixed; left: 0; transform: translateX(-100%); }
+      aside.sidebar.open { transform: translateX(0); }
+      .mobile-toggle { display: inline-flex; align-items: center; justify-content: center; }
       .embed-preview-fields { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
+    <!-- Left Sidebar -->
     <aside id="sidebar" class="sidebar">
-      <div class="sidebar-top">
-        <button id="sidebar-toggle-btn" class="icon-btn" type="button" title="Toggle sidebar">☰</button>
-        <button id="sidebar-search-focus-btn" class="icon-btn" type="button" title="Search tabs">🔍</button>
-      </div>
-
-      <div class="sidebar-search-wrap">
-        <div class="sidebar-search-box">
-          <span>🔍</span>
-          <input id="tab-search" type="search" placeholder="Search tabs..." autocomplete="off" />
+      <div class="brand-header">
+        <div class="brand-logo-wrap">
+          <img src="icon.png" alt="Everfall" onerror="this.style.display='none'" />
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title">EVERFALL</div>
+          <div class="brand-status">
+            <span id="bot-dot" class="dot"></span>
+            <span id="bot-status-text">Offline</span>
+          </div>
         </div>
       </div>
 
-      <nav id="tabs" class="nav-list">
-        <button type="button" class="nav-tab active" data-tab="recordings" title="Recording Embeds"><span>🎬</span><span class="nav-label">Recording Embeds</span></button>
-        <button type="button" class="nav-tab" data-tab="polls" title="Polls"><span>📊</span><span class="nav-label">Polls</span></button>
-        <button type="button" class="nav-tab" data-tab="automod" title="AutoMod & Logs"><span>🛡️</span><span class="nav-label">AutoMod &amp; Logs</span></button>
-        <button type="button" class="nav-tab" data-tab="security" title="Security & Roles"><span>🔒</span><span class="nav-label">Security &amp; Roles</span></button>
-        <button type="button" class="nav-tab" data-tab="backups" title="Backups"><span>💾</span><span class="nav-label">Backups</span></button>
-        <button type="button" class="nav-tab" data-tab="applications" title="Applications"><span>📝</span><span class="nav-label">Applications</span></button>
-        <button type="button" class="nav-tab" data-tab="info" title="Info & Characters"><span>📜</span><span class="nav-label">Info &amp; Characters</span></button>
-        <button type="button" class="nav-tab" data-tab="youtube" title="YouTube Alerts"><span>📢</span><span class="nav-label">YouTube Alerts</span></button>
-        <button type="button" class="nav-tab" data-tab="faqs" title="Keyword FAQs"><span>💬</span><span class="nav-label">Keyword FAQs</span></button>
-        <button type="button" class="nav-tab" data-tab="tickets" title="Tickets"><span>🎫</span><span class="nav-label">Tickets</span></button>
-        <button type="button" class="nav-tab" data-tab="roles" title="Reaction Roles"><span>🎭</span><span class="nav-label">Reaction Roles</span></button>
+      <!-- Server Selector -->
+      <div class="server-select-wrap">
+        <div class="server-picker">
+          <img id="server-icon" src="icon.png" alt="Server" />
+          <select id="server-select" title="Select Discord Server">
+            <option value="">Everfall SMP</option>
+          </select>
+        </div>
+      </div>
+
+      <nav id="tabs" class="nav-scroll">
+        <div class="nav-group-label">General</div>
+        <button type="button" class="nav-tab active" data-tab="dashboard"><span class="nav-icon">⊞</span>Dashboard</button>
+        <button type="button" class="nav-tab" data-tab="info"><span class="nav-icon">📜</span>Info &amp; Characters</button>
+        <button type="button" class="nav-tab" data-tab="recordings"><span class="nav-icon">🎬</span>Recording Embeds</button>
+
+        <div class="nav-group-label">Features</div>
+        <button type="button" class="nav-tab" data-tab="automod"><span class="nav-icon">🛡️</span>Auto-Mod &amp; Logs</button>
+        <button type="button" class="nav-tab" data-tab="polls"><span class="nav-icon">📊</span>Polls</button>
+        <button type="button" class="nav-tab" data-tab="roles"><span class="nav-icon">🎭</span>Reaction Roles</button>
+        <button type="button" class="nav-tab" data-tab="youtube"><span class="nav-icon">📢</span>YouTube Alerts</button>
+        <button type="button" class="nav-tab" data-tab="faqs"><span class="nav-icon">💬</span>Keyword FAQs</button>
+        <button type="button" class="nav-tab" data-tab="tickets"><span class="nav-icon">🎫</span>Tickets</button>
+
+        <div class="nav-group-label">System</div>
+        <button type="button" class="nav-tab" data-tab="applications"><span class="nav-icon">📝</span>Applications</button>
+        <button type="button" class="nav-tab" data-tab="security"><span class="nav-icon">🔒</span>Security &amp; Roles</button>
+        <button type="button" class="nav-tab" data-tab="backups"><span class="nav-icon">💾</span>Backups</button>
       </nav>
 
-      <div class="sidebar-footer">
-        <div class="sidebar-footer-text">Everfall Control • Green/Dark</div>
+      <!-- Bottom-Left Login Session Card -->
+      <div class="session-card">
+        <div id="open-session-modal" class="session-user" title="Manage Login Sessions">
+          <img id="session-avatar" class="session-avatar" src="icon.png" alt="Session" />
+          <div class="session-info">
+            <div id="session-user-name" class="session-name">Not Logged In</div>
+            <div id="session-user-role" class="session-role">Click to connect</div>
+          </div>
+        </div>
+        <button id="session-logout-btn" class="session-action-btn" type="button" title="Switch / Sign Out">↪</button>
       </div>
     </aside>
 
+    <!-- Main Workspace -->
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="mobile-menu-btn" class="icon-btn" type="button" title="Toggle sidebar">☰</button>
-          <div id="status">Not connected</div>
+          <button id="mobile-menu-btn" class="mobile-toggle" type="button">☰</button>
+          <div class="top-search">
+            <span>🔍</span>
+            <input id="global-search" type="search" placeholder="Search settings, commands, tabs..." autocomplete="off" />
+          </div>
         </div>
 
-        <div class="topbar-right">
-          <div class="conn">
-            <input id="api-url" placeholder="https://your-bot.onrender.com" size="22" />
-            <input id="api-key" type="password" placeholder="DASHBOARD_KEY" size="14" />
-            <button id="connect-btn" type="button">Connect</button>
-          </div>
-          <div class="brand-badge">
-            <img src="icon.png" alt="Everfall SMP icon" onerror="this.style.display='none'" />
-            <span>Everfall SMP</span>
-          </div>
+        <div class="topbar-pills">
+          <span id="pill-conn" class="pill"><span id="pill-conn-dot" class="dot"></span><span id="pill-conn-text">Disconnected</span></span>
+          <span id="pill-mode" class="pill accent">★ Hardcore (1 Life)</span>
+          <span id="pill-members" class="pill">👥 0 Members</span>
+          <button id="open-session-btn" class="secondary" type="button" style="padding:6px 11px; font-size:0.8rem;">🔑 Session</button>
+          <a id="invite-bot-link" class="invite-btn" href="#" target="_blank" rel="noopener">Invite Bot</a>
         </div>
       </header>
 
+      <div class="subbar">
+        <div class="breadcrumb">
+          <span id="crumb-tab">Dashboard</span> / <strong id="crumb-server">Everfall SMP</strong>
+        </div>
+      </div>
+
       <main>
+        <!-- DASHBOARD OVERVIEW (Matching Reference Layout) -->
+        <section id="tab-dashboard" class="tab active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">👥 Total Members</div>
+              <div class="kpi-bottom">
+                <div>
+                  <div id="kpi-members" class="kpi-value">0</div>
+                  <div id="kpi-members-sub" class="kpi-sub">Connected guild</div>
+                </div>
+                <svg width="74" height="32" viewBox="0 0 74 32">
+                  <path d="M2 26 Q18 22 28 24 T52 14 T72 6" fill="none" stroke="#68b85b" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">🎬 Active Recordings</div>
+              <div class="kpi-bottom">
+                <div>
+                  <div id="kpi-recordings" class="kpi-value">0</div>
+                  <div id="kpi-recordings-sub" class="kpi-sub">Scheduled shoots</div>
+                </div>
+                <svg width="74" height="32" viewBox="0 0 74 32">
+                  <path d="M2 24 Q20 26 36 18 T72 8" fill="none" stroke="#48d18a" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">❤️ Characters &amp; Mode</div>
+              <div class="kpi-bottom">
+                <div>
+                  <div id="kpi-chars" class="kpi-value">0</div>
+                  <div id="kpi-mode-sub" class="kpi-sub">Hardcore • 1 Life</div>
+                </div>
+                <svg width="74" height="32" viewBox="0 0 74 32">
+                  <rect x="4" y="18" width="5" height="12" rx="2" fill="#68b85b"/>
+                  <rect x="14" y="12" width="5" height="18" rx="2" fill="#68b85b"/>
+                  <rect x="24" y="15" width="5" height="15" rx="2" fill="#68b85b"/>
+                  <rect x="34" y="8" width="5" height="22" rx="2" fill="#48d18a"/>
+                  <rect x="44" y="11" width="5" height="19" rx="2" fill="#68b85b"/>
+                  <rect x="54" y="5" width="5" height="25" rx="2" fill="#48d18a"/>
+                  <rect x="64" y="9" width="5" height="21" rx="2" fill="#68b85b"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">🎫 Tickets &amp; Apps</div>
+              <div class="kpi-bottom">
+                <div>
+                  <div id="kpi-ops" class="kpi-value">0</div>
+                  <div id="kpi-ops-sub" class="kpi-sub">Open items</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Middle Row: Activity Graph + Quick Feature Toggles -->
+          <div class="dash-mid-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head-row">
+                <h3>📈 Server Activity &amp; Bot Overview</h3>
+                <div class="range-pills">
+                  <button type="button" class="range-btn active" data-range="7d">7D</button>
+                  <button type="button" class="range-btn" data-range="30d">30D</button>
+                  <button type="button" class="range-btn" data-range="all">All Time</button>
+                </div>
+              </div>
+              <div class="chart-box">
+                <svg id="activity-svg" width="100%" height="100%" viewBox="0 0 600 185" preserveAspectRatio="none">
+                  <line x1="0" y1="35" x2="600" y2="35" stroke="#243628" stroke-dasharray="4 4"/>
+                  <line x1="0" y1="85" x2="600" y2="85" stroke="#243628" stroke-dasharray="4 4"/>
+                  <line x1="0" y1="135" x2="600" y2="135" stroke="#243628" stroke-dasharray="4 4"/>
+                  <path id="chart-line-1" d="M10 110 C110 130, 180 70, 280 95 C380 120, 470 45, 590 65" fill="none" stroke="#68b85b" stroke-width="3"/>
+                  <path id="chart-line-2" d="M10 145 C110 115, 200 135, 300 85 C400 40, 490 95, 590 50" fill="none" stroke="#48d18a" stroke-width="3"/>
+                </svg>
+              </div>
+              <div style="display:flex; justify-content:space-between; color:var(--muted); font-size:0.75rem; margin-top:8px;">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head-row">
+                <h3>⚡ Quick Feature Toggles</h3>
+              </div>
+              <div class="toggle-row">
+                <span>🛡️ Auto-Moderation</span>
+                <label class="switch"><input type="checkbox" id="qt-automod" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>🔗 Block Discord Invites</span>
+                <label class="switch"><input type="checkbox" id="qt-invites" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>🌐 Block External Links</span>
+                <label class="switch"><input type="checkbox" id="qt-links" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>🚨 Anti-Raid Defense</span>
+                <label class="switch"><input type="checkbox" id="qt-raid" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>⚔️ Anti-Nuke Guard</span>
+                <label class="switch"><input type="checkbox" id="qt-nuke" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>❤️ LifeSMP (3 Lives Mode)</span>
+                <label class="switch"><input type="checkbox" id="qt-lifesmp" /><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom 3 Cards -->
+          <div class="dash-bot-grid">
+            <div class="card" style="margin-bottom:0;">
+              <h3>🛡️ Recent Moderation Actions</h3>
+              <div id="dash-recent-mods"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h3>📡 Active Server Modules</h3>
+              <div id="dash-active-channels"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h3>📜 Character Lives Preview</h3>
+              <div id="dash-char-preview"></div>
+              <div class="row" style="margin-top:12px;">
+                <button type="button" class="secondary" style="width:100%;" onclick="switchToTab('info')">Manage Characters</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- RECORDINGS -->
-        <section id="tab-recordings" class="tab active">
+        <section id="tab-recordings" class="tab">
           <div class="card">
             <h2>Post Recording Signup Embed</h2>
             <div class="grid">
@@ -745,13 +1225,42 @@
     </div>
   </div>
 
-  <div id="modal-backdrop">
+  <!-- Warnings Modal -->
+  <div id="modal-backdrop" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
         <h3 id="modal-title">Warnings</h3>
         <button id="modal-close" type="button" class="secondary">Close</button>
       </div>
       <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Login Sessions Modal -->
+  <div id="session-modal-backdrop" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🔑 Login Sessions</h3>
+        <button id="session-modal-close" type="button" class="secondary">Close</button>
+      </div>
+
+      <div class="grid">
+        <label>Display Name <input id="sess-label" placeholder="e.g. Knorrie" /></label>
+        <label>Role Tag <input id="sess-role" placeholder="e.g. Owner" /></label>
+      </div>
+      <div class="grid" style="margin-top:10px;">
+        <label>Bot API URL <input id="api-url" placeholder="https://your-bot.onrender.com" /></label>
+        <label>Dashboard Key <input id="api-key" type="password" placeholder="DASHBOARD_KEY" /></label>
+      </div>
+      <div class="row">
+        <button id="connect-btn" type="button">Connect &amp; Save Session</button>
+        <button id="clear-active-session-btn" type="button" class="danger">Sign Out</button>
+      </div>
+
+      <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:12px;">
+        <strong style="font-size:0.88rem; color:var(--muted);">Saved Sessions (1-Click Switch)</strong>
+        <div id="saved-sessions-list"></div>
+      </div>
     </div>
   </div>
 
@@ -767,40 +1276,137 @@
     let applicationsList = [];
     let charOverview = { mode: "hardcore", max_lives: 1, characters: [] };
     let previewObjectUrl = null;
+    let selectedGuildId = localStorage.getItem("everfall_selected_guild") || "";
 
     const sidebarEl = document.getElementById("sidebar");
-    const tabSearchEl = document.getElementById("tab-search");
+    const serverSelectEl = document.getElementById("server-select");
     const apiUrlInput = document.getElementById("api-url");
     const apiKeyInput = document.getElementById("api-key");
-    const statusEl = document.getElementById("status");
+    const sessLabelInput = document.getElementById("sess-label");
+    const sessRoleInput = document.getElementById("sess-role");
     const toastEl = document.getElementById("toast");
     const modalBackdrop = document.getElementById("modal-backdrop");
+    const sessionModalBackdrop = document.getElementById("session-modal-backdrop");
     let toastTimer = null;
 
-    apiUrlInput.value = localStorage.getItem("everfall_api_url") || "";
-    apiKeyInput.value = localStorage.getItem("everfall_api_key") || "";
-    if (localStorage.getItem("everfall_sidebar_collapsed") === "1") {
-      sidebarEl.classList.add("collapsed");
+    // --- Login Sessions Storage ---
+    function loadSessions() {
+      try {
+        return JSON.parse(localStorage.getItem("everfall_sessions") || "[]");
+      } catch {
+        return [];
+      }
+    }
+    function saveSessions(list) {
+      localStorage.setItem("everfall_sessions", JSON.stringify(list));
+    }
+    function getActiveSession() {
+      const idx = Number(localStorage.getItem("everfall_active_session") || "0");
+      const list = loadSessions();
+      if (list[idx]) return { session: list[idx], index: idx };
+      const url = localStorage.getItem("everfall_api_url") || "";
+      const key = localStorage.getItem("everfall_api_key") || "";
+      if (url && key) {
+        return { session: { label: "Knorrie", role: "Owner", url, key, lastUsed: Date.now() }, index: -1 };
+      }
+      return { session: null, index: -1 };
     }
 
-    function toggleSidebar() {
-      sidebarEl.classList.toggle("collapsed");
-      localStorage.setItem("everfall_sidebar_collapsed", sidebarEl.classList.contains("collapsed") ? "1" : "0");
+    function renderSessionUI() {
+      const { session, index } = getActiveSession();
+      const nameEl = document.getElementById("session-user-name");
+      const roleEl = document.getElementById("session-user-role");
+      const avatarEl = document.getElementById("session-avatar");
+
+      if (session) {
+        nameEl.textContent = session.label || "Knorrie";
+        roleEl.textContent = session.role || "Owner";
+        apiUrlInput.value = session.url || "";
+        apiKeyInput.value = session.key || "";
+        sessLabelInput.value = session.label || "Knorrie";
+        sessRoleInput.value = session.role || "Owner";
+      } else {
+        nameEl.textContent = "Not Logged In";
+        roleEl.textContent = "Click to connect";
+        sessLabelInput.value = "Knorrie";
+        sessRoleInput.value = "Owner";
+      }
+      if (state?.bot_avatar) avatarEl.src = state.bot_avatar;
+
+      const listWrap = document.getElementById("saved-sessions-list");
+      listWrap.innerHTML = "";
+      const sessions = loadSessions();
+      if (!sessions.length) {
+        listWrap.innerHTML = "<p style='color:var(--muted);font-size:0.85rem;'>No saved sessions yet.</p>";
+        return;
+      }
+      sessions.forEach((s, i) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        const host = s.url.replace(/^https?:\/\//, "").slice(0, 28);
+        div.innerHTML = `<div><strong>${s.label}</strong> <span class="badge">${s.role || "Admin"}</span>${i === index ? ' <span class="badge">Active</span>' : ""}<br><span style="color:var(--muted);font-size:0.8rem;">${host}</span></div>`;
+        const btns = document.createElement("div");
+        btns.style.display = "flex"; btns.style.gap = "6px";
+
+        const useBtn = document.createElement("button");
+        useBtn.type = "button"; useBtn.className = "secondary"; useBtn.textContent = "Switch";
+        useBtn.onclick = async () => {
+          localStorage.setItem("everfall_active_session", String(i));
+          localStorage.setItem("everfall_api_url", s.url);
+          localStorage.setItem("everfall_api_key", s.key);
+          renderSessionUI();
+          sessionModalBackdrop.classList.remove("open");
+          try { await refreshAll(); showToast(`Switched to ${s.label}.`); }
+          catch (err) { showToast(err.message, true); }
+        };
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button"; rmBtn.className = "danger"; rmBtn.textContent = "Remove";
+        rmBtn.onclick = () => {
+          const updated = loadSessions().filter((_, idx) => idx !== i);
+          saveSessions(updated);
+          localStorage.setItem("everfall_active_session", "0");
+          renderSessionUI();
+        };
+
+        btns.append(useBtn, rmBtn);
+        div.appendChild(btns);
+        listWrap.appendChild(div);
+      });
     }
-    document.getElementById("sidebar-toggle-btn").onclick = toggleSidebar;
-    document.getElementById("mobile-menu-btn").onclick = toggleSidebar;
-    document.getElementById("sidebar-search-focus-btn").onclick = () => {
-      if (sidebarEl.classList.contains("collapsed")) toggleSidebar();
-      tabSearchEl.focus();
+
+    document.getElementById("open-session-modal").onclick = () => { renderSessionUI(); sessionModalBackdrop.classList.add("open"); };
+    document.getElementById("open-session-btn").onclick = () => { renderSessionUI(); sessionModalBackdrop.classList.add("open"); };
+    document.getElementById("session-modal-close").onclick = () => sessionModalBackdrop.classList.remove("open");
+    sessionModalBackdrop.onclick = (e) => { if (e.target === sessionModalBackdrop) sessionModalBackdrop.classList.remove("open"); };
+
+    document.getElementById("session-logout-btn").onclick = () => {
+      renderSessionUI();
+      sessionModalBackdrop.classList.add("open");
     };
-    tabSearchEl.oninput = () => {
-      const q = tabSearchEl.value.trim().toLowerCase();
+    document.getElementById("clear-active-session-btn").onclick = () => {
+      localStorage.removeItem("everfall_api_url");
+      localStorage.removeItem("everfall_api_key");
+      apiUrlInput.value = "";
+      apiKeyInput.value = "";
+      state = null;
+      setConnectionVisuals(false);
+      renderSessionUI();
+      showToast("Signed out of active session.");
+    };
+
+    // Mobile Sidebar
+    document.getElementById("mobile-menu-btn").onclick = () => sidebarEl.classList.toggle("open");
+
+    // Global Search Filter (Tabs & Dashboard items)
+    document.getElementById("global-search").oninput = (e) => {
+      const q = e.target.value.trim().toLowerCase();
       document.querySelectorAll("#tabs .nav-tab").forEach(btn => {
-        const text = btn.textContent.toLowerCase();
-        btn.style.display = !q || text.includes(q) ? "flex" : "none";
+        btn.style.display = !q || btn.textContent.toLowerCase().includes(q) ? "flex" : "none";
       });
     };
 
+    // Modals & Toasts
     function closeModal() { modalBackdrop.classList.remove("open"); }
     document.getElementById("modal-close").onclick = closeModal;
     modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) closeModal(); };
@@ -811,7 +1417,7 @@
       body.innerHTML = "";
       const history = (state?.automod?.warning_history || {})[String(uid)] || [];
       if (!history.length) {
-        body.innerHTML = `<p style="color:var(--muted);">Total warnings: <strong>${count}</strong>. No detailed reasons were recorded before this update.</p>`;
+        body.innerHTML = `<p style="color:var(--muted);">Total warnings: <strong>${count}</strong>. No detailed reasons were recorded.</p>`;
       } else {
         history.forEach((item, i) => {
           const when = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString() : "Unknown time";
@@ -832,10 +1438,19 @@
       toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 4500);
     }
 
+    function withGuildQuery(path) {
+      if (!selectedGuildId) return path;
+      const sep = path.includes("?") ? "&" : "?";
+      return `${path}${sep}guild_id=${encodeURIComponent(selectedGuildId)}`;
+    }
+
     async function apiFetch(path, options = {}) {
       const base = apiUrlInput.value.trim().replace(/\/+$/, "");
       const key = apiKeyInput.value.trim();
-      if (!base || !key) throw new Error("Enter Render URL and Dashboard Key first.");
+      if (!base || !key) {
+        sessionModalBackdrop.classList.add("open");
+        throw new Error("Enter Bot API URL and Dashboard Key first.");
+      }
 
       const isFormData = options.body instanceof FormData;
       const headers = {
@@ -848,7 +1463,7 @@
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 25000);
       try {
-        const res = await fetch(base + path, {
+        const res = await fetch(base + withGuildQuery(path), {
           ...options,
           signal: controller.signal,
           headers,
@@ -857,7 +1472,7 @@
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
         return data;
       } catch (err) {
-        if (err.name === "AbortError") throw new Error("Request timed out (Render free tier may still be waking up).");
+        if (err.name === "AbortError") throw new Error("Request timed out (Render free tier may be waking up).");
         throw err;
       } finally {
         clearTimeout(timer);
@@ -876,13 +1491,38 @@
           showToast(`${label} saved.`);
         } catch (err) {
           console.error(err);
-          statusEl.textContent = `Error: ${err.message}`;
           showToast(err.message, true);
         } finally {
           btn.disabled = false;
           btn.textContent = oldText;
         }
       };
+    }
+
+    function setConnectionVisuals(connected) {
+      const botDot = document.getElementById("bot-dot");
+      const botText = document.getElementById("bot-status-text");
+      const pillConn = document.getElementById("pill-conn");
+      const pillDot = document.getElementById("pill-conn-dot");
+      const pillText = document.getElementById("pill-conn-text");
+
+      if (connected && state) {
+        botDot.className = "dot online";
+        botText.textContent = "Online";
+        pillConn.className = "pill green";
+        pillDot.className = "dot online";
+        pillText.textContent = "Bot Connected";
+        document.getElementById("pill-members").textContent = `👥 ${(state.member_count || 0).toLocaleString()} Members`;
+        document.getElementById("crumb-server").textContent = state.guild_name || "Everfall SMP";
+        if (state.invite_url) document.getElementById("invite-bot-link").href = state.invite_url;
+        if (state.guild_icon) document.getElementById("server-icon").src = state.guild_icon;
+      } else {
+        botDot.className = "dot offline";
+        botText.textContent = "Offline";
+        pillConn.className = "pill";
+        pillDot.className = "dot offline";
+        pillText.textContent = "Disconnected";
+      }
     }
 
     function fillSelect(selectEl, items, includeEmpty = false, emptyLabel = "None") {
@@ -915,6 +1555,11 @@
       return String(val);
     }
 
+    function switchToTab(tabKey) {
+      const btn = document.querySelector(`#tabs .nav-tab[data-tab="${tabKey}"]`);
+      if (btn) btn.click();
+    }
+
     function addPollOptionRow(defaultVal = "") {
       const wrap = document.getElementById("poll-options-wrap");
       if (wrap.children.length >= 10) return;
@@ -928,6 +1573,85 @@
       rem.type = "button"; rem.className = "danger"; rem.textContent = "X";
       rem.onclick = () => row.remove();
       row.append(inp, rem); wrap.appendChild(row);
+    }
+
+    function renderDashboardOverview() {
+      if (!state) return;
+      const recsCount = Object.keys(state.recordings || {}).length;
+      const chars = charOverview.characters || [];
+      const openTickets = Object.keys((state.tickets || {}).open || {}).length;
+      const pendingApps = (applicationsList || []).filter(a => a.status === "pending").length;
+      const isLifeSmp = charOverview.mode === "lifesmp";
+
+      document.getElementById("kpi-members").textContent = (state.member_count || 0).toLocaleString();
+      document.getElementById("kpi-members-sub").textContent = `${(state.channels || []).length} text channels`;
+      document.getElementById("kpi-recordings").textContent = String(recsCount);
+      document.getElementById("kpi-recordings-sub").textContent = `${(state.recording_hosts || []).length} allowed hosts`;
+      document.getElementById("kpi-chars").textContent = String(chars.length);
+      document.getElementById("kpi-mode-sub").textContent = isLifeSmp ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
+      document.getElementById("kpi-ops").textContent = String(openTickets + pendingApps);
+      document.getElementById("kpi-ops-sub").textContent = `${openTickets} tickets • ${pendingApps} apps`;
+
+      const modePill = document.getElementById("pill-mode");
+      modePill.textContent = isLifeSmp ? "❤️ LifeSMP (3 Lives)" : "💀 Hardcore (1 Life)";
+
+      // Quick Feature Toggles sync
+      const am = state.automod || {};
+      const sec = securityState || {};
+      document.getElementById("qt-automod").checked = !!am.enabled;
+      document.getElementById("qt-invites").checked = !!am.block_invites;
+      document.getElementById("qt-links").checked = !!am.block_links;
+      document.getElementById("qt-raid").checked = !!sec.raid_enabled;
+      document.getElementById("qt-nuke").checked = !!sec.nuke_enabled;
+      document.getElementById("qt-lifesmp").checked = isLifeSmp;
+
+      // Recent Mod Actions
+      const modWrap = document.getElementById("dash-recent-mods");
+      modWrap.innerHTML = "";
+      const logs = (state.mod_logs || []).slice().reverse().slice(0, 4);
+      if (!logs.length) {
+        modWrap.innerHTML = "<p style='color:var(--muted);font-size:0.86rem;'>No moderation actions logged yet.</p>";
+      } else {
+        logs.forEach(l => {
+          const item = document.createElement("div");
+          item.className = "list-item";
+          item.innerHTML = `<div><strong>${l.target}</strong> <span class="badge">${l.action}</span><br><span style="color:var(--muted);font-size:0.8rem;">${l.reason}</span></div>`;
+          modWrap.appendChild(item);
+        });
+      }
+
+      // Active Modules Progress Bars
+      const modBars = document.getElementById("dash-active-channels");
+      const items = [
+        { label: "Tracked YouTubers", count: Object.keys(state.youtubers || {}).length, max: 10 },
+        { label: "Keyword FAQs", count: (state.faqs || []).length, max: 20 },
+        { label: "Reaction Role Panels", count: Object.keys(state.reaction_roles || {}).length, max: 10 },
+        { label: "Active Polls", count: Object.keys(state.polls || {}).length, max: 10 },
+      ];
+      modBars.innerHTML = items.map(it => {
+        const pct = Math.min(100, Math.max(10, Math.round((it.count / it.max) * 100)));
+        return `
+          <div class="activity-bar-row">
+            <div class="activity-bar-top"><span>${it.label}</span><span style="color:var(--muted)">${it.count}</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      // Character Lives Preview
+      const charWrap = document.getElementById("dash-char-preview");
+      charWrap.innerHTML = "";
+      if (!chars.length) {
+        charWrap.innerHTML = "<p style='color:var(--muted);font-size:0.86rem;'>No characters added yet.</p>";
+      } else {
+        chars.slice(0, 4).forEach((c, idx) => {
+          const hearts = "❤️".repeat(Math.max(0, c.lives || 0)) + "🖤".repeat(Math.max(0, (charOverview.max_lives || 1) - (c.lives || 0)));
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `<span><strong>#${idx + 1} ${c.name}</strong> <span style="color:var(--muted);font-size:0.8rem;">• ${c.arc || "Arc I"}</span></span><span class="badge">${hearts}</span>`;
+          charWrap.appendChild(row);
+        });
+      }
     }
 
     function updateEmbedPreviews() {
@@ -974,10 +1698,24 @@
     }
 
     async function refreshAll() {
-      statusEl.textContent = "Connecting / waking Render...";
       state = await apiFetch("/api/overview");
       allServerMembers = state.members || [];
-      statusEl.textContent = `Connected: ${state.bot_name} • ${state.guild_name} (${state.member_count} members)`;
+      selectedGuildId = String(state.guild_id || "");
+      localStorage.setItem("everfall_selected_guild", selectedGuildId);
+
+      // Populate Server Selector
+      const guilds = state.guilds || [];
+      serverSelectEl.innerHTML = "";
+      guilds.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = String(g.id);
+        opt.textContent = g.name;
+        serverSelectEl.appendChild(opt);
+      });
+      if (selectedGuildId) serverSelectEl.value = selectedGuildId;
+
+      setConnectionVisuals(true);
+      renderSessionUI();
 
       const ch = (state.channels || []).map(c => ({ id: String(c.id), name: `#${c.name}` }));
       const roles = (state.roles || []).map(r => ({ id: String(r.id), name: `@${r.name}` }));
@@ -1006,8 +1744,107 @@
       renderReactionRoles();
 
       await Promise.all([refreshSecurity(), refreshBackups(), refreshApplications(), refreshCharacters()]);
+      renderDashboardOverview();
       updateEmbedPreviews();
     }
+
+    serverSelectEl.onchange = async () => {
+      selectedGuildId = serverSelectEl.value;
+      localStorage.setItem("everfall_selected_guild", selectedGuildId);
+      try {
+        await refreshAll();
+        showToast(`Switched server to ${state.guild_name}.`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    // Quick Feature Toggles on Dashboard
+    async function saveQuickAutoMod() {
+      const am = state?.automod || {};
+      await apiFetch("/api/automod", {
+        method: "PUT",
+        body: JSON.stringify({
+          enabled: document.getElementById("qt-automod").checked,
+          block_invites: document.getElementById("qt-invites").checked,
+          block_links: document.getElementById("qt-links").checked,
+          log_channel_id: am.log_channel_id || null,
+          max_mentions: am.max_mentions ?? 5,
+          max_lines: am.max_lines ?? 12,
+          caps_percent: am.caps_percent ?? 75,
+          spam_messages: am.spam_messages ?? 5,
+          spam_seconds: am.spam_seconds ?? 6,
+          warn_threshold: am.warn_threshold ?? 3,
+          timeout_minutes: am.timeout_minutes ?? 10,
+          blocked_words: am.blocked_words || [],
+        }),
+      });
+      await refreshAll();
+      showToast("AutoMod toggle updated.");
+    }
+    ["qt-automod", "qt-invites", "qt-links"].forEach(id => {
+      document.getElementById(id).onchange = () => saveQuickAutoMod().catch(e => showToast(e.message, true));
+    });
+
+    async function saveQuickSecurity() {
+      const s = securityState || {};
+      await apiFetch("/api/security", {
+        method: "POST",
+        body: JSON.stringify({
+          raid_enabled: document.getElementById("qt-raid").checked,
+          raid_joins_threshold: s.raid_joins_threshold ?? 8,
+          raid_window_seconds: s.raid_window_seconds ?? 15,
+          raid_min_account_days: s.raid_min_account_days ?? 3,
+          raid_action: s.raid_action || "lockdown",
+          nuke_enabled: document.getElementById("qt-nuke").checked,
+          nuke_strip_roles: s.nuke_strip_roles !== false,
+          nuke_threshold: s.nuke_threshold ?? 3,
+          nuke_window_seconds: s.nuke_window_seconds ?? 60,
+          alert_channel_id: s.alert_channel_id || null,
+          whitelist_user_ids: s.whitelist_user_ids || [],
+        }),
+      });
+      await refreshSecurity();
+      showToast("Security toggle updated.");
+    }
+    ["qt-raid", "qt-nuke"].forEach(id => {
+      document.getElementById(id).onchange = () => saveQuickSecurity().catch(e => showToast(e.message, true));
+    });
+
+    document.getElementById("qt-lifesmp").onchange = async (e) => {
+      const toLife = e.target.checked;
+      try {
+        charOverview = await apiFetch(toLife ? "/api/characters/switch-lifesmp" : "/api/characters/switch-hardcore", { method: "POST" });
+        renderCharacters();
+        renderDashboardOverview();
+        updateEmbedPreviews();
+        showToast(toLife ? "Switched to LifeSMP (3 Lives)." : "Switched to Hardcore (1 Life).");
+      } catch (err) {
+        e.target.checked = !toLife;
+        showToast(err.message, true);
+      }
+    };
+
+    // Range buttons visual toggle
+    document.querySelectorAll(".range-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const r = btn.dataset.range;
+        const l1 = document.getElementById("chart-line-1");
+        const l2 = document.getElementById("chart-line-2");
+        if (r === "7d") {
+          l1.setAttribute("d", "M10 110 C110 130, 180 70, 280 95 C380 120, 470 45, 590 65");
+          l2.setAttribute("d", "M10 145 C110 115, 200 135, 300 85 C400 40, 490 95, 590 50");
+        } else if (r === "30d") {
+          l1.setAttribute("d", "M10 135 C120 95, 220 120, 320 65 C430 35, 510 75, 590 30");
+          l2.setAttribute("d", "M10 155 C130 140, 240 90, 340 105 C450 85, 520 40, 590 25");
+        } else {
+          l1.setAttribute("d", "M10 160 C140 135, 260 110, 380 75 C480 45, 540 30, 590 18");
+          l2.setAttribute("d", "M10 165 C150 150, 270 125, 390 95 C490 65, 550 45, 590 32");
+        }
+      };
+    });
 
     async function refreshApplications() {
       try {
@@ -1051,21 +1888,21 @@
         approveBtn.onclick = async () => {
           try {
             await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "approved", note: noteInp.value }) });
-            showToast("Application approved."); await refreshApplications();
+            showToast("Application approved."); await refreshApplications(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
         const denyBtn = document.createElement("button"); denyBtn.type = "button"; denyBtn.className = "danger"; denyBtn.textContent = "Deny";
         denyBtn.onclick = async () => {
           try {
             await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "denied", note: noteInp.value }) });
-            showToast("Application denied."); await refreshApplications();
+            showToast("Application denied."); await refreshApplications(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
         const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "secondary"; delBtn.textContent = "Delete";
         delBtn.onclick = async () => {
           try {
             await apiFetch(`/api/applications/${a.id}`, { method: "DELETE" });
-            showToast("Application deleted."); await refreshApplications();
+            showToast("Application deleted."); await refreshApplications(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
         actions.append(approveBtn, denyBtn, delBtn);
@@ -1127,13 +1964,13 @@
         left.querySelector(".c-minus").onclick = async () => {
           try {
             await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: -1 }) });
-            showToast(`Took 1 life from ${c.name}.`); await refreshCharacters();
+            showToast(`Took 1 life from ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
         left.querySelector(".c-plus").onclick = async () => {
           try {
             await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: 1 }) });
-            showToast(`Gave 1 life to ${c.name}.`); await refreshCharacters();
+            showToast(`Gave 1 life to ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
         left.querySelector(".c-save").onclick = async () => {
@@ -1145,13 +1982,13 @@
             const fileInput = left.querySelector(".c-file");
             if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
             await apiFetch(`/api/characters/${c.id}`, { method: "PATCH", body: fd });
-            showToast(`Updated ${c.name}.`); await refreshCharacters();
+            showToast(`Updated ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
         left.querySelector(".c-del").onclick = async () => {
           try {
             await apiFetch(`/api/characters/${c.id}`, { method: "DELETE" });
-            showToast(`Deleted ${c.name}.`); await refreshCharacters();
+            showToast(`Deleted ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
           } catch (err) { showToast(err.message, true); }
         };
 
@@ -1590,22 +2427,46 @@
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      document.getElementById("crumb-tab").textContent = btn.textContent.trim();
       if (btn.dataset.tab === "security" && state) refreshSecurity();
       if (btn.dataset.tab === "backups" && state) refreshBackups();
       if (btn.dataset.tab === "applications" && state) refreshApplications();
       if (btn.dataset.tab === "info" && state) refreshCharacters();
+      if (btn.dataset.tab === "dashboard" && state) renderDashboardOverview();
       updateEmbedPreviews();
-      if (window.innerWidth <= 820) sidebarEl.classList.add("collapsed");
+      sidebarEl.classList.remove("open");
     });
 
     document.getElementById("rec-unlimited").onchange = (e) => { document.getElementById("rec-players").disabled = e.target.checked; updateEmbedPreviews(); };
     document.getElementById("poll-add-opt-btn").onclick = () => addPollOptionRow("");
     addPollOptionRow(""); addPollOptionRow("");
 
-    bindAction("connect-btn", "Connected", async () => {
-      localStorage.setItem("everfall_api_url", apiUrlInput.value.trim());
-      localStorage.setItem("everfall_api_key", apiKeyInput.value.trim());
+    // Connect & Save Login Session
+    bindAction("connect-btn", "Session connected", async () => {
+      const url = apiUrlInput.value.trim();
+      const key = apiKeyInput.value.trim();
+      const label = sessLabelInput.value.trim() || "Knorrie";
+      const role = sessRoleInput.value.trim() || "Owner";
+      if (!url || !key) throw new Error("Enter both Bot API URL and Dashboard Key.");
+
+      localStorage.setItem("everfall_api_url", url);
+      localStorage.setItem("everfall_api_key", key);
+
+      const sessions = loadSessions();
+      const existingIdx = sessions.findIndex(s => s.url === url && s.key === key);
+      const record = { label, role, url, key, lastUsed: Date.now() };
+      let activeIdx = existingIdx;
+      if (existingIdx >= 0) {
+        sessions[existingIdx] = record;
+      } else {
+        sessions.unshift(record);
+        activeIdx = 0;
+      }
+      saveSessions(sessions);
+      localStorage.setItem("everfall_active_session", String(activeIdx));
+
       await refreshAll();
+      sessionModalBackdrop.classList.remove("open");
     });
 
     // Applications
@@ -1643,12 +2504,14 @@
       fileInput.value = "";
       if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
       await refreshCharacters();
+      renderDashboardOverview();
     });
 
     bindAction("char-upgrade-lifesmp-btn", "Switched to LifeSMP", async () => {
       if (!confirm("Switch Everfall SMP from Hardcore (1 life) to LifeSMP (3 lives for everyone)?")) return;
       charOverview = await apiFetch("/api/characters/switch-lifesmp", { method: "POST" });
       renderCharacters();
+      renderDashboardOverview();
       updateEmbedPreviews();
     });
 
@@ -1656,6 +2519,7 @@
       if (!confirm("Switch Everfall SMP back to Hardcore (1 life for everyone)?")) return;
       charOverview = await apiFetch("/api/characters/switch-hardcore", { method: "POST" });
       renderCharacters();
+      renderDashboardOverview();
       updateEmbedPreviews();
     });
 
@@ -1686,6 +2550,7 @@
         }),
       });
       await refreshSecurity();
+      renderDashboardOverview();
     });
     bindAction("sec-lockdown-btn", "Panic lockdown", async () => { const data = await apiFetch("/api/security/lockdown", { method: "POST" }); showToast(`Locked ${data.locked_channels} channel(s).`); await refreshSecurity(); });
     bindAction("sec-unlockdown-btn", "Lockdown lifted", async () => { const data = await apiFetch("/api/security/unlockdown", { method: "POST" }); showToast(`Restored ${data.restored_channels} channel(s).`); await refreshSecurity(); });
@@ -1783,9 +2648,17 @@
       await refreshAll();
     });
 
+    // Boot
+    renderSessionUI();
     updateEmbedPreviews();
-    if (apiUrlInput.value && apiKeyInput.value) {
-      refreshAll().catch(err => { statusEl.textContent = `Error: ${err.message}`; showToast(err.message, true); });
+    const bootSession = getActiveSession().session;
+    if (bootSession && bootSession.url && bootSession.key) {
+      refreshAll().catch(err => {
+        setConnectionVisuals(false);
+        showToast(err.message, true);
+      });
+    } else {
+      sessionModalBackdrop.classList.add("open");
     }
   </script>
 </body>
