@@ -917,6 +917,7 @@ async def main():
         reaction_role_manager=reaction_role_manager,
         automod_manager=automod_manager,
         poll_manager=poll_manager,
+        security_manager=security_manager,
     )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
