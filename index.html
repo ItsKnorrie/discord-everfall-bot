@@ -547,6 +547,13 @@
             <div class="row">
               <button id="btn-add-role" type="button" class="primary sm">Add Role</button>
               <button id="btn-rem-role" type="button" class="danger sm">Remove Role</button>
+              <button id="btn-refresh-roles" type="button" class="secondary sm">Refresh Matrix</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2 style="margin:0;">All Roles &amp; Members</h2>
+              <input id="role-filter" placeholder="Filter roles or members..." style="max-width:240px;" />
             </div>
             <div id="sec-list"></div>
           </div>
@@ -839,6 +846,102 @@
         </div>`;
     }
 
+    function getRoleMemberIds(role, members) {
+      if (Array.isArray(role.member_ids)) return role.member_ids.map(String);
+      if (Array.isArray(role.members)) return role.members.map(m => String(typeof m === "object" ? m.id : m));
+      return members
+        .filter(m => {
+          const rIds = m.role_ids || m.roles || [];
+          return Array.isArray(rIds) && rIds.map(String).includes(String(role.id));
+        })
+        .map(m => String(m.id));
+    }
+
+    function renderRolesMatrix() {
+      const ov = overview || {};
+      const roles = ov.roles || [];
+      const members = ov.members || [];
+      const memberMap = new Map(members.map(m => [String(m.id), m]));
+      const q = (document.getElementById("role-filter")?.value || "").trim().toLowerCase();
+      const box = document.getElementById("sec-list");
+      if (!box) return;
+
+      if (!roles.length) {
+        box.innerHTML = `<div class="list-item" style="color:var(--muted);">No roles returned by /api/overview.</div>`;
+        return;
+      }
+
+      const hasMemberRoleData = roles.some(r => Array.isArray(r.member_ids) || Array.isArray(r.members))
+        || members.some(m => Array.isArray(m.role_ids) || Array.isArray(m.roles));
+
+      const rows = roles
+        .map(role => {
+          const rId = String(role.id);
+          const rName = role.name || rId;
+          const ids = getRoleMemberIds(role, members);
+          const assigned = ids.map(id => memberMap.get(id) || { id, name: id, username: id });
+          const matchesRole = rName.toLowerCase().includes(q) || rId.toLowerCase().includes(q);
+          const filteredMembers = q && !matchesRole
+            ? assigned.filter(m => `${m.name} ${m.username} ${m.id}`.toLowerCase().includes(q))
+            : assigned;
+          if (q && !matchesRole && !filteredMembers.length) return "";
+
+          const chips = filteredMembers.length
+            ? filteredMembers.map(m => `
+                <span class="badge" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;">
+                  ${esc(m.name || m.username)} (@${esc(m.username || m.id)})
+                  <button type="button" class="danger sm" style="padding:1px 6px;line-height:1.2;" onclick="roleMemberAction('${esc(rId)}','${esc(m.id)}','remove')">×</button>
+                </span>`).join(" ")
+            : `<span style="color:var(--muted);font-size:0.78rem;">${hasMemberRoleData ? "No members in this role." : "Member role IDs not in /api/overview."}</span>`;
+
+          const options = members
+            .filter(m => !ids.includes(String(m.id)))
+            .map(m => `<option value="${esc(m.id)}">${esc(m.name)} (@${esc(m.username)})</option>`)
+            .join("");
+
+          return `
+            <div class="list-item" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${esc(role.color || "#eef0ff")};">${esc(rName)}</strong>
+                  <span class="badge">${assigned.length} members</span>
+                </div>
+                <div class="row" style="margin:0;">
+                  <select id="add-member-${esc(rId)}" style="min-width:190px;padding:4px 8px;font-size:0.78rem;">
+                    ${options || `<option value="">All members assigned</option>`}
+                  </select>
+                  <button type="button" class="primary sm" onclick="addMemberToRole('${esc(rId)}')">+ Add</button>
+                </div>
+              </div>
+              <div class="row" style="margin-top:8px;">${chips}</div>
+            </div>`;
+        })
+        .filter(Boolean);
+
+      box.innerHTML = rows.join("") || `<div class="list-item" style="color:var(--muted);">No matching roles.</div>`;
+    }
+
+    async function roleMemberAction(roleId, userId, action) {
+      if (!roleId || !userId) return;
+      if (action === "remove") {
+        await api(`/api/security/roles/${encodeURIComponent(roleId)}/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
+        toast("Role removed.");
+      } else {
+        await api(`/api/security/roles/${encodeURIComponent(roleId)}/members`, {
+          method: "POST",
+          body: JSON.stringify({ user_id: userId }),
+        });
+        toast("Role assigned.");
+      }
+      await loadDashboard();
+    }
+
+    async function addMemberToRole(roleId) {
+      const sel = document.getElementById(`add-member-${CSS.escape(roleId)}`);
+      if (!sel?.value) return;
+      await roleMemberAction(roleId, sel.value, "add");
+    }
+
     function renderAllLists() {
       const ov = overview || {};
       document.getElementById("chars-list").innerHTML = (charsCache.characters || []).length
@@ -928,6 +1031,8 @@
       if (tk.category_id) document.getElementById("tk-cat").value = String(tk.category_id);
       if (tk.staff_role_id) document.getElementById("tk-role").value = String(tk.staff_role_id);
       if (tk.transcript_channel_id) document.getElementById("tk-trans").value = String(tk.transcript_channel_id);
+
+      renderRolesMatrix();
     }
 
     function openCharModal(id) {
@@ -1251,8 +1356,10 @@
     document.getElementById("btn-save-sec").onclick = () => saveSecurityFromUI().catch(e => toast(e.message, true));
     document.getElementById("btn-lockdown").onclick = async () => { await api("/api/security/lockdown", { method: "POST" }); toast("Lockdown activated."); };
     document.getElementById("btn-unlockdown").onclick = async () => { await api("/api/security/unlockdown", { method: "POST" }); toast("Lockdown lifted."); };
-    document.getElementById("btn-add-role").onclick = async () => { await api(`/api/security/roles/${document.getElementById("rm-role").value}/members`, { method: "POST", body: JSON.stringify({ user_id: document.getElementById("rm-member").value }) }); toast("Role assigned."); };
-    document.getElementById("btn-rem-role").onclick = async () => { await api(`/api/security/roles/${document.getElementById("rm-role").value}/members/${document.getElementById("rm-member").value}`, { method: "DELETE" }); toast("Role removed."); };
+    document.getElementById("btn-add-role").onclick = async () => { await roleMemberAction(document.getElementById("rm-role").value, document.getElementById("rm-member").value, "add"); };
+    document.getElementById("btn-rem-role").onclick = async () => { await roleMemberAction(document.getElementById("rm-role").value, document.getElementById("rm-member").value, "remove"); };
+    document.getElementById("btn-refresh-roles").onclick = () => loadDashboard().catch(e => toast(e.message, true));
+    document.getElementById("role-filter").oninput = renderRolesMatrix;
     document.getElementById("btn-create-bk").onclick = async () => { await api("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("bk-name").value.trim() }) }); toast("Backup created."); await loadSecondaryTabs(); };
 
     document.getElementById("btn-create-invite").onclick = async () => {
@@ -1292,6 +1399,7 @@
       document.getElementById("sidebar").classList.remove("open");
       if (btn.dataset.tab === "users") loadInvites().catch(() => {});
       if (btn.dataset.tab === "applications") loadApplications().catch(() => {});
+      if (btn.dataset.tab === "security") renderRolesMatrix();
       if (btn.dataset.tab === "console") pingHealth();
     });
 
