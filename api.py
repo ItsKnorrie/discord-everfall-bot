@@ -54,6 +54,16 @@ def create_api(
             raise HTTPException(status_code=404, detail="Bot is not connected to any Discord server")
         return bot.guilds[0]
 
+    async def _collect_members(guild: discord.Guild) -> list[discord.Member]:
+        by_id: dict[int, discord.Member] = {m.id: m for m in guild.members}
+        if guild.member_count and len(by_id) < guild.member_count:
+            try:
+                async for m in guild.fetch_members(limit=None):
+                    by_id[m.id] = m
+            except Exception:
+                pass
+        return sorted(by_id.values(), key=lambda x: x.display_name.lower())
+
     # --- Schemas ---
     class YoutubeChannelPayload(BaseModel):
         channel_id: str | None = None
@@ -175,6 +185,7 @@ def create_api(
     @app.get("/api/overview", dependencies=[Depends(verify_auth)])
     async def get_overview():
         guild = _get_guild()
+        guild_members = await _collect_members(guild)
         channels = [
             {"id": str(c.id), "name": c.name, "category": c.category.name if c.category else None}
             for c in sorted(guild.text_channels, key=lambda x: x.position)
@@ -195,7 +206,7 @@ def create_api(
         ]
         members = [
             {"id": str(m.id), "name": m.display_name, "username": m.name, "bot": m.bot}
-            for m in sorted(guild.members, key=lambda x: x.display_name.lower())
+            for m in guild_members
         ]
         return {
             "bot_name": str(bot.user) if bot.user else "Everfall",
@@ -522,23 +533,28 @@ def create_api(
     @app.get("/api/security/roles", dependencies=[Depends(verify_auth)])
     async def get_security_roles():
         guild = _get_guild()
+        guild_members = await _collect_members(guild)
         sec = security_manager.settings if security_manager else config.setdefault("security", {})
         visible_ids = [str(r) for r in sec.get("visible_role_ids", [])]
+
+        members_by_role: dict[int, list[dict]] = {}
+        for m in guild_members:
+            entry = {
+                "id": str(m.id),
+                "name": m.display_name,
+                "username": m.name,
+                "bot": m.bot,
+                "avatar": str(m.display_avatar.url) if m.display_avatar else "",
+            }
+            for r in m.roles:
+                if not r.is_default():
+                    members_by_role.setdefault(r.id, []).append(entry)
 
         roles_data = []
         for role in sorted(guild.roles, key=lambda r: r.position, reverse=True):
             if role.is_default():
                 continue
-            members_list = [
-                {
-                    "id": str(m.id),
-                    "name": m.display_name,
-                    "username": m.name,
-                    "bot": m.bot,
-                    "avatar": str(m.display_avatar.url) if m.display_avatar else "",
-                }
-                for m in sorted(role.members, key=lambda x: x.display_name.lower())
-            ]
+            members_list = members_by_role.get(role.id, [])
             roles_data.append(
                 {
                     "id": str(role.id),
@@ -549,7 +565,11 @@ def create_api(
                     "members": members_list,
                 }
             )
-        return {"roles": roles_data, "visible_role_ids": visible_ids}
+        all_members = [
+            {"id": str(m.id), "name": m.display_name, "username": m.name, "bot": m.bot}
+            for m in guild_members
+        ]
+        return {"roles": roles_data, "visible_role_ids": visible_ids, "members": all_members}
 
     @app.post("/api/security/roles/visible", dependencies=[Depends(verify_auth)])
     async def save_visible_roles(payload: VisibleRolesPayload):
@@ -561,37 +581,51 @@ def create_api(
     @app.post("/api/security/roles/{role_id}/members", dependencies=[Depends(verify_auth)])
     async def add_role_member(role_id: str, payload: RoleMemberPayload):
         guild = _get_guild()
-        role = guild.get_role(int(role_id))
+        try:
+            r_id = int(role_id)
+            u_id = int(payload.user_id)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid role ID or user ID")
+        role = guild.get_role(r_id)
         if not role or role.is_default() or role.managed:
             raise HTTPException(status_code=400, detail="Role cannot be assigned")
-        member = guild.get_member(int(payload.user_id))
+        member = guild.get_member(u_id)
         if not member:
             try:
-                member = await guild.fetch_member(int(payload.user_id))
+                member = await guild.fetch_member(u_id)
             except Exception:
                 raise HTTPException(status_code=404, detail="Member not found")
         try:
             await member.add_roles(role, reason="Updated via Everfall Dashboard")
         except discord.Forbidden:
-            raise HTTPException(status_code=403, detail="Bot lacks permissions or role hierarchy to assign this role")
+            raise HTTPException(status_code=403, detail="Bot lacks Manage Roles permission or its role is below this role")
+        except discord.HTTPException as exc:
+            raise HTTPException(status_code=400, detail=f"Discord error: {exc}")
         return {"ok": True}
 
     @app.delete("/api/security/roles/{role_id}/members/{user_id}", dependencies=[Depends(verify_auth)])
     async def remove_role_member(role_id: str, user_id: str):
         guild = _get_guild()
-        role = guild.get_role(int(role_id))
+        try:
+            r_id = int(role_id)
+            u_id = int(user_id)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid role ID or user ID")
+        role = guild.get_role(r_id)
         if not role or role.is_default() or role.managed:
             raise HTTPException(status_code=400, detail="Role cannot be modified")
-        member = guild.get_member(int(user_id))
+        member = guild.get_member(u_id)
         if not member:
             try:
-                member = await guild.fetch_member(int(user_id))
+                member = await guild.fetch_member(u_id)
             except Exception:
                 raise HTTPException(status_code=404, detail="Member not found")
         try:
             await member.remove_roles(role, reason="Updated via Everfall Dashboard")
         except discord.Forbidden:
-            raise HTTPException(status_code=403, detail="Bot lacks permissions or role hierarchy to remove this role")
+            raise HTTPException(status_code=403, detail="Bot lacks Manage Roles permission or its role is below this role")
+        except discord.HTTPException as exc:
+            raise HTTPException(status_code=400, detail=f"Discord error: {exc}")
         return {"ok": True}
 
     # --- Backups ---
@@ -757,6 +791,13 @@ def create_api(
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
         overview = await char_manager.switch_to_lifesmp()
+        return {"ok": True, **overview}
+
+    @app.post("/api/characters/switch-hardcore", dependencies=[Depends(verify_auth)])
+    async def switch_hardcore_route():
+        if not char_manager:
+            raise HTTPException(status_code=503, detail="Character manager unavailable")
+        overview = await char_manager.switch_to_hardcore()
         return {"ok": True, **overview}
 
     @app.delete("/api/characters/{char_id}", dependencies=[Depends(verify_auth)])
