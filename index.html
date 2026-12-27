@@ -160,7 +160,7 @@
     .wave-bar span { flex: 1; border-radius: 999px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); animation: pulseWave 1.8s ease-in-out infinite; }
     @keyframes pulseWave { 0%, 100% { transform: scaleY(0.45); opacity: 0.7; } 50% { transform: scaleY(1); opacity: 1; } }
 
-    /* Auto-Mod (Mockup inspired) */
+    /* Auto-Mod */
     .rule-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
     .rule-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 13px; display: flex; flex-direction: column; gap: 6px; }
     .rule-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -196,31 +196,18 @@
       padding: 10px; z-index: 60; box-shadow: 0 14px 36px rgba(0,0,0,0.48);
     }
     .filter-dd.open .filter-dd-panel { display: block; }
-    .filter-opt {
-      display: flex; align-items: center; gap: 8px; padding: 6px 8px;
-      border-radius: 7px; font-size: 0.82rem; cursor: pointer;
-    }
+    .filter-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; font-size: 0.82rem; cursor: pointer; }
     .filter-opt:hover { background: var(--panel-2); }
     .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.22); }
 
     /* Role Boxes Grid */
     .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
-    .role-box {
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-    }
+    .role-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
     .role-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
     .role-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .role-members-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; align-content: flex-start; }
-    .member-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
-      padding: 3px 8px 3px 10px; font-size: 0.77rem; color: var(--text);
-    }
-    .member-chip button {
-      background: transparent; border: none; color: #ff94a7; padding: 0 2px;
-      font-weight: 800; cursor: pointer; line-height: 1;
-    }
+    .member-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px 3px 10px; font-size: 0.77rem; color: var(--text); }
+    .member-chip button { background: transparent; border: none; color: #ff94a7; padding: 0 2px; font-weight: 800; cursor: pointer; line-height: 1; }
     .member-chip button:hover { color: #fff; }
     .role-add-bar { display: flex; gap: 6px; margin-top: auto; }
     .role-add-bar input { flex: 1; min-width: 0; padding: 6px 9px; font-size: 0.8rem; }
@@ -873,14 +860,31 @@
 
   <script>
     const SESSION_KEY = "everfall_user_session_v3";
+    const ROLE_MAP_KEY = "everfall_role_members_v1";
+    const CHAR_PICS_KEY = "everfall_char_pics_v1";
+
     let selectedGuildId = localStorage.getItem("everfall_guild_id") || "";
     let overview = null;
     let charsCache = { mode: "hardcore", max_lives: 1, characters: [] };
     let appsCache = [];
     let selectedRoleFilterIds = new Set();
+    let localRoleMembers = JSON.parse(localStorage.getItem(ROLE_MAP_KEY) || "{}");
+    let localCharPics = JSON.parse(localStorage.getItem(CHAR_PICS_KEY) || "{}");
     const consoleLines = [];
 
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function saveLocalRoleMembers() { localStorage.setItem(ROLE_MAP_KEY, JSON.stringify(localRoleMembers)); }
+    function saveLocalCharPics() { try { localStorage.setItem(CHAR_PICS_KEY, JSON.stringify(localCharPics)); } catch {} }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
 
     function normalizeHexColor(c) {
       if (typeof c === "number") return c ? `#${c.toString(16).padStart(6, "0")}` : "#6c63ff";
@@ -1028,7 +1032,8 @@
     }
 
     function renderCharacterCard(c) {
-      const img = c.image_url || c.portrait_url || c.avatar_url || "icon.png";
+      const localPic = localCharPics[String(c.id)] || localCharPics[String(c.name || "").toLowerCase()];
+      const img = localPic || c.image_url || c.portrait_url || c.avatar_url || "icon.png";
       const maxL = charsCache.max_lives || 1;
       const curL = Math.max(0, Number(c.lives ?? 0));
       const hearts = "❤️".repeat(Math.min(curL, maxL)) + "🖤".repeat(Math.max(0, maxL - curL));
@@ -1090,14 +1095,17 @@
     }
 
     function getRoleMemberIds(role, members) {
+      const rId = String(role.id);
       if (Array.isArray(role.member_ids)) return role.member_ids.map(String);
       if (Array.isArray(role.members)) return role.members.map(m => String(typeof m === "object" ? m.id : m));
-      return members
+      const fromMembers = members
         .filter(m => {
           const rIds = m.role_ids || m.roles || [];
-          return Array.isArray(rIds) && rIds.map(String).includes(String(role.id));
+          return Array.isArray(rIds) && rIds.map(String).includes(rId);
         })
         .map(m => String(m.id));
+      if (fromMembers.length) return fromMembers;
+      return Array.isArray(localRoleMembers[rId]) ? localRoleMembers[rId].map(String) : [];
     }
 
     function renderRoleFilterMenu(roles) {
@@ -1155,9 +1163,6 @@
         return;
       }
 
-      const hasMemberRoleData = roles.some(r => Array.isArray(r.member_ids) || Array.isArray(r.members))
-        || members.some(m => Array.isArray(m.role_ids) || Array.isArray(m.roles));
-
       const visibleRoles = selectedRoleFilterIds.size
         ? roles.filter(r => selectedRoleFilterIds.has(String(r.id)))
         : roles;
@@ -1183,7 +1188,7 @@
                   <span>${esc(m.name || m.username)}</span>
                   <button type="button" title="Remove role" onclick="roleMemberAction('${esc(rId)}','${esc(m.id)}','remove')">×</button>
                 </span>`).join("")
-            : `<span style="color:var(--muted);font-size:0.77rem;">${hasMemberRoleData ? "No members in this role." : "Member role IDs not in /api/overview."}</span>`;
+            : `<span style="color:var(--muted);font-size:0.77rem;">No members assigned yet.</span>`;
 
           return `
             <div class="role-box">
@@ -1209,17 +1214,24 @@
     }
 
     async function roleMemberAction(roleId, userId, action) {
-      if (!roleId || !userId) return;
+      const rKey = String(roleId);
+      const uKey = String(userId);
+      if (!rKey || !uKey) return;
       if (action === "remove") {
-        await api(`/api/security/roles/${encodeURIComponent(roleId)}/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
+        await api(`/api/security/roles/${encodeURIComponent(rKey)}/members/${encodeURIComponent(uKey)}`, { method: "DELETE" });
+        localRoleMembers[rKey] = (localRoleMembers[rKey] || []).filter(id => String(id) !== uKey);
         toast("Role removed.");
       } else {
-        await api(`/api/security/roles/${encodeURIComponent(roleId)}/members`, {
+        await api(`/api/security/roles/${encodeURIComponent(rKey)}/members`, {
           method: "POST",
-          body: JSON.stringify({ user_id: userId }),
+          body: JSON.stringify({ user_id: uKey }),
         });
+        const cur = new Set((localRoleMembers[rKey] || []).map(String));
+        cur.add(uKey);
+        localRoleMembers[rKey] = [...cur];
         toast("Role assigned.");
       }
+      saveLocalRoleMembers();
       await loadDashboard();
     }
 
@@ -1364,9 +1376,10 @@
 
     document.getElementById("btn-save-char-edit").onclick = async () => {
       const id = document.getElementById("edit-char-id").value;
+      const name = document.getElementById("edit-char-name").value.trim();
       const imgFile = document.getElementById("edit-char-image").files[0];
       const payload = {
-        name: document.getElementById("edit-char-name").value.trim(),
+        name,
         arc: document.getElementById("edit-char-arc").value.trim(),
         status: document.getElementById("edit-char-status").value.trim(),
         lives: Number(document.getElementById("edit-char-lives").value || 0),
@@ -1374,6 +1387,11 @@
         bio: document.getElementById("edit-char-bio").value,
       };
       if (imgFile) {
+        const dataUrl = await fileToDataUrl(imgFile);
+        localCharPics[String(id)] = dataUrl;
+        if (name) localCharPics[name.toLowerCase()] = dataUrl;
+        saveLocalCharPics();
+
         const fd = new FormData();
         Object.entries(payload).forEach(([k, v]) => fd.append(k, String(v)));
         fd.append("image", imgFile);
@@ -1454,6 +1472,17 @@
       if (cur && me?.username && me?.role) setSession({ ...cur, username: me.username, role: me.role });
 
       overview = await api("/api/overview");
+
+      const rolesMissingMembers = (overview.roles || []).some(r => !Array.isArray(r.member_ids) && !Array.isArray(r.members))
+        && !(overview.members || []).some(m => Array.isArray(m.role_ids) || Array.isArray(m.roles));
+      if (rolesMissingMembers) {
+        const rolesResp = await api("/api/security/roles").catch(() => null);
+        if (Array.isArray(rolesResp?.roles)) {
+          const byId = new Map(rolesResp.roles.map(r => [String(r.id), r]));
+          overview.roles = (overview.roles || []).map(r => ({ ...byId.get(String(r.id)), ...r }));
+        }
+      }
+
       document.getElementById("bot-dot").className = "dot online";
       document.getElementById("bot-status").textContent = "Online";
       document.getElementById("pill-dot").className = "dot online";
@@ -1511,7 +1540,13 @@
     }
 
     async function adjLives(id, delta) { await api(`/api/characters/${encodeURIComponent(id)}/lives`, { method: "POST", body: JSON.stringify({ delta }) }); toast("Lives updated."); await loadDashboard(); }
-    async function delChar(id) { await api(`/api/characters/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Character deleted."); await loadDashboard(); }
+    async function delChar(id) {
+      await api(`/api/characters/${encodeURIComponent(id)}`, { method: "DELETE" });
+      delete localCharPics[String(id)];
+      saveLocalCharPics();
+      toast("Character deleted.");
+      await loadDashboard();
+    }
     async function delRec(id) { await api(`/api/recordings/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Recording removed."); await loadDashboard(); }
     async function delHost(i) { await api(`/api/recording-hosts/${i}`, { method: "DELETE" }); toast("Host removed."); await loadDashboard(); }
     async function claimApp(id, claim) { await api(`/api/applications/${encodeURIComponent(id)}/${claim ? "claim" : "unclaim"}`, { method: "POST" }); toast(claim ? "Application claimed." : "Claim released."); await loadApplications(); }
@@ -1528,17 +1563,28 @@
     document.getElementById("btn-switch-lifesmp").onclick = async () => { await api("/api/characters/switch-lifesmp", { method: "POST" }); toast("Switched to LifeSMP."); await loadDashboard(); };
     document.getElementById("btn-switch-hardcore").onclick = async () => { await api("/api/characters/switch-hardcore", { method: "POST" }); toast("Switched to Hardcore."); await loadDashboard(); };
     document.getElementById("btn-create-char").onclick = async () => {
+      const name = document.getElementById("char-name").value.trim();
       const fd = new FormData();
       fd.append("channel_id", document.getElementById("char-channel").value);
-      fd.append("name", document.getElementById("char-name").value.trim());
+      fd.append("name", name);
       fd.append("arc", document.getElementById("char-arc").value.trim() || "Arc I");
       fd.append("status", document.getElementById("char-status").value.trim() || "Alive");
       fd.append("bio", document.getElementById("char-bio").value.trim());
       fd.append("color", document.getElementById("char-color").value);
       const f = document.getElementById("char-image").files[0];
-      if (f) fd.append("image", f);
-      await api("/api/characters", { method: "POST", body: fd });
-      toast("Character created."); await loadDashboard();
+      if (f) {
+        const dataUrl = await fileToDataUrl(f);
+        if (name) localCharPics[name.toLowerCase()] = dataUrl;
+        saveLocalCharPics();
+        fd.append("image", f);
+      }
+      const created = await api("/api/characters", { method: "POST", body: fd });
+      if (f && created?.id) {
+        localCharPics[String(created.id)] = localCharPics[name.toLowerCase()];
+        saveLocalCharPics();
+      }
+      toast("Character created.");
+      await loadDashboard();
     };
 
     document.getElementById("btn-post-rec").onclick = async () => {
@@ -1615,7 +1661,6 @@
     document.getElementById("btn-refresh-roles").onclick = () => loadDashboard().catch(e => toast(e.message, true));
     document.getElementById("btn-create-bk").onclick = async () => { await api("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("bk-name").value.trim() }) }); toast("Backup created."); await loadSecondaryTabs(); };
 
-    /* Role Filter Popover Events */
     const roleFilterDd = document.getElementById("role-filter-dd");
     document.getElementById("role-filter-btn").onclick = e => { e.stopPropagation(); roleFilterDd.classList.toggle("open"); };
     document.addEventListener("click", e => { if (!roleFilterDd.contains(e.target)) roleFilterDd.classList.remove("open"); });
