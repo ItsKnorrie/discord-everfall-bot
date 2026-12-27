@@ -210,6 +210,16 @@
     .role-member-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.88rem; }
     .role-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; font-size: 0.82rem; color: var(--text); cursor: pointer; }
 
+    .char-card {
+      display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+      padding: 14px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; margin-top: 10px;
+    }
+    .char-thumb {
+      width: 72px; height: 72px; border-radius: 10px; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+
     #toast {
       position: fixed; right: 20px; bottom: 20px; max-width: 420px;
       padding: 12px 16px; border-radius: 10px; background: var(--panel-2);
@@ -258,6 +268,8 @@
         <button type="button" class="nav-tab" data-tab="automod" title="AutoMod & Logs"><span>🛡️</span><span class="nav-label">AutoMod &amp; Logs</span></button>
         <button type="button" class="nav-tab" data-tab="security" title="Security & Roles"><span>🔒</span><span class="nav-label">Security &amp; Roles</span></button>
         <button type="button" class="nav-tab" data-tab="backups" title="Backups"><span>💾</span><span class="nav-label">Backups</span></button>
+        <button type="button" class="nav-tab" data-tab="applications" title="Applications"><span>📝</span><span class="nav-label">Applications</span></button>
+        <button type="button" class="nav-tab" data-tab="info" title="Info & Characters"><span>📜</span><span class="nav-label">Info &amp; Characters</span></button>
         <button type="button" class="nav-tab" data-tab="youtube" title="YouTube Alerts"><span>📢</span><span class="nav-label">YouTube Alerts</span></button>
         <button type="button" class="nav-tab" data-tab="faqs" title="Keyword FAQs"><span>💬</span><span class="nav-label">Keyword FAQs</span></button>
         <button type="button" class="nav-tab" data-tab="tickets" title="Tickets"><span>🎫</span><span class="nav-label">Tickets</span></button>
@@ -491,6 +503,72 @@
           </div>
         </section>
 
+        <!-- APPLICATIONS -->
+        <section id="tab-applications" class="tab">
+          <div class="card">
+            <h2>📝 Post Staff Application Embed</h2>
+            <div class="grid">
+              <label>Channel <select id="app-channel"></select></label>
+              <label>Title <input id="app-title" value="📝 Apply for Everfall Staff" /></label>
+              <label>Embed Color <input type="color" id="app-color" value="#68b85b" /></label>
+            </div>
+            <label style="margin-top:12px;">
+              Description
+              <textarea id="app-desc" rows="2">Click **Apply for Staff** below to fill out the application form.</textarea>
+            </label>
+            <div class="row"><button id="app-post-btn" type="button">Post Apply Embed</button></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <h3 style="margin:0;">Submissions</h3>
+              <div class="row" style="margin-top:0;">
+                <select id="app-filter">
+                  <option value="all">All</option>
+                  <option value="pending" selected>Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="denied">Denied</option>
+                </select>
+                <button id="app-refresh-btn" type="button" class="secondary">↻ Refresh</button>
+              </div>
+            </div>
+            <div id="applications-list"></div>
+          </div>
+        </section>
+
+        <!-- INFO & CHARACTERS -->
+        <section id="tab-info" class="tab">
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h2 style="margin-bottom:4px;">📜 Server Info &amp; Character Roster</h2>
+              <div id="char-mode-banner" style="color:var(--muted);">Mode: <strong>Hardcore (1 Life)</strong></div>
+            </div>
+            <button id="char-upgrade-lifesmp-btn" type="button">❤️ Switch to LifeSMP (Give Everyone 3 Lives)</button>
+          </div>
+
+          <div class="card">
+            <h3>Add Character Embed</h3>
+            <div class="grid">
+              <label>Channel <select id="char-channel"></select></label>
+              <label>Character Name <input id="char-name" placeholder="e.g. Knorrie" /></label>
+              <label>Current Arc <input id="char-arc" placeholder="e.g. The Hollow — Act I" /></label>
+              <label>Status <input id="char-status" value="Alive" /></label>
+              <label>Image URL (right thumbnail) <input id="char-image" placeholder="https://.../avatar.png" /></label>
+              <label>Embed Color <input type="color" id="char-color" value="#68b85b" /></label>
+            </div>
+            <label style="margin-top:12px;">
+              Bio / Notes
+              <textarea id="char-bio" rows="2" placeholder="Short lore snippet..."></textarea>
+            </label>
+            <div class="row"><button id="char-create-btn" type="button">Post Character Embed</button></div>
+          </div>
+
+          <div class="card">
+            <h3>Live Characters</h3>
+            <div id="characters-list"></div>
+          </div>
+        </section>
+
         <!-- YOUTUBE -->
         <section id="tab-youtube" class="tab">
           <div class="card">
@@ -597,6 +675,8 @@
     let allServerRoles = [];
     let visibleRoleIds = [];
     let backupsList = [];
+    let applicationsList = [];
+    let charOverview = { mode: "hardcore", max_lives: 1, characters: [] };
 
     const sidebarEl = document.getElementById("sidebar");
     const tabSearchEl = document.getElementById("tab-search");
@@ -774,6 +854,8 @@
       fillSelect(document.getElementById("poll-channel"), ch);
       fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
       fillSelect(document.getElementById("sec-alert-channel"), ch, true, "Use AutoMod Log Channel");
+      fillSelect(document.getElementById("app-channel"), ch);
+      fillSelect(document.getElementById("char-channel"), ch);
       fillSelect(document.getElementById("yt-alert-channel"), ch);
       fillSelect(document.getElementById("tk-category"), cats, true, "None");
       fillSelect(document.getElementById("tk-staff"), roles, true, "None");
@@ -789,7 +871,190 @@
       renderTickets();
       renderReactionRoles();
 
-      await Promise.all([refreshSecurity(), refreshBackups()]);
+      await Promise.all([refreshSecurity(), refreshBackups(), refreshApplications(), refreshCharacters()]);
+    }
+
+    async function refreshApplications() {
+      try {
+        const st = document.getElementById("app-filter").value || "all";
+        const res = await apiFetch(`/api/applications?status=${encodeURIComponent(st)}`);
+        applicationsList = res.applications || [];
+        renderApplications();
+      } catch (err) {
+        console.warn("Applications endpoint error:", err);
+      }
+    }
+
+    function renderApplications() {
+      const wrap = document.getElementById("applications-list");
+      wrap.innerHTML = "";
+      if (!applicationsList.length) {
+        wrap.innerHTML = "<p style='color:var(--muted)'>No applications found.</p>";
+        return;
+      }
+      for (const a of applicationsList) {
+        const when = a.created_at ? new Date(a.created_at * 1000).toLocaleString() : "";
+        const ans = a.answers || {};
+        const div = document.createElement("div");
+        div.className = "char-card";
+        div.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <strong>${a.display_name || a.username}</strong> <span style="color:var(--muted)">(@${a.username})</span>
+            <span class="badge" style="margin-left:8px;">${a.status}</span>
+            <div style="color:var(--muted);font-size:0.82rem;margin-top:2px;">${when} • ID: <code>${a.id}</code></div>
+            <div style="margin-top:8px;font-size:0.9rem;">
+              <div><strong>Age &amp; TZ:</strong> ${ans.age_tz || ""}</div>
+              <div><strong>Availability:</strong> ${ans.availability || ""}</div>
+              <div><strong>Experience:</strong> ${ans.experience || ""}</div>
+              <div><strong>Why Everfall:</strong> ${ans.why_everfall || ""}</div>
+            </div>
+            <div class="row">
+              <input class="app-note-input" placeholder="Optional review note..." value="${a.reviewer_note || ""}" style="flex:1;min-width:200px;" />
+            </div>
+          </div>
+        `;
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.flexDirection = "column";
+        actions.style.gap = "6px";
+        const noteInp = div.querySelector(".app-note-input");
+
+        const approveBtn = document.createElement("button");
+        approveBtn.type = "button";
+        approveBtn.textContent = "Approve";
+        approveBtn.onclick = async () => {
+          await apiFetch(`/api/applications/${a.id}/review`, {
+            method: "POST",
+            body: JSON.stringify({ status: "approved", note: noteInp.value }),
+          });
+          showToast("Application approved.");
+          await refreshApplications();
+        };
+
+        const denyBtn = document.createElement("button");
+        denyBtn.type = "button";
+        denyBtn.className = "danger";
+        denyBtn.textContent = "Deny";
+        denyBtn.onclick = async () => {
+          await apiFetch(`/api/applications/${a.id}/review`, {
+            method: "POST",
+            body: JSON.stringify({ status: "denied", note: noteInp.value }),
+          });
+          showToast("Application denied.");
+          await refreshApplications();
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "secondary";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = async () => {
+          await apiFetch(`/api/applications/${a.id}`, { method: "DELETE" });
+          showToast("Application deleted.");
+          await refreshApplications();
+        };
+
+        actions.append(approveBtn, denyBtn, delBtn);
+        div.appendChild(actions);
+        wrap.appendChild(div);
+      }
+    }
+
+    async function refreshCharacters() {
+      try {
+        charOverview = await apiFetch("/api/characters");
+        renderCharacters();
+      } catch (err) {
+        console.warn("Characters endpoint error:", err);
+      }
+    }
+
+    function renderCharacters() {
+      const banner = document.getElementById("char-mode-banner");
+      const upgradeBtn = document.getElementById("char-upgrade-lifesmp-btn");
+      const isLifeSmp = charOverview.mode === "lifesmp";
+      banner.innerHTML = isLifeSmp
+        ? `Mode: <span class="badge">LifeSMP (3 Lives)</span>`
+        : `Mode: <span class="badge">Hardcore (1 Life)</span>`;
+      upgradeBtn.disabled = isLifeSmp;
+      upgradeBtn.textContent = isLifeSmp ? "❤️ LifeSMP Active (3 Lives)" : "❤️ Switch to LifeSMP (Give Everyone 3 Lives)";
+
+      const wrap = document.getElementById("characters-list");
+      wrap.innerHTML = "";
+      const chars = charOverview.characters || [];
+      if (!chars.length) {
+        wrap.innerHTML = "<p style='color:var(--muted)'>No character embeds posted yet.</p>";
+        return;
+      }
+
+      for (const c of chars) {
+        const div = document.createElement("div");
+        div.className = "char-card";
+        const hearts = "❤️".repeat(Math.max(0, c.lives || 0)) + "🖤".repeat(Math.max(0, (charOverview.max_lives || 1) - (c.lives || 0)));
+
+        const left = document.createElement("div");
+        left.style.flex = "1";
+        left.style.minWidth = "0";
+        left.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${c.name}</strong>
+            <span class="badge">${hearts} (${c.lives}/${charOverview.max_lives})</span>
+            <span class="badge">${c.status || "Alive"}</span>
+          </div>
+          <div class="grid" style="margin-top:10px;">
+            <label>Name <input class="c-name" value="${c.name || ""}" /></label>
+            <label>Arc <input class="c-arc" value="${c.arc || ""}" /></label>
+            <label>Status <input class="c-status" value="${c.status || "Alive"}" /></label>
+            <label>Image URL <input class="c-img" value="${c.image_url || ""}" /></label>
+          </div>
+          <div class="row">
+            <button type="button" class="secondary c-minus">-1 ❤️ (Take Life)</button>
+            <button type="button" class="secondary c-plus">+1 ❤️ (Give Life)</button>
+            <button type="button" class="c-save">Save &amp; Sync Embed</button>
+            <button type="button" class="danger c-del">Delete</button>
+          </div>
+        `;
+
+        left.querySelector(".c-minus").onclick = async () => {
+          await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: -1 }) });
+          showToast(`Took 1 life from ${c.name}.`);
+          await refreshCharacters();
+        };
+        left.querySelector(".c-plus").onclick = async () => {
+          await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: 1 }) });
+          showToast(`Gave 1 life to ${c.name}.`);
+          await refreshCharacters();
+        };
+        left.querySelector(".c-save").onclick = async () => {
+          await apiFetch(`/api/characters/${c.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              name: left.querySelector(".c-name").value,
+              arc: left.querySelector(".c-arc").value,
+              status: left.querySelector(".c-status").value,
+              image_url: left.querySelector(".c-img").value,
+            }),
+          });
+          showToast(`Updated ${c.name}.`);
+          await refreshCharacters();
+        };
+        left.querySelector(".c-del").onclick = async () => {
+          await apiFetch(`/api/characters/${c.id}`, { method: "DELETE" });
+          showToast(`Deleted ${c.name}.`);
+          await refreshCharacters();
+        };
+
+        div.appendChild(left);
+        if (c.image_url && /^https?:\/\//i.test(c.image_url)) {
+          const img = document.createElement("img");
+          img.src = c.image_url;
+          img.alt = c.name;
+          img.className = "char-thumb";
+          img.onerror = () => img.remove();
+          div.appendChild(img);
+        }
+        wrap.appendChild(div);
+      }
     }
 
     async function refreshBackups() {
@@ -824,54 +1089,43 @@
         actions.style.gap = "8px";
 
         const dryBtn = document.createElement("button");
-        dryBtn.type = "button";
-        dryBtn.className = "secondary";
-        dryBtn.textContent = "Preview";
+        dryBtn.type = "button"; dryBtn.className = "secondary"; dryBtn.textContent = "Preview";
         dryBtn.onclick = async () => {
-          try {
-            const r = await apiFetch(`/api/backups/${b.id}/restore`, {
-              method: "POST",
-              body: JSON.stringify({
-                restore_roles: document.getElementById("bk-opt-roles").checked,
-                restore_channels: document.getElementById("bk-opt-channels").checked,
-                restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
-                dry_run: true,
-              }),
-            });
-            showToast(`Preview: +${r.created_roles} roles, +${r.created_categories} cats, +${r.created_channels} ch, ${r.updated_overwrites} overwrites.`);
-          } catch (err) { showToast(err.message, true); }
+          const r = await apiFetch(`/api/backups/${b.id}/restore`, {
+            method: "POST",
+            body: JSON.stringify({
+              restore_roles: document.getElementById("bk-opt-roles").checked,
+              restore_channels: document.getElementById("bk-opt-channels").checked,
+              restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
+              dry_run: true,
+            }),
+          });
+          showToast(`Preview: +${r.created_roles} roles, +${r.created_categories} cats, +${r.created_channels} ch, ${r.updated_overwrites} overwrites.`);
         };
 
         const restoreBtn = document.createElement("button");
-        restoreBtn.type = "button";
-        restoreBtn.textContent = "Restore";
+        restoreBtn.type = "button"; restoreBtn.textContent = "Restore";
         restoreBtn.onclick = async () => {
           if (!confirm(`Restore snapshot "${b.name}" into ${state?.guild_name || "this server"}?`)) return;
-          try {
-            const r = await apiFetch(`/api/backups/${b.id}/restore`, {
-              method: "POST",
-              body: JSON.stringify({
-                restore_roles: document.getElementById("bk-opt-roles").checked,
-                restore_channels: document.getElementById("bk-opt-channels").checked,
-                restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
-                dry_run: false,
-              }),
-            });
-            showToast(`Restored: +${r.created_roles} roles, +${r.created_channels} channels, ${r.updated_overwrites} overwrites.`);
-            await refreshAll();
-          } catch (err) { showToast(err.message, true); }
+          const r = await apiFetch(`/api/backups/${b.id}/restore`, {
+            method: "POST",
+            body: JSON.stringify({
+              restore_roles: document.getElementById("bk-opt-roles").checked,
+              restore_channels: document.getElementById("bk-opt-channels").checked,
+              restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
+              dry_run: false,
+            }),
+          });
+          showToast(`Restored: +${r.created_roles} roles, +${r.created_channels} channels, ${r.updated_overwrites} overwrites.`);
+          await refreshAll();
         };
 
         const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "danger";
-        delBtn.textContent = "Delete";
+        delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "Delete";
         delBtn.onclick = async () => {
-          try {
-            await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" });
-            showToast("Snapshot deleted.");
-            await refreshBackups();
-          } catch (err) { showToast(err.message, true); }
+          await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" });
+          showToast("Snapshot deleted.");
+          await refreshBackups();
         };
 
         actions.append(dryBtn, restoreBtn, delBtn);
@@ -930,9 +1184,7 @@
         const lbl = document.createElement("label");
         lbl.className = "role-chip";
         const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.className = "sec-role-toggle";
-        cb.value = String(role.id);
+        cb.type = "checkbox"; cb.className = "sec-role-toggle"; cb.value = String(role.id);
         cb.checked = visibleRoleIds.includes(String(role.id));
         const dot = document.createElement("span");
         dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${role.color || "#68b85b"};display:inline-block;`;
@@ -947,26 +1199,17 @@
       const filtered = visibleRoleIds.length > 0
         ? allServerRoles.filter(r => visibleRoleIds.includes(String(r.id)))
         : allServerRoles;
-
-      if (!filtered.length) {
-        grid.innerHTML = "<p style='color:var(--muted);'>No roles to display.</p>";
-        return;
-      }
-
+      if (!filtered.length) { grid.innerHTML = "<p style='color:var(--muted);'>No roles to display.</p>"; return; }
       for (const role of filtered) {
-        const card = document.createElement("div");
-        card.className = "role-card";
-        const head = document.createElement("div");
-        head.className = "role-card-head";
+        const card = document.createElement("div"); card.className = "role-card";
+        const head = document.createElement("div"); head.className = "role-card-head";
         head.innerHTML = `<strong style="color:${role.color || "#68b85b"};">@${role.name}</strong><span class="badge">${role.member_count}</span>`;
-        const list = document.createElement("div");
-        list.className = "role-member-list";
+        const list = document.createElement("div"); list.className = "role-member-list";
         if (!role.members || !role.members.length) {
           list.innerHTML = "<div style='color:var(--muted);font-size:0.84rem;padding:6px 0;'>No members hold this role.</div>";
         } else {
           for (const m of role.members) {
-            const row = document.createElement("div");
-            row.className = "role-member-row";
+            const row = document.createElement("div"); row.className = "role-member-row";
             row.innerHTML = `
               ${m.avatar ? `<img src="${m.avatar}" style="width:22px;height:22px;border-radius:50%;" />` : ""}
               <span>${m.name}</span>
@@ -976,8 +1219,7 @@
             list.appendChild(row);
           }
         }
-        card.append(head, list);
-        grid.appendChild(card);
+        card.append(head, list); grid.appendChild(card);
       }
     }
 
@@ -988,54 +1230,41 @@
       hostSel.innerHTML = "";
       hosts.forEach((h, idx) => {
         const opt = document.createElement("option");
-        opt.value = String(idx);
-        opt.textContent = h.label;
-        hostSel.appendChild(opt);
+        opt.value = String(idx); opt.textContent = h.label; hostSel.appendChild(opt);
       });
       if (hosts[0]) colorInput.value = hosts[0].color || "#68b85b";
-      hostSel.onchange = () => {
-        const chosen = hosts[Number(hostSel.value)];
-        if (chosen && chosen.color) colorInput.value = chosen.color;
-      };
+      hostSel.onchange = () => { const chosen = hosts[Number(hostSel.value)]; if (chosen && chosen.color) colorInput.value = chosen.color; };
 
-      const hostsList = document.getElementById("hosts-list");
-      hostsList.innerHTML = "";
+      const hostsList = document.getElementById("hosts-list"); hostsList.innerHTML = "";
       hosts.forEach((h, idx) => {
-        const div = document.createElement("div");
-        div.className = "list-item";
+        const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong></span>`;
-        const del = document.createElement("button");
-        del.type = "button"; del.className = "danger"; del.textContent = "Remove";
+        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Remove";
         del.onclick = async () => { await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("Host removed."); };
         div.appendChild(del); hostsList.appendChild(div);
       });
 
-      const recsList = document.getElementById("recordings-list");
-      recsList.innerHTML = "";
+      const recsList = document.getElementById("recordings-list"); recsList.innerHTML = "";
       const entries = Object.entries(state.recordings || {});
       if (!entries.length) { recsList.innerHTML = "<p style='color:var(--muted)'>No tracked recordings yet.</p>"; return; }
       for (const [mid, r] of entries) {
         const when = r.unix_ts ? new Date(r.unix_ts * 1000).toLocaleString() : "";
         const rem = r.reminder_ts ? ` • Reminder: ${new Date(r.reminder_ts * 1000).toLocaleString()}${r.reminded ? " (sent)" : ""}` : "";
-        const div = document.createElement("div");
-        div.className = "list-item";
+        const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<div><strong>${r.title_person || r.person}</strong> — ${when}${rem}<br><span style="color:var(--muted);font-size:0.85rem;">Joined: ${(r.joined || []).length} • Backup: ${(r.backups || []).length}</span></div>`;
-        const del = document.createElement("button");
-        del.type = "button"; del.className = "danger"; del.textContent = "Forget";
+        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Forget";
         del.onclick = async () => { await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Recording removed."); };
         div.appendChild(del); recsList.appendChild(div);
       }
     }
 
     function renderPolls() {
-      const list = document.getElementById("polls-list");
-      list.innerHTML = "";
+      const list = document.getElementById("polls-list"); list.innerHTML = "";
       const entries = Object.entries(state.polls || {});
       if (!entries.length) { list.innerHTML = "<p style='color:var(--muted)'>No polls created yet.</p>"; return; }
       for (const [mid, p] of entries) {
         const votes = Object.keys(p.votes || {}).length;
-        const div = document.createElement("div");
-        div.className = "list-item";
+        const div = document.createElement("div"); div.className = "list-item";
         div.innerHTML = `<div><strong>${p.question}</strong> <span class="badge">${p.closed ? "Ended" : "Open"} • ${votes} voter(s)</span><br><span style="color:var(--muted);font-size:0.85rem;">${(p.options || []).join(" • ")}</span></div>`;
         const actions = document.createElement("div"); actions.style.display = "flex"; actions.style.gap = "8px";
         if (!p.closed) {
@@ -1171,6 +1400,8 @@
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
       if (btn.dataset.tab === "security" && state) refreshSecurity();
       if (btn.dataset.tab === "backups" && state) refreshBackups();
+      if (btn.dataset.tab === "applications" && state) refreshApplications();
+      if (btn.dataset.tab === "info" && state) refreshCharacters();
       if (window.innerWidth <= 820) sidebarEl.classList.add("collapsed");
     });
 
@@ -1184,6 +1415,49 @@
       await refreshAll();
     });
 
+    // Applications
+    bindAction("app-post-btn", "Application embed posted", async () => {
+      await apiFetch("/api/applications/panel", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: mustSelectId("app-channel", "channel"),
+          title: document.getElementById("app-title").value,
+          description: document.getElementById("app-desc").value,
+          color: document.getElementById("app-color").value,
+        }),
+      });
+    });
+    document.getElementById("app-filter").onchange = refreshApplications;
+    bindAction("app-refresh-btn", "Applications list", refreshApplications);
+
+    // Characters & LifeSMP
+    bindAction("char-create-btn", "Character embed posted", async () => {
+      const name = document.getElementById("char-name").value.trim();
+      if (!name) throw new Error("Enter a character name.");
+      await apiFetch("/api/characters", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: mustSelectId("char-channel", "channel"),
+          name,
+          arc: document.getElementById("char-arc").value,
+          status: document.getElementById("char-status").value,
+          bio: document.getElementById("char-bio").value,
+          image_url: document.getElementById("char-image").value,
+          color: document.getElementById("char-color").value,
+        }),
+      });
+      document.getElementById("char-name").value = "";
+      document.getElementById("char-bio").value = "";
+      await refreshCharacters();
+    });
+
+    bindAction("char-upgrade-lifesmp-btn", "Switched to LifeSMP", async () => {
+      if (!confirm("Switch Everfall SMP from Hardcore (1 life) to LifeSMP (3 lives for everyone)?")) return;
+      charOverview = await apiFetch("/api/characters/switch-lifesmp", { method: "POST" });
+      renderCharacters();
+    });
+
+    // Backups
     bindAction("backup-create-btn", "Backup snapshot", async () => {
       await apiFetch("/api/backups/create", {
         method: "POST",
@@ -1194,6 +1468,7 @@
     });
     bindAction("backup-refresh-btn", "Backups list", refreshBackups);
 
+    // Security
     bindAction("sec-save-btn", "Security settings", async () => {
       await apiFetch("/api/security", {
         method: "POST",
@@ -1213,19 +1488,16 @@
       });
       await refreshSecurity();
     });
-
     bindAction("sec-lockdown-btn", "Panic lockdown", async () => {
       const data = await apiFetch("/api/security/lockdown", { method: "POST" });
       showToast(`Locked ${data.locked_channels} channel(s).`);
       await refreshSecurity();
     });
-
     bindAction("sec-unlockdown-btn", "Lockdown lifted", async () => {
       const data = await apiFetch("/api/security/unlockdown", { method: "POST" });
       showToast(`Restored ${data.restored_channels} channel(s).`);
       await refreshSecurity();
     });
-
     document.getElementById("sec-roles-config-btn").onclick = () => {
       const box = document.getElementById("sec-role-filter-box");
       box.style.display = box.style.display === "none" ? "block" : "none";
@@ -1239,6 +1511,7 @@
       renderSecurityRoles();
     });
 
+    // Recordings, Polls, AutoMod, YouTube, FAQs, Tickets, Reaction Roles
     bindAction("rec-post-btn", "Recording embed posted", async () => {
       const hosts = state?.recording_hosts || [];
       const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie", user_id: "" };
