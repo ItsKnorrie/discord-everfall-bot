@@ -49,9 +49,16 @@ def create_api(
         if supplied != dashboard_key:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
-    def _get_guild() -> discord.Guild:
+    def _get_guild(guild_id: str | None = None) -> discord.Guild:
         if not bot.guilds:
             raise HTTPException(status_code=404, detail="Bot is not connected to any Discord server")
+        if guild_id:
+            try:
+                target = bot.get_guild(int(guild_id))
+                if target:
+                    return target
+            except ValueError:
+                pass
         return bot.guilds[0]
 
     async def _collect_members(guild: discord.Guild) -> list[discord.Member]:
@@ -183,9 +190,18 @@ def create_api(
         }
 
     @app.get("/api/overview", dependencies=[Depends(verify_auth)])
-    async def get_overview():
-        guild = _get_guild()
+    async def get_overview(guild_id: str | None = None):
+        guild = _get_guild(guild_id)
         guild_members = await _collect_members(guild)
+        guilds_list = [
+            {
+                "id": str(g.id),
+                "name": g.name,
+                "member_count": g.member_count or 0,
+                "icon": str(g.icon.url) if g.icon else "",
+            }
+            for g in bot.guilds
+        ]
         channels = [
             {"id": str(c.id), "name": c.name, "category": c.category.name if c.category else None}
             for c in sorted(guild.text_channels, key=lambda x: x.position)
@@ -208,11 +224,20 @@ def create_api(
             {"id": str(m.id), "name": m.display_name, "username": m.name, "bot": m.bot}
             for m in guild_members
         ]
+        invite_url = ""
+        if bot.user:
+            invite_url = f"https://discord.com/oauth2/authorize?client_id={bot.user.id}&permissions=8&scope=bot%20applications.commands"
+
         return {
             "bot_name": str(bot.user) if bot.user else "Everfall",
+            "bot_id": str(bot.user.id) if bot.user else "",
+            "bot_avatar": str(bot.user.display_avatar.url) if bot.user and bot.user.display_avatar else "",
+            "invite_url": invite_url,
+            "guilds": guilds_list,
             "guild_id": str(guild.id),
             "guild_name": guild.name,
-            "member_count": guild.member_count,
+            "guild_icon": str(guild.icon.url) if guild.icon else "",
+            "member_count": guild.member_count or len(members),
             "channels": channels,
             "categories": categories,
             "roles": roles,
@@ -292,8 +317,8 @@ def create_api(
         return {"ok": True}
 
     @app.post("/api/recording", dependencies=[Depends(verify_auth)])
-    async def post_recording(payload: RecordingPostPayload):
-        guild = _get_guild()
+    async def post_recording(payload: RecordingPostPayload, guild_id: str | None = None):
+        guild = _get_guild(guild_id)
         channel = guild.get_channel(int(payload.channel_id))
         if not isinstance(channel, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Target channel not found")
@@ -371,10 +396,10 @@ def create_api(
         return {"ok": True}
 
     @app.post("/api/tickets/panel", dependencies=[Depends(verify_auth)])
-    async def post_ticket_panel(payload: TicketPanelPayload):
+    async def post_ticket_panel(payload: TicketPanelPayload, guild_id: str | None = None):
         if not ticket_manager:
             raise HTTPException(status_code=503, detail="Ticket manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         ch = guild.get_channel(int(payload.channel_id))
         if not isinstance(ch, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Channel not found")
@@ -382,8 +407,8 @@ def create_api(
         return {"ok": True, "message_id": str(msg.id)}
 
     @app.post("/api/tickets/{channel_id}/close", dependencies=[Depends(verify_auth)])
-    async def close_ticket(channel_id: str):
-        guild = _get_guild()
+    async def close_ticket(channel_id: str, guild_id: str | None = None):
+        guild = _get_guild(guild_id)
         ch = guild.get_channel(int(channel_id))
         if ticket_manager and isinstance(ch, discord.TextChannel):
             await ticket_manager.close_ticket_channel(ch, closed_by="Dashboard")
@@ -393,10 +418,10 @@ def create_api(
 
     # --- Reaction Roles ---
     @app.post("/api/reaction-roles", dependencies=[Depends(verify_auth)])
-    async def create_reaction_role(payload: ReactionRolePayload):
+    async def create_reaction_role(payload: ReactionRolePayload, guild_id: str | None = None):
         if not reaction_role_manager:
             raise HTTPException(status_code=503, detail="Reaction role manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         ch = guild.get_channel(int(payload.channel_id))
         if not isinstance(ch, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Channel not found")
@@ -452,10 +477,10 @@ def create_api(
 
     # --- Polls ---
     @app.post("/api/polls", dependencies=[Depends(verify_auth)])
-    async def create_poll(payload: PollCreatePayload):
+    async def create_poll(payload: PollCreatePayload, guild_id: str | None = None):
         if not poll_manager:
             raise HTTPException(status_code=503, detail="Poll manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         ch = guild.get_channel(int(payload.channel_id))
         if not isinstance(ch, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Channel not found")
@@ -515,24 +540,24 @@ def create_api(
         return {"ok": True, "security": clean}
 
     @app.post("/api/security/lockdown", dependencies=[Depends(verify_auth)])
-    async def trigger_lockdown():
+    async def trigger_lockdown(guild_id: str | None = None):
         if not security_manager:
             raise HTTPException(status_code=503, detail="Security manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         count = await security_manager.lockdown(guild, reason="Dashboard Panic Lockdown")
         return {"ok": True, "locked_channels": count, "lockdown_active": True}
 
     @app.post("/api/security/unlockdown", dependencies=[Depends(verify_auth)])
-    async def trigger_unlockdown():
+    async def trigger_unlockdown(guild_id: str | None = None):
         if not security_manager:
             raise HTTPException(status_code=503, detail="Security manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         count = await security_manager.unlockdown(guild, reason="Dashboard Lockdown Lifted")
         return {"ok": True, "restored_channels": count, "lockdown_active": False}
 
     @app.get("/api/security/roles", dependencies=[Depends(verify_auth)])
-    async def get_security_roles():
-        guild = _get_guild()
+    async def get_security_roles(guild_id: str | None = None):
+        guild = _get_guild(guild_id)
         guild_members = await _collect_members(guild)
         sec = security_manager.settings if security_manager else config.setdefault("security", {})
         visible_ids = [str(r) for r in sec.get("visible_role_ids", [])]
@@ -579,8 +604,8 @@ def create_api(
         return {"ok": True, "visible_role_ids": sec["visible_role_ids"]}
 
     @app.post("/api/security/roles/{role_id}/members", dependencies=[Depends(verify_auth)])
-    async def add_role_member(role_id: str, payload: RoleMemberPayload):
-        guild = _get_guild()
+    async def add_role_member(role_id: str, payload: RoleMemberPayload, guild_id: str | None = None):
+        guild = _get_guild(guild_id)
         try:
             r_id = int(role_id)
             u_id = int(payload.user_id)
@@ -604,8 +629,8 @@ def create_api(
         return {"ok": True}
 
     @app.delete("/api/security/roles/{role_id}/members/{user_id}", dependencies=[Depends(verify_auth)])
-    async def remove_role_member(role_id: str, user_id: str):
-        guild = _get_guild()
+    async def remove_role_member(role_id: str, user_id: str, guild_id: str | None = None):
+        guild = _get_guild(guild_id)
         try:
             r_id = int(role_id)
             u_id = int(user_id)
@@ -630,24 +655,24 @@ def create_api(
 
     # --- Backups ---
     @app.get("/api/backups", dependencies=[Depends(verify_auth)])
-    async def list_backups_route():
-        guild_id = str(bot.guilds[0].id) if bot.guilds else None
-        items = backup_manager.list_backups(guild_id) if backup_manager else []
+    async def list_backups_route(guild_id: str | None = None):
+        g = _get_guild(guild_id)
+        items = backup_manager.list_backups(str(g.id)) if backup_manager else []
         return {"backups": items}
 
     @app.post("/api/backups/create", dependencies=[Depends(verify_auth)])
-    async def create_backup_route(payload: BackupCreatePayload):
+    async def create_backup_route(payload: BackupCreatePayload, guild_id: str | None = None):
         if not backup_manager:
             raise HTTPException(status_code=503, detail="Backup manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         snap = backup_manager.create_snapshot(guild, name=payload.name, created_by="Dashboard")
         return {"ok": True, "backup": snap}
 
     @app.post("/api/backups/{backup_id}/restore", dependencies=[Depends(verify_auth)])
-    async def restore_backup_route(backup_id: str, payload: BackupRestorePayload):
+    async def restore_backup_route(backup_id: str, payload: BackupRestorePayload, guild_id: str | None = None):
         if not backup_manager:
             raise HTTPException(status_code=503, detail="Backup manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         try:
             return await backup_manager.restore_snapshot(
                 guild,
@@ -673,10 +698,10 @@ def create_api(
         return {"applications": items}
 
     @app.post("/api/applications/panel", dependencies=[Depends(verify_auth)])
-    async def post_application_panel_route(payload: ApplyPanelPayload):
+    async def post_application_panel_route(payload: ApplyPanelPayload, guild_id: str | None = None):
         if not app_manager:
             raise HTTPException(status_code=503, detail="Application manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         ch = guild.get_channel(int(payload.channel_id))
         if not isinstance(ch, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Channel not found")
@@ -719,10 +744,11 @@ def create_api(
         bio: str = Form(""),
         color: str = Form("#68b85b"),
         image: UploadFile | None = File(default=None),
+        guild_id: str | None = None,
     ):
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
-        guild = _get_guild()
+        guild = _get_guild(guild_id)
         ch = guild.get_channel(int(channel_id))
         if not isinstance(ch, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Channel not found")
