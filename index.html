@@ -4,20 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="icon.png" />
-  <title>Everfall — Bot Dashboard</title>
+  <title>EVERFALL — Complete Dashboard Suite</title>
   <style>
     :root {
-      --bg: #0d0f1a;
-      --rail: #121424;
-      --panel: #171a2e;
-      --panel-2: #1d213a;
-      --panel-3: #252a49;
-      --border: #272c4a;
+      --bg: #0b0d17;
+      --rail: #101322;
+      --panel: #15192b;
+      --panel-2: #1b2036;
+      --panel-3: #232946;
+      --border: #262c49;
+      --border-hi: rgba(108, 99, 255, 0.45);
       --text: #eef0ff;
-      --muted: #8e95b8;
+      --muted: #8b93b8;
       --accent: #6c63ff;
       --accent-2: #22d3a6;
-      --accent-soft: rgba(108, 99, 255, 0.18);
+      --accent-soft: rgba(108, 99, 255, 0.16);
       --danger: #ef5b6c;
       --warn: #f5b942;
       --sidebar-w: 248px;
@@ -26,7 +27,7 @@
     body {
       margin: 0;
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at 20% 0%, #141830 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
     }
@@ -56,13 +57,13 @@
       height: 38px;
       border-radius: 11px;
       background: var(--panel-2);
-      border: 1px solid rgba(108, 99, 255, 0.45);
+      border: 1px solid var(--border-hi);
       overflow: hidden;
       flex-shrink: 0;
     }
     .brand-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .brand-title { font-weight: 800; letter-spacing: 0.08em; font-size: 0.95rem; }
-    .brand-status { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .brand-title { font-weight: 800; letter-spacing: 0.09em; font-size: 0.95rem; }
+    .brand-status { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: #5d6485; display: inline-block; }
     .dot.online { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
     .dot.offline { background: var(--danger); }
@@ -86,23 +87,25 @@
 
     .nav-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; }
     .nav-group-label {
-      font-size: 0.67rem; font-weight: 700; letter-spacing: 0.1em;
+      font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em;
       color: #676e91; padding: 11px 10px 5px; text-transform: uppercase;
     }
     .nav-tab {
       width: 100%; display: flex; align-items: center; gap: 10px;
       padding: 8px 11px; margin-bottom: 2px; border-radius: 8px;
       background: transparent; color: var(--muted); border: 1px solid transparent;
-      text-align: left; cursor: pointer; font-size: 0.86rem; font-weight: 500;
+      text-align: left; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+      transition: background .15s, color .15s, border-color .15s;
     }
     .nav-tab:hover { background: var(--panel); color: var(--text); }
     .nav-tab.active {
       background: var(--accent-soft);
       color: #ffffff;
-      border-color: rgba(108, 99, 255, 0.45);
+      border-color: var(--border-hi);
       font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--accent);
     }
-    .ico { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .ico { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
 
     .session-card {
       padding: 11px 13px; border-top: 1px solid var(--border);
@@ -124,9 +127,9 @@
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     header.topbar {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(13, 15, 26, 0.88); backdrop-filter: blur(10px);
+      background: rgba(11, 13, 23, 0.88); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 11px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 210px; }
     .mobile-toggle { display: none; }
@@ -135,7 +138,7 @@
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 9px; padding: 6px 11px; width: 100%; max-width: 340px;
     }
-    .top-search input { background: transparent; border: none; color: var(--text); width: 100%; outline: none; font-size: 0.85rem; }
+    .top-search input { background: transparent; border: none; color: var(--text); width: 100%; outline: none; font-size: 0.84rem; padding: 0; }
     .topbar-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
@@ -143,36 +146,62 @@
       background: var(--panel); border: 1px solid var(--border); color: var(--muted);
     }
     .pill.ok { background: rgba(34, 211, 166, 0.12); border-color: rgba(34, 211, 166, 0.35); color: #6ef0ca; }
-    .pill.accent { background: var(--accent-soft); border-color: rgba(108, 99, 255, 0.45); color: #c7c3ff; }
+    .pill.accent { background: var(--accent-soft); border-color: var(--border-hi); color: #c7c3ff; }
     .invite-btn {
       background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
       padding: 7px 13px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer;
     }
 
-    .subbar { max-width: 1240px; width: 100%; margin: 14px auto 0; padding: 0 22px; font-size: 0.88rem; color: var(--muted); }
+    .subbar {
+      max-width: 1320px; width: 100%; margin: 14px auto 0; padding: 0 22px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.86rem; color: var(--muted);
+    }
     .subbar strong { color: var(--text); }
-    main { max-width: 1240px; width: 100%; margin: 14px auto; padding: 0 22px 56px; }
+    .tab-tag {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: #b9b4ff;
+    }
+    main { max-width: 1320px; width: 100%; margin: 12px auto; padding: 0 22px 60px; }
     .tab { display: none; }
     .tab.active { display: block; }
 
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.98rem; }
+    /* Cards & Grids */
+    .card {
+      background: linear-gradient(180deg, rgba(27, 32, 54, 0.55), rgba(21, 25, 43, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.96rem; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
-    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .kpi-card {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .kpi-label { font-size: 0.79rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 7px; }
     .kpi-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
-    .kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
-    .kpi-sub { font-size: 0.76rem; color: var(--accent-2); margin-top: 4px; font-weight: 600; }
+    .kpi-value { font-size: 1.65rem; font-weight: 800; line-height: 1.1; }
+    .kpi-sub { font-size: 0.75rem; color: var(--accent-2); margin-top: 4px; font-weight: 600; }
 
     .dash-mid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; margin-bottom: 14px; }
     .dash-bot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .split-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+    .split-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .split-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+
     .range-pills { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; }
     .range-btn { background: transparent; border: none; color: var(--muted); font-size: 0.74rem; font-weight: 600; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
     .range-btn.active { background: var(--panel-3); color: var(--text); }
-    .chart-box { height: 205px; border: 1px solid rgba(39, 44, 74, 0.7); border-radius: 9px; padding: 8px; background: linear-gradient(180deg, rgba(108, 99, 255, 0.07), transparent); }
+    .chart-box { height: 205px; border: 1px solid rgba(39, 44, 74, 0.7); border-radius: 9px; padding: 8px; background: linear-gradient(180deg, rgba(108, 99, 255, 0.09), transparent); }
 
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(39, 44, 74, 0.6); font-size: 0.86rem; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(39, 44, 74, 0.6); font-size: 0.85rem; }
     .toggle-row:last-child { border-bottom: none; }
     .switch { position: relative; display: inline-block; width: 38px; height: 21px; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -186,26 +215,110 @@
     .track { height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden; }
     .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.84rem; color: var(--muted); }
+    /* Characters Grid (02. Characters & Lives) */
+    .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+    .char-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 3px solid var(--accent);
+    }
+    .char-top { display: flex; gap: 11px; align-items: center; }
+    .char-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: var(--panel-3); flex-shrink: 0; }
+    .hearts { font-size: 0.92rem; letter-spacing: 2px; margin-top: 3px; }
+    .char-bio {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      color: #cbd3f5;
+      white-space: pre-wrap;
+      min-height: 44px;
+    }
+
+    /* Waveform Studio (03. Recordings) */
+    .wave-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 54px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .wave-bar span {
+      flex: 1;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      animation: pulseWave 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseWave {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Auto-Mod Rule Cards & Table (05. Auto-Mod & Logs) */
+    .rule-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .rule-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.data-table th, table.data-table td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); }
+    table.data-table th { background: var(--bg); color: var(--muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    table.data-table tr:last-child td { border-bottom: none; }
+
+    /* Discord Embed Live Preview (06. Polls & Reaction Roles) */
+    .discord-embed {
+      background: #1e2230;
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    .discord-embed-title { font-weight: 700; color: #fff; margin-bottom: 5px; }
+    .discord-embed-desc { color: #cfd5ec; font-size: 0.82rem; white-space: pre-wrap; }
+    .discord-embed-pill {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+      background: #2b3044; border: 1px solid #3c435e; border-radius: 6px;
+      padding: 4px 9px; font-size: 0.78rem;
+    }
+
+    /* Forms & Lists */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; color: var(--muted); }
     label.inline { flex-direction: row; align-items: center; gap: 7px; color: var(--text); cursor: pointer; }
     input, select, textarea, button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
     button.secondary { background: var(--panel-2); color: var(--text); cursor: pointer; }
     button.danger { background: var(--danger); border-color: var(--danger); color: #fff; cursor: pointer; }
     button.warn { background: rgba(245, 185, 66, 0.18); border-color: rgba(245, 185, 66, 0.5); color: #ffd985; cursor: pointer; }
-    button.sm { padding: 5px 9px; font-size: 0.78rem; }
+    button.sm { padding: 5px 9px; font-size: 0.77rem; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-    .list-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 11px 13px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; font-size: 0.86rem; flex-wrap: wrap; }
-    .char-left { display: flex; gap: 12px; align-items: flex-start; flex: 1; min-width: 240px; }
-    .char-thumb { width: 54px; height: 54px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: var(--panel-3); flex-shrink: 0; }
-    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+    .list-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 11px 13px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; margin-top: 8px; font-size: 0.85rem; flex-wrap: wrap; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 8px; }
     .detail-box { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 0.8rem; }
-    .detail-k { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; background: var(--panel-3); color: #c7c3ff; }
+    .detail-k { color: var(--muted); font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.73rem; background: var(--panel-3); color: #c7c3ff; }
     .badge.ok { background: rgba(34, 211, 166, 0.16); color: #7ef2cf; }
     .badge.warn { background: rgba(245, 185, 66, 0.18); color: #ffd985; }
-    .mono-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; max-height: 360px; overflow: auto; white-space: pre-wrap; color: #cbd5ff; }
+    .mono-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.77rem; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; max-height: 360px; overflow: auto; white-space: pre-wrap; color: #cbd5ff; }
     .token-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; background: rgba(34, 211, 166, 0.1); border: 1px solid rgba(34, 211, 166, 0.4); color: #9cf8dc; border-radius: 8px; padding: 10px 12px; word-break: break-all; margin-top: 10px; display: none; }
     .auth-err { color: #ff94a7; font-size: 0.82rem; min-height: 18px; margin-top: 8px; }
 
@@ -219,7 +332,10 @@
     #toast.ok { border-color: var(--accent-2); color: #b8f7e4; }
     #toast.err { border-color: var(--danger); color: #ffc2c9; }
 
-    @media (max-width: 1040px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .dash-mid, .dash-bot { grid-template-columns: 1fr; } }
+    @media (max-width: 1120px) {
+      .kpi-grid, .rule-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-mid, .dash-bot, .split-2, .split-even, .split-3 { grid-template-columns: 1fr; }
+    }
     @media (max-width: 820px) {
       aside.sidebar { position: fixed; left: 0; transform: translateX(-100%); transition: .2s; }
       aside.sidebar.open { transform: translateX(0); }
@@ -246,23 +362,51 @@
       </div>
 
       <nav id="nav" class="nav-scroll">
-        <div class="nav-group-label">General</div>
-        <button type="button" class="nav-tab active" data-tab="dashboard">Dashboard</button>
-        <button type="button" class="nav-tab" data-tab="info">Characters &amp; Lives</button>
-        <button type="button" class="nav-tab" data-tab="recordings">Recordings</button>
-        <button type="button" class="nav-tab" data-tab="applications">Applications</button>
+        <div class="nav-group-label">01–04 • Studio &amp; Ops</div>
+        <button type="button" class="nav-tab active" data-tab="dashboard" data-label="01. Dashboard &amp; Overview">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Dashboard
+        </button>
+        <button type="button" class="nav-tab" data-tab="info" data-label="02. Characters &amp; Lives">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>
+          Characters &amp; Lives
+        </button>
+        <button type="button" class="nav-tab" data-tab="recordings" data-label="03. Recordings Studio">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2.5v9L17 14"/></svg>
+          Recordings
+        </button>
+        <button type="button" class="nav-tab" data-tab="applications" data-label="04. Applications &amp; Queue">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 12h6M9 16h6M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/></svg>
+          Applications
+        </button>
 
-        <div class="nav-group-label">Features</div>
-        <button type="button" class="nav-tab" data-tab="automod">Auto-Mod &amp; Logs</button>
-        <button type="button" class="nav-tab" data-tab="polls">Polls</button>
-        <button type="button" class="nav-tab" data-tab="roles">Reaction Roles</button>
-        <button type="button" class="nav-tab" data-tab="tickets">Tickets</button>
+        <div class="nav-group-label">05–07 • Moderation &amp; Community</div>
+        <button type="button" class="nav-tab" data-tab="automod" data-label="05. Auto-Mod &amp; Logs">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7l-8-4z"/></svg>
+          Auto-Mod &amp; Logs
+        </button>
+        <button type="button" class="nav-tab" data-tab="polls" data-label="06. Polls &amp; Reaction Roles">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+          Polls &amp; Reaction Roles
+        </button>
+        <button type="button" class="nav-tab" data-tab="tickets" data-label="07. Tickets &amp; Support">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z"/></svg>
+          Tickets &amp; Support
+        </button>
 
-        <div class="nav-group-label">System</div>
-        <button type="button" class="nav-tab" data-tab="security">Security &amp; Roles</button>
-        <button type="button" class="nav-tab" data-tab="backups">Backups</button>
-        <button type="button" class="nav-tab" data-tab="users">Users</button>
-        <button type="button" class="nav-tab" data-tab="console">Live Console</button>
+        <div class="nav-group-label">08 • System &amp; Access</div>
+        <button type="button" class="nav-tab" data-tab="security" data-label="08. Security, Backups &amp; Roles">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Security, Backups &amp; Roles
+        </button>
+        <button type="button" class="nav-tab" data-tab="users" data-label="09. Users &amp; Invites">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Users &amp; Invites
+        </button>
+        <button type="button" class="nav-tab" data-tab="console" data-label="10. Live Console">
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Live Console
+        </button>
       </nav>
 
       <div class="session-card">
@@ -282,6 +426,7 @@
         <div class="topbar-left">
           <button id="mobile-btn" class="icon-btn mobile-toggle" type="button">☰</button>
           <div class="top-search">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <input id="nav-search" type="search" placeholder="Search settings, modules..." />
           </div>
         </div>
@@ -294,27 +439,45 @@
         </div>
       </header>
 
-      <div class="subbar">Dashboard / <strong id="crumb-guild">Everfall SMP</strong></div>
+      <div class="subbar">
+        <div>EVERFALL SUITE / <strong id="crumb-guild">Everfall SMP</strong></div>
+        <span id="active-tab-badge" class="tab-tag">01. Dashboard &amp; Overview</span>
+      </div>
 
       <main>
-        <!-- Dashboard -->
+        <!-- 01. DASHBOARD & OVERVIEW -->
         <section id="tab-dashboard" class="tab active">
           <div class="kpi-grid">
             <div class="kpi-card">
               <div class="kpi-label">Total Members</div>
-              <div class="kpi-bottom"><div><div id="kpi-members" class="kpi-value">0</div><div class="kpi-sub">Connected server</div></div></div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-members" class="kpi-value">0</div><div class="kpi-sub">Connected server</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 22 L16 18 L30 20 L46 11 L66 5" fill="none" stroke="#6c63ff" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Active Recordings</div>
-              <div class="kpi-bottom"><div><div id="kpi-recs" class="kpi-value">0</div><div class="kpi-sub">Scheduled shoots</div></div></div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-recs" class="kpi-value">0</div><div class="kpi-sub">Scheduled shoots</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 23 L18 19 L34 15 L50 12 L66 6" fill="none" stroke="#22d3a6" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Open Tickets &amp; Apps</div>
-              <div class="kpi-bottom"><div><div id="kpi-ops" class="kpi-value">0</div><div class="kpi-sub">Active queue</div></div></div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-ops" class="kpi-value">0</div><div class="kpi-sub">Active queue</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28">
+                  <rect x="4" y="14" width="6" height="12" rx="2" fill="#6c63ff"/><rect x="16" y="9" width="6" height="17" rx="2" fill="#6c63ff"/>
+                  <rect x="28" y="12" width="6" height="14" rx="2" fill="#6c63ff"/><rect x="40" y="6" width="6" height="20" rx="2" fill="#22d3a6"/>
+                  <rect x="52" y="10" width="6" height="16" rx="2" fill="#6c63ff"/>
+                </svg>
+              </div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Character Roster</div>
-              <div class="kpi-bottom"><div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div></div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div>
+              </div>
             </div>
           </div>
 
@@ -330,9 +493,16 @@
               </div>
               <div class="chart-box">
                 <svg width="100%" height="100%" viewBox="0 0 600 180" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#6c63ff" stop-opacity="0.35"/>
+                      <stop offset="100%" stop-color="#6c63ff" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
                   <line x1="0" y1="36" x2="600" y2="36" stroke="#252a49" stroke-dasharray="4 4"/>
                   <line x1="0" y1="88" x2="600" y2="88" stroke="#252a49" stroke-dasharray="4 4"/>
                   <line x1="0" y1="140" x2="600" y2="140" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <path d="M8 118 C110 132, 190 72, 300 94 C410 116, 490 48, 592 64 L592 175 L8 175 Z" fill="url(#areaGrad)"/>
                   <path id="c1" d="M8 118 C110 132, 190 72, 300 94 C410 116, 490 48, 592 64" fill="none" stroke="#6c63ff" stroke-width="3"/>
                   <path id="c2" d="M8 148 C120 116, 210 134, 310 82 C420 38, 500 92, 592 48" fill="none" stroke="#22d3a6" stroke-width="3"/>
                 </svg>
@@ -356,7 +526,7 @@
           </div>
         </section>
 
-        <!-- Characters & Lives -->
+        <!-- 02. CHARACTERS & LIVES -->
         <section id="tab-info" class="tab">
           <div class="card">
             <div class="card-head">
@@ -374,75 +544,147 @@
               <label>Color <input id="char-color" type="color" value="#68b85b" /></label>
               <label>Portrait Image <input id="char-image" type="file" accept="image/*" /></label>
             </div>
-            <label style="margin-top:10px;">Bio / Embed Text <textarea id="char-bio" rows="2" placeholder="Character lore / embed description..."></textarea></label>
+            <label style="margin-top:10px;">Bio / Embed Text <textarea id="char-bio" rows="2" placeholder="Character description..."></textarea></label>
             <div class="row"><button id="btn-create-char" type="button" class="primary">Create Character</button></div>
           </div>
-          <div class="card"><h2>Characters &amp; Lives (Full Embed Edit + Portrait)</h2><div id="chars-list"></div></div>
-        </section>
 
-        <!-- Recordings -->
-        <section id="tab-recordings" class="tab">
-          <div class="card">
-            <h2>Post Recording Session</h2>
-            <div class="grid">
-              <label>Channel <select id="rec-channel"></select></label>
-              <label>Host / Person <input id="rec-person" placeholder="@knorrie or <@ID>" /></label>
-              <label>Date &amp; Time (Brussels) <input id="rec-dt" placeholder="2026-12-28 20:00" /></label>
-              <label>Reminder Time (optional) <input id="rec-rem" placeholder="2026-12-28 19:30" /></label>
-              <label>Max Players <input id="rec-players" type="number" value="0" min="0" /></label>
-              <label>Ping Role <select id="rec-role"></select></label>
-            </div>
-            <label style="margin-top:10px;">Notes <input id="rec-notes" placeholder="Shader pack, spawn coords..." /></label>
-            <div class="row">
-              <label class="inline"><input id="rec-as-much" type="checkbox" checked /> As much as possible</label>
-              <button id="btn-post-rec" type="button" class="primary">Post Recording</button>
-            </div>
-          </div>
-          <div class="card">
-            <h2>Recording Hosts</h2>
-            <div class="grid">
-              <label>Label <input id="host-label" placeholder="Knorrie" /></label>
-              <label>Discord User ID <input id="host-uid" placeholder="Optional" /></label>
-              <label>Color <input id="host-color" type="color" value="#68b85b" /></label>
-            </div>
-            <div class="row"><button id="btn-add-host" type="button" class="secondary">Add Host</button></div>
-            <div id="hosts-list"></div>
-          </div>
-          <div class="card"><h2>Active Recordings</h2><div id="recs-list"></div></div>
-        </section>
-
-        <!-- Applications -->
-        <section id="tab-applications" class="tab">
           <div class="card">
             <div class="card-head">
-              <h2 style="margin:0;">Post Staff Application Panel</h2>
-              <select id="app-filter">
-                <option value="all">All</option>
-                <option value="pending">Pending</option>
-                <option value="accepted">Accepted</option>
-                <option value="denied">Denied</option>
-              </select>
+              <h2 style="margin:0;">Characters &amp; Lives Roster (Edit Embed Text &amp; Portrait)</h2>
+              <span id="roster-count-badge" class="badge">0 characters</span>
             </div>
-            <div class="grid">
-              <label>Channel <select id="app-channel"></select></label>
-              <label>Title <input id="app-title" value="📝 Apply for Everfall Staff" /></label>
-              <label>Color <input id="app-color" type="color" value="#68b85b" /></label>
-            </div>
-            <label style="margin-top:10px;">Description <input id="app-desc" value="Click Apply for Staff below to fill out the application form." /></label>
-            <div class="row">
-              <button id="btn-post-app-panel" type="button" class="primary">Post Panel</button>
-              <button id="btn-refresh-apps" type="button" class="secondary">Reload Submissions</button>
-            </div>
+            <div id="chars-list" class="char-grid"></div>
           </div>
-          <div class="card"><h2>Application Tickets &amp; Full Answers</h2><div id="apps-list"></div></div>
         </section>
 
-        <!-- Auto-Mod -->
+        <!-- 03. RECORDINGS -->
+        <section id="tab-recordings" class="tab">
+          <div class="split-2">
+            <div>
+              <div class="card">
+                <div class="card-head">
+                  <h2 style="margin:0;">Active Session Monitor</h2>
+                  <span id="rec-live-badge" class="badge ok">Studio Ready</span>
+                </div>
+                <div class="wave-bar" aria-hidden="true">
+                  <span style="height:35%;animation-delay:.0s"></span><span style="height:75%;animation-delay:.1s"></span>
+                  <span style="height:55%;animation-delay:.2s"></span><span style="height:95%;animation-delay:.3s"></span>
+                  <span style="height:40%;animation-delay:.4s"></span><span style="height:85%;animation-delay:.5s"></span>
+                  <span style="height:60%;animation-delay:.6s"></span><span style="height:100%;animation-delay:.7s"></span>
+                  <span style="height:50%;animation-delay:.8s"></span><span style="height:80%;animation-delay:.9s"></span>
+                  <span style="height:42%;animation-delay:1.0s"></span><span style="height:90%;animation-delay:1.1s"></span>
+                  <span style="height:64%;animation-delay:1.2s"></span><span style="height:48%;animation-delay:1.3s"></span>
+                  <span style="height:76%;animation-delay:1.4s"></span><span style="height:38%;animation-delay:1.5s"></span>
+                </div>
+                <h3 style="margin:14px 0 6px;">Scheduled Recordings</h3>
+                <div id="recs-list"></div>
+              </div>
+
+              <div class="card">
+                <h2>Recording Hosts</h2>
+                <div class="grid">
+                  <label>Label <input id="host-label" placeholder="Knorrie" /></label>
+                  <label>Discord User ID <input id="host-uid" placeholder="Optional" /></label>
+                  <label>Color <input id="host-color" type="color" value="#68b85b" /></label>
+                </div>
+                <div class="row"><button id="btn-add-host" type="button" class="secondary">Add Host</button></div>
+                <div id="hosts-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Post Recording Session</h2>
+              <div class="grid">
+                <label>Channel <select id="rec-channel"></select></label>
+                <label>Host / Person <input id="rec-person" placeholder="@knorrie or <@ID>" /></label>
+                <label>Date &amp; Time (Brussels) <input id="rec-dt" placeholder="2026-12-28 20:00" /></label>
+                <label>Reminder Time (optional) <input id="rec-rem" placeholder="2026-12-28 19:30" /></label>
+                <label>Max Players <input id="rec-players" type="number" value="0" min="0" /></label>
+                <label>Ping Role <select id="rec-role"></select></label>
+              </div>
+              <label style="margin-top:10px;">Notes <textarea id="rec-notes" rows="3" placeholder="Shader pack, spawn coords..."></textarea></label>
+              <div class="row">
+                <label class="inline"><input id="rec-as-much" type="checkbox" checked /> As much as possible</label>
+                <button id="btn-post-rec" type="button" class="primary">Post Recording</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04. APPLICATIONS -->
+        <section id="tab-applications" class="tab">
+          <div class="split-2">
+            <div class="card">
+              <div class="card-head">
+                <h2 style="margin:0;">Submission Queue &amp; Full Answers</h2>
+                <div class="row" style="margin:0;">
+                  <select id="app-filter">
+                    <option value="all">All</option>
+                    <option value="pending">Pending</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="denied">Denied</option>
+                  </select>
+                  <button id="btn-refresh-apps" type="button" class="secondary sm">Reload</button>
+                </div>
+              </div>
+              <div id="apps-list"></div>
+            </div>
+
+            <div class="card">
+              <h2>Post Staff Application Panel</h2>
+              <div class="grid">
+                <label>Channel <select id="app-channel"></select></label>
+                <label>Color <input id="app-color" type="color" value="#68b85b" /></label>
+              </div>
+              <label style="margin-top:10px;">Title <input id="app-title" value="📝 Apply for Everfall Staff" /></label>
+              <label style="margin-top:10px;">Description <textarea id="app-desc" rows="3">Click Apply for Staff below to fill out the application form.</textarea></label>
+              <div class="row">
+                <button id="btn-post-app-panel" type="button" class="primary">Post Panel</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 05. AUTO-MOD & LOGS -->
         <section id="tab-automod" class="tab">
           <div class="card">
-            <h2>Auto-Mod Settings</h2>
+            <div class="card-head">
+              <h2 style="margin:0;">Auto-Mod Rules &amp; Thresholds</h2>
+              <div class="row" style="margin:0;">
+                <button id="btn-save-am" type="button" class="primary sm">Save Auto-Mod</button>
+                <button id="btn-clear-warns" type="button" class="warn sm">Clear All Warnings</button>
+              </div>
+            </div>
+
+            <div class="rule-grid">
+              <div class="rule-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong>Master Auto-Mod</strong>
+                  <label class="switch"><input id="am-enabled" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <span style="color:var(--muted);font-size:0.78rem;">Global message filter &amp; escalation</span>
+              </div>
+              <div class="rule-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong>Block Invites</strong>
+                  <label class="switch"><input id="am-invites" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <span style="color:var(--muted);font-size:0.78rem;">Delete external Discord invite links</span>
+              </div>
+              <div class="rule-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong>Block Links</strong>
+                  <label class="switch"><input id="am-links" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <span style="color:var(--muted);font-size:0.78rem;">Restrict URLs outside allowed domains</span>
+              </div>
+              <div class="rule-card">
+                <strong>Log Channel</strong>
+                <select id="am-log-ch"></select>
+              </div>
+            </div>
+
             <div class="grid">
-              <label>Log Channel <select id="am-log-ch"></select></label>
               <label>Max Mentions <input id="am-mentions" type="number" value="5" /></label>
               <label>Max Lines <input id="am-lines" type="number" value="12" /></label>
               <label>Caps % <input id="am-caps" type="number" value="75" /></label>
@@ -453,93 +695,126 @@
               <label>Blocked Words (comma separated) <input id="am-words" placeholder="slur1, slur2" /></label>
               <label>Allowed Domains (comma separated) <input id="am-domains" placeholder="youtube.com, discord.gg" /></label>
             </div>
-            <div class="row">
-              <label class="inline"><input id="am-enabled" type="checkbox" /> Enabled</label>
-              <label class="inline"><input id="am-invites" type="checkbox" /> Block Invites</label>
-              <label class="inline"><input id="am-links" type="checkbox" /> Block Links</label>
-              <button id="btn-save-am" type="button" class="primary">Save Auto-Mod</button>
-              <button id="btn-clear-warns" type="button" class="warn">Clear All Warnings</button>
+          </div>
+
+          <div class="card">
+            <h2>Infraction Log Table</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Target</th><th>Action</th><th>Reason</th></tr>
+                </thead>
+                <tbody id="mods-tbody"></tbody>
+              </table>
             </div>
           </div>
-          <div class="card"><h2>Recent Moderation Logs</h2><div id="mods-list"></div></div>
         </section>
 
-        <!-- Polls -->
+        <!-- 06. POLLS & REACTION ROLES -->
         <section id="tab-polls" class="tab">
-          <div class="card">
-            <h2>Create Poll</h2>
-            <div class="grid">
-              <label>Channel <select id="poll-channel"></select></label>
-              <label>Duration Minutes (0 = manual) <input id="poll-dur" type="number" value="0" min="0" /></label>
+          <div class="split-even">
+            <div class="card">
+              <h2>Polls Studio</h2>
+              <div class="grid">
+                <label>Channel <select id="poll-channel"></select></label>
+                <label>Duration Minutes (0 = manual) <input id="poll-dur" type="number" value="0" min="0" /></label>
+              </div>
+              <label style="margin-top:10px;">Question <input id="poll-q" placeholder="Next SMP event?" /></label>
+              <label style="margin-top:10px;">Options (one per line, 2–10) <textarea id="poll-opts" rows="3" placeholder="Build battle&#10;PvP tournament"></textarea></label>
+              <div class="row">
+                <label class="inline"><input id="poll-multi" type="checkbox" /> Allow multiple votes</label>
+                <button id="btn-create-poll" type="button" class="primary">Create Poll</button>
+              </div>
+              <h3 style="margin-top:16px;">Active Polls</h3>
+              <div id="polls-list"></div>
             </div>
-            <label style="margin-top:10px;">Question <input id="poll-q" placeholder="Next SMP event?" /></label>
-            <label style="margin-top:10px;">Options (one per line, 2–10) <textarea id="poll-opts" rows="3" placeholder="Build battle&#10;PvP tournament"></textarea></label>
-            <div class="row">
-              <label class="inline"><input id="poll-multi" type="checkbox" /> Allow multiple votes</label>
-              <button id="btn-create-poll" type="button" class="primary">Create Poll</button>
+
+            <div class="card">
+              <h2>Reaction Role Message Builder</h2>
+              <div class="grid">
+                <label>Channel <select id="rr-channel"></select></label>
+                <label>Title <input id="rr-title" value="🎭 Self-Assignable Roles" /></label>
+                <label>Role to Assign <select id="rr-role"></select></label>
+                <label>Emoji <input id="rr-emoji" value="🎮" /></label>
+              </div>
+              <label style="margin-top:10px;">Description <input id="rr-desc" value="React below to grab or remove your roles!" /></label>
+
+              <div class="discord-embed">
+                <div id="rr-prev-title" class="discord-embed-title">🎭 Self-Assignable Roles</div>
+                <div id="rr-prev-desc" class="discord-embed-desc">React below to grab or remove your roles!</div>
+                <div class="discord-embed-pill"><span id="rr-prev-emoji">🎮</span><span id="rr-prev-role">@Role</span></div>
+              </div>
+
+              <div class="row"><button id="btn-create-rr" type="button" class="primary">Post Reaction Role Panel</button></div>
+              <h3 style="margin-top:16px;">Active Reaction Role Panels</h3>
+              <div id="rr-list"></div>
             </div>
           </div>
-          <div class="card"><h2>Polls</h2><div id="polls-list"></div></div>
         </section>
 
-        <!-- Reaction Roles -->
-        <section id="tab-roles" class="tab">
-          <div class="card">
-            <h2>Post / Update Reaction Role Panel</h2>
-            <div class="grid">
-              <label>Channel <select id="rr-channel"></select></label>
-              <label>Title <input id="rr-title" value="🎭 Self-Assignable Roles" /></label>
-              <label>Role to Assign <select id="rr-role"></select></label>
-              <label>Emoji <input id="rr-emoji" value="🎮" /></label>
-            </div>
-            <label style="margin-top:10px;">Description <input id="rr-desc" value="React below to grab or remove your roles!" /></label>
-            <div class="row"><button id="btn-create-rr" type="button" class="primary">Post Panel</button></div>
-          </div>
-          <div class="card"><h2>Reaction Roles</h2><div id="rr-list"></div></div>
-        </section>
-
-        <!-- Tickets -->
+        <!-- 07. TICKETS & SUPPORT -->
         <section id="tab-tickets" class="tab">
-          <div class="card">
-            <h2>Ticket Settings &amp; Panel</h2>
-            <div class="grid">
-              <label>Category <select id="tk-cat"></select></label>
-              <label>Staff Role <select id="tk-role"></select></label>
-              <label>Transcript Channel <select id="tk-trans"></select></label>
-              <label>Panel Channel <select id="tk-panel-ch"></select></label>
+          <div class="split-2">
+            <div class="card">
+              <div class="card-head">
+                <h2 style="margin:0;">Ticket Queue</h2>
+                <span id="tk-open-badge" class="badge">0 open</span>
+              </div>
+              <div id="tickets-list"></div>
             </div>
-            <div class="row">
-              <button id="btn-save-tk" type="button" class="secondary">Save Settings</button>
-              <button id="btn-post-tk" type="button" class="primary">Post Ticket Panel</button>
-            </div>
-          </div>
-          <div class="card"><h2>Open Tickets</h2><div id="tickets-list"></div></div>
-        </section>
 
-        <!-- Security & Roles -->
-        <section id="tab-security" class="tab">
-          <div class="card">
-            <div class="card-head">
-              <h2 style="margin:0;">Raid &amp; Nuke Guard</h2>
-              <div class="row" style="margin:0;">
-                <button id="btn-lockdown" type="button" class="danger sm">Panic Lockdown</button>
-                <button id="btn-unlockdown" type="button" class="secondary sm">Lift Lockdown</button>
+            <div class="card">
+              <h2>Ticket Settings &amp; Panel</h2>
+              <div class="grid">
+                <label>Category <select id="tk-cat"></select></label>
+                <label>Staff Role <select id="tk-role"></select></label>
+                <label>Transcript Channel <select id="tk-trans"></select></label>
+                <label>Panel Channel <select id="tk-panel-ch"></select></label>
+              </div>
+              <div class="row">
+                <button id="btn-save-tk" type="button" class="secondary">Save Settings</button>
+                <button id="btn-post-tk" type="button" class="primary">Post Ticket Panel</button>
               </div>
             </div>
-            <div class="grid">
-              <label>Alert Channel <select id="sec-alert-ch"></select></label>
-              <label>Raid Join Threshold <input id="sec-raid-n" type="number" value="8" /></label>
-              <label>Raid Window (sec) <input id="sec-raid-w" type="number" value="15" /></label>
-              <label>Nuke Threshold <input id="sec-nuke-n" type="number" value="3" /></label>
+          </div>
+        </section>
+
+        <!-- 08. SECURITY, BACKUPS & ROLES -->
+        <section id="tab-security" class="tab">
+          <div class="split-even">
+            <div class="card">
+              <h2>Backup History</h2>
+              <div class="row" style="margin-top:0;">
+                <input id="bk-name" placeholder="Optional snapshot name" style="flex:1;min-width:180px;" />
+                <button id="btn-create-bk" type="button" class="primary">Create Backup</button>
+              </div>
+              <div id="backups-list"></div>
             </div>
-            <div class="row">
-              <label class="inline"><input id="sec-raid-on" type="checkbox" /> Anti-Raid</label>
-              <label class="inline"><input id="sec-nuke-on" type="checkbox" /> Anti-Nuke</label>
-              <button id="btn-save-sec" type="button" class="primary">Save Security</button>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 style="margin:0;">Server &amp; Anti-Nuke Security</h2>
+                <div class="row" style="margin:0;">
+                  <button id="btn-lockdown" type="button" class="danger sm">Panic Lockdown</button>
+                  <button id="btn-unlockdown" type="button" class="secondary sm">Lift Lockdown</button>
+                </div>
+              </div>
+              <div class="grid">
+                <label>Alert Channel <select id="sec-alert-ch"></select></label>
+                <label>Raid Join Threshold <input id="sec-raid-n" type="number" value="8" /></label>
+                <label>Raid Window (sec) <input id="sec-raid-w" type="number" value="15" /></label>
+                <label>Nuke Threshold <input id="sec-nuke-n" type="number" value="3" /></label>
+              </div>
+              <div class="row">
+                <label class="inline"><input id="sec-raid-on" type="checkbox" /> Anti-Raid</label>
+                <label class="inline"><input id="sec-nuke-on" type="checkbox" /> Anti-Nuke</label>
+                <button id="btn-save-sec" type="button" class="primary">Save Security</button>
+              </div>
             </div>
           </div>
+
           <div class="card">
-            <h2>Assign / Remove Role</h2>
+            <h2>Quick Role Assign / Remove</h2>
             <div class="grid">
               <label>Role <select id="rm-role"></select></label>
               <label>Member <select id="rm-member"></select></label>
@@ -550,28 +825,17 @@
               <button id="btn-refresh-roles" type="button" class="secondary sm">Refresh Matrix</button>
             </div>
           </div>
+
           <div class="card">
             <div class="card-head">
               <h2 style="margin:0;">All Roles &amp; Members</h2>
-              <input id="role-filter" placeholder="Filter roles or members..." style="max-width:240px;" />
+              <input id="role-filter" placeholder="Filter roles or members..." style="max-width:250px;" />
             </div>
             <div id="sec-list"></div>
           </div>
         </section>
 
-        <!-- Backups -->
-        <section id="tab-backups" class="tab">
-          <div class="card">
-            <h2>Create Server Backup</h2>
-            <div class="row" style="margin:0;">
-              <input id="bk-name" placeholder="Optional snapshot name" style="flex:1;min-width:200px;" />
-              <button id="btn-create-bk" type="button" class="primary">Create Backup</button>
-            </div>
-          </div>
-          <div class="card"><h2>Saved Backups</h2><div id="backups-list"></div></div>
-        </section>
-
-        <!-- Users & Invites -->
+        <!-- 09. USERS & INVITES -->
         <section id="tab-users" class="tab">
           <div class="card">
             <h2>Active Session</h2>
@@ -601,7 +865,7 @@
           <div class="card"><h2>Allowed Users &amp; Invites</h2><div id="invites-list"></div></div>
         </section>
 
-        <!-- Live Console -->
+        <!-- 10. LIVE CONSOLE -->
         <section id="tab-console" class="tab">
           <div class="card">
             <div class="card-head">
@@ -721,9 +985,10 @@
       document.getElementById("pill-bot-text").textContent = "Disconnected";
       document.getElementById("pill-members").textContent = "0 Members";
       ["kpi-members","kpi-recs","kpi-ops","kpi-chars"].forEach(id => { document.getElementById(id).textContent = "0"; });
-      ["dash-mods","dash-bars","dash-chars","chars-list","recs-list","hosts-list","apps-list","mods-list","polls-list","rr-list","tickets-list","sec-list","backups-list","invites-list"].forEach(id => {
+      ["dash-mods","dash-bars","dash-chars","chars-list","recs-list","hosts-list","apps-list","polls-list","rr-list","tickets-list","sec-list","backups-list","invites-list"].forEach(id => {
         document.getElementById(id).innerHTML = `<div class="list-item" style="color:var(--muted);">${esc(message)}</div>`;
       });
+      document.getElementById("mods-tbody").innerHTML = `<tr><td colspan="3" style="color:var(--muted);">${esc(message)}</td></tr>`;
     }
 
     function toast(msg, err = false) {
@@ -774,6 +1039,14 @@
       if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
     }
 
+    function updateRRPreview() {
+      document.getElementById("rr-prev-title").textContent = document.getElementById("rr-title").value || "🎭 Self-Assignable Roles";
+      document.getElementById("rr-prev-desc").textContent = document.getElementById("rr-desc").value || "React below to grab or remove your roles!";
+      document.getElementById("rr-prev-emoji").textContent = document.getElementById("rr-emoji").value || "🎮";
+      const rSel = document.getElementById("rr-role");
+      document.getElementById("rr-prev-role").textContent = rSel.selectedOptions[0] ? `@${rSel.selectedOptions[0].textContent}` : "@Role";
+    }
+
     function populateSelectors() {
       const ov = overview || {};
       const chs = ov.channels || [];
@@ -789,28 +1062,38 @@
         fillSelect(id, roles, r => r.id, r => r.name, id === "rec-role" || id === "tk-role")
       );
       fillSelect("rm-member", members, m => m.id, m => `${m.name} (@${m.username})`);
+      updateRRPreview();
     }
 
-    function renderCharacterDetails(c) {
+    function renderCharacterCard(c) {
       const img = c.image_url || c.portrait_url || c.avatar_url || "icon.png";
       const maxL = charsCache.max_lives || 1;
+      const curL = Math.max(0, Number(c.lives ?? 0));
+      const hearts = "❤️".repeat(Math.min(curL, maxL)) + "🖤".repeat(Math.max(0, maxL - curL));
+      const borderCol = c.color || "#6c63ff";
       return `
-        <div class="list-item">
-          <div class="char-left">
-            <img class="char-thumb" src="${esc(img)}" alt="${esc(c.name)}" onerror="this.src='icon.png'" />
-            <div style="flex:1;min-width:200px;">
-              <strong>${esc(c.name)}</strong>
-              <span class="badge">${esc(c.status || "Alive")}</span>
-              <span class="badge">${esc(c.lives ?? 0)}/${esc(maxL)} lives</span>
-              <div style="color:var(--muted);font-size:0.78rem;margin-top:2px;">${esc(c.arc || "")}</div>
-              <div style="margin-top:6px;white-space:pre-wrap;font-size:0.82rem;">${esc(c.bio || "No bio set.")}</div>
+        <div class="char-card" style="border-top-color:${esc(borderCol)};">
+          <div>
+            <div class="char-top">
+              <img class="char-thumb" src="${esc(img)}" alt="${esc(c.name)}" onerror="this.src='icon.png'" />
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong>${esc(c.name)}</strong>
+                  <span class="badge">${esc(c.status || "Alive")}</span>
+                </div>
+                <div style="color:var(--muted);font-size:0.76rem;margin-top:2px;">${esc(c.arc || "No arc")}</div>
+                <div class="hearts" title="${curL}/${maxL} lives">${hearts} <span class="badge">${curL}/${maxL}</span></div>
+              </div>
             </div>
+            <div class="char-bio" style="margin-top:9px;">${esc(c.bio || "No bio set.")}</div>
           </div>
-          <div class="row" style="margin:0;">
+          <div class="row" style="margin-top:4px;justify-content:space-between;">
             <button class="secondary sm" onclick="openCharModal('${esc(c.id)}')">Edit Text &amp; Pic</button>
-            <button class="secondary sm" onclick="adjLives('${esc(c.id)}', 1)">+1</button>
-            <button class="secondary sm" onclick="adjLives('${esc(c.id)}', -1)">-1</button>
-            <button class="danger sm" onclick="delChar('${esc(c.id)}')">Delete</button>
+            <div class="row" style="margin:0;">
+              <button class="secondary sm" onclick="adjLives('${esc(c.id)}', 1)">+1</button>
+              <button class="secondary sm" onclick="adjLives('${esc(c.id)}', -1)">-1</button>
+              <button class="danger sm" onclick="delChar('${esc(c.id)}')">Delete</button>
+            </div>
           </div>
         </div>`;
     }
@@ -823,7 +1106,7 @@
       const claimLabel = a.claimed_by || a.claimed_by_name || a.reviewer || "";
       const detailHtml = entries.length
         ? `<div class="detail-grid">${entries.map(([k, v]) => `<div class="detail-box"><div class="detail-k">${esc(k)}</div><div>${esc(typeof v === "object" ? JSON.stringify(v) : v)}</div></div>`).join("")}</div>`
-        : `<div style="color:var(--muted);font-size:0.78rem;margin-top:6px;">No structured answers payload returned; raw: <code>${esc(JSON.stringify(a))}</code></div>`;
+        : `<div style="color:var(--muted);font-size:0.78rem;margin-top:6px;">Raw payload: <code>${esc(JSON.stringify(a))}</code></div>`;
 
       return `
         <div class="list-item">
@@ -944,11 +1227,14 @@
 
     function renderAllLists() {
       const ov = overview || {};
-      document.getElementById("chars-list").innerHTML = (charsCache.characters || []).length
-        ? charsCache.characters.map(renderCharacterDetails).join("")
+      const chars = charsCache.characters || [];
+      document.getElementById("roster-count-badge").textContent = `${chars.length} character${chars.length === 1 ? "" : "s"}`;
+      document.getElementById("chars-list").innerHTML = chars.length
+        ? chars.map(renderCharacterCard).join("")
         : `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
 
       const recs = Object.entries(ov.recordings || {});
+      document.getElementById("rec-live-badge").textContent = `${recs.length} Scheduled`;
       document.getElementById("recs-list").innerHTML = recs.length
         ? recs.map(([id, r]) => `
             <div class="list-item">
@@ -972,21 +1258,36 @@
         </div>`).join("");
 
       const mods = (ov.mod_logs || []).slice().reverse();
-      document.getElementById("mods-list").innerHTML = mods.length
-        ? mods.map(m => `<div class="list-item"><div><strong>${esc(m.target)}</strong> <span class="badge">${esc(m.action)}</span><br><span style="color:var(--muted);font-size:0.78rem;">${esc(m.reason || "")}</span></div></div>`).join("")
-        : `<div class="list-item" style="color:var(--muted);">No moderation logs.</div>`;
+      document.getElementById("mods-tbody").innerHTML = mods.length
+        ? mods.map(m => `<tr><td><strong>${esc(m.target)}</strong></td><td><span class="badge">${esc(m.action)}</span></td><td style="color:var(--muted);">${esc(m.reason || "")}</td></tr>`).join("")
+        : `<tr><td colspan="3" style="color:var(--muted);">No moderation logs.</td></tr>`;
 
       const polls = Object.entries(ov.polls || {});
       document.getElementById("polls-list").innerHTML = polls.length
-        ? polls.map(([id, p]) => `
-            <div class="list-item">
-              <strong>${esc(p.question || id)}</strong>
-              <div class="row" style="margin:0;">
-                <span class="badge">${p.closed ? "Closed" : "Open"}</span>
-                ${p.closed ? "" : `<button class="secondary sm" onclick="closePoll('${esc(id)}')">Close</button>`}
-                <button class="danger sm" onclick="delPoll('${esc(id)}')">Delete</button>
-              </div>
-            </div>`).join("")
+        ? polls.map(([id, p]) => {
+            const opts = Array.isArray(p.options) ? p.options : [];
+            const votesMap = p.votes || {};
+            const totalVotes = Object.values(votesMap).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : Number(v || 0)), 0);
+            const barsHtml = opts.map((opt, idx) => {
+              const label = typeof opt === "object" ? (opt.label || opt.text || `Option ${idx + 1}`) : String(opt);
+              const rawV = votesMap[idx] ?? votesMap[String(idx)] ?? (typeof opt === "object" ? opt.votes : 0);
+              const cnt = Array.isArray(rawV) ? rawV.length : Number(rawV || 0);
+              const pct = totalVotes ? Math.round((cnt / totalVotes) * 100) : 0;
+              return `<div class="bar-row" style="margin-top:6px;"><div class="bar-top"><span>${esc(label)}</span><span>${cnt} (${pct}%)</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+            }).join("");
+            return `
+              <div class="list-item" style="flex-direction:column;align-items:stretch;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong>${esc(p.question || id)}</strong>
+                  <div class="row" style="margin:0;">
+                    <span class="badge">${p.closed ? "Closed" : "Open"}</span>
+                    ${p.closed ? "" : `<button class="secondary sm" onclick="closePoll('${esc(id)}')">Close</button>`}
+                    <button class="danger sm" onclick="delPoll('${esc(id)}')">Delete</button>
+                  </div>
+                </div>
+                ${barsHtml}
+              </div>`;
+          }).join("")
         : `<div class="list-item" style="color:var(--muted);">No polls.</div>`;
 
       const rr = Object.entries(ov.reaction_roles || {});
@@ -1002,6 +1303,7 @@
         : `<div class="list-item" style="color:var(--muted);">No reaction role panels.</div>`;
 
       const openTickets = Object.entries((ov.tickets || {}).open || {});
+      document.getElementById("tk-open-badge").textContent = `${openTickets.length} open`;
       document.getElementById("tickets-list").innerHTML = openTickets.length
         ? openTickets.map(([chId, t]) => `
             <div class="list-item">
@@ -1315,6 +1617,9 @@
       toast("Poll posted."); await loadDashboard();
     };
 
+    ["rr-title","rr-desc","rr-emoji"].forEach(id => document.getElementById(id).addEventListener("input", updateRRPreview));
+    document.getElementById("rr-role").addEventListener("change", updateRRPreview);
+
     document.getElementById("btn-create-rr").onclick = async () => {
       await api("/api/reaction-roles", {
         method: "POST",
@@ -1396,6 +1701,7 @@
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      document.getElementById("active-tab-badge").textContent = btn.dataset.label || btn.textContent.trim();
       document.getElementById("sidebar").classList.remove("open");
       if (btn.dataset.tab === "users") loadInvites().catch(() => {});
       if (btn.dataset.tab === "applications") loadApplications().catch(() => {});
