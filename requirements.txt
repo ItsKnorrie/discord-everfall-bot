@@ -5,3 +5,4 @@ aiohttp
 python-dotenv
 pydantic
 firebase-admin
+python-multipart
