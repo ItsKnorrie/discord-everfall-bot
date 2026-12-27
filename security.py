@@ -13,7 +13,7 @@ def _parse_id(val) -> int | None:
 
 
 class SecurityManager:
-    DEFAULT_SETTINGS = {
+        DEFAULT_SETTINGS = {
         "raid_enabled": True,
         "raid_joins_threshold": 8,
         "raid_window_seconds": 15,
@@ -25,10 +25,12 @@ class SecurityManager:
         "nuke_window_seconds": 60,
         "nuke_strip_roles": True,
         "whitelist_user_ids": [],
+        "visible_role_ids": [],
         "alert_channel_id": None,
         "lockdown_active": False,
-        "lockdown_snapshots": {},  # guild_id -> {channel_id: {"send_messages": bool|None}}
+        "lockdown_snapshots": {},
     }
+
 
     def __init__(self, bot: discord.Client, config: dict, save_config_fn):
         self.bot = bot
