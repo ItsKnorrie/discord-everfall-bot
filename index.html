@@ -196,15 +196,22 @@
     button.warn { background: rgba(245, 185, 66, 0.18); border-color: rgba(245, 185, 66, 0.5); color: #ffd985; cursor: pointer; }
     button.sm { padding: 5px 9px; font-size: 0.78rem; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-    .list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 7px; font-size: 0.86rem; flex-wrap: wrap; }
+    .list-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 11px 13px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; font-size: 0.86rem; flex-wrap: wrap; }
+    .char-left { display: flex; gap: 12px; align-items: flex-start; flex: 1; min-width: 240px; }
+    .char-thumb { width: 54px; height: 54px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: var(--panel-3); flex-shrink: 0; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+    .detail-box { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 0.8rem; }
+    .detail-k { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; background: var(--panel-3); color: #c7c3ff; }
+    .badge.ok { background: rgba(34, 211, 166, 0.16); color: #7ef2cf; }
+    .badge.warn { background: rgba(245, 185, 66, 0.18); color: #ffd985; }
     .mono-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; max-height: 360px; overflow: auto; white-space: pre-wrap; color: #cbd5ff; }
     .token-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; background: rgba(34, 211, 166, 0.1); border: 1px solid rgba(34, 211, 166, 0.4); color: #9cf8dc; border-radius: 8px; padding: 10px 12px; word-break: break-all; margin-top: 10px; display: none; }
     .auth-err { color: #ff94a7; font-size: 0.82rem; min-height: 18px; margin-top: 8px; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(6, 8, 16, 0.76); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-    .modal-card { width: 100%; max-width: 500px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .modal-card { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; max-height: 90vh; overflow-y: auto; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-head h3 { margin: 0; }
 
@@ -240,58 +247,22 @@
 
       <nav id="nav" class="nav-scroll">
         <div class="nav-group-label">General</div>
-        <button type="button" class="nav-tab active" data-tab="dashboard">
-          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          Dashboard
-        </button>
-        <button type="button" class="nav-tab" data-tab="info">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>
-          Characters &amp; Lives
-        </button>
-        <button type="button" class="nav-tab" data-tab="recordings">
-          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2.5v9L17 14"/></svg>
-          Recordings
-        </button>
-        <button type="button" class="nav-tab" data-tab="applications">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M9 12h6M9 16h6M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/></svg>
-          Applications
-        </button>
+        <button type="button" class="nav-tab active" data-tab="dashboard">Dashboard</button>
+        <button type="button" class="nav-tab" data-tab="info">Characters &amp; Lives</button>
+        <button type="button" class="nav-tab" data-tab="recordings">Recordings</button>
+        <button type="button" class="nav-tab" data-tab="applications">Applications</button>
 
         <div class="nav-group-label">Features</div>
-        <button type="button" class="nav-tab" data-tab="automod">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7l-8-4z"/></svg>
-          Auto-Mod &amp; Logs
-        </button>
-        <button type="button" class="nav-tab" data-tab="polls">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
-          Polls
-        </button>
-        <button type="button" class="nav-tab" data-tab="roles">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3L20 9l-4 3.9.9 5.6L12 15.8 7.1 18.5 8 12.9 4 9l5.4-.7L12 3z"/></svg>
-          Reaction Roles
-        </button>
-        <button type="button" class="nav-tab" data-tab="tickets">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z"/></svg>
-          Tickets
-        </button>
+        <button type="button" class="nav-tab" data-tab="automod">Auto-Mod &amp; Logs</button>
+        <button type="button" class="nav-tab" data-tab="polls">Polls</button>
+        <button type="button" class="nav-tab" data-tab="roles">Reaction Roles</button>
+        <button type="button" class="nav-tab" data-tab="tickets">Tickets</button>
 
         <div class="nav-group-label">System</div>
-        <button type="button" class="nav-tab" data-tab="security">
-          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          Security &amp; Roles
-        </button>
-        <button type="button" class="nav-tab" data-tab="backups">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-          Backups
-        </button>
-        <button type="button" class="nav-tab" data-tab="users">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          Users
-        </button>
-        <button type="button" class="nav-tab" data-tab="console">
-          <svg class="ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          Live Console
-        </button>
+        <button type="button" class="nav-tab" data-tab="security">Security &amp; Roles</button>
+        <button type="button" class="nav-tab" data-tab="backups">Backups</button>
+        <button type="button" class="nav-tab" data-tab="users">Users</button>
+        <button type="button" class="nav-tab" data-tab="console">Live Console</button>
       </nav>
 
       <div class="session-card">
@@ -302,9 +273,7 @@
             <div id="user-role" class="session-role">Per-user session</div>
           </div>
         </div>
-        <button id="signout-btn" class="icon-btn" type="button" title="Sign out">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-        </button>
+        <button id="signout-btn" class="icon-btn" type="button" title="Sign out">⎋</button>
       </div>
     </aside>
 
@@ -313,7 +282,6 @@
         <div class="topbar-left">
           <button id="mobile-btn" class="icon-btn mobile-toggle" type="button">☰</button>
           <div class="top-search">
-            <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <input id="nav-search" type="search" placeholder="Search settings, modules..." />
           </div>
         </div>
@@ -334,34 +302,19 @@
           <div class="kpi-grid">
             <div class="kpi-card">
               <div class="kpi-label">Total Members</div>
-              <div class="kpi-bottom">
-                <div><div id="kpi-members" class="kpi-value">0</div><div class="kpi-sub">Connected server</div></div>
-                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 22 L16 18 L30 20 L46 11 L66 5" fill="none" stroke="#6c63ff" stroke-width="2.4" stroke-linecap="round"/></svg>
-              </div>
+              <div class="kpi-bottom"><div><div id="kpi-members" class="kpi-value">0</div><div class="kpi-sub">Connected server</div></div></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Active Recordings</div>
-              <div class="kpi-bottom">
-                <div><div id="kpi-recs" class="kpi-value">0</div><div class="kpi-sub">Scheduled shoots</div></div>
-                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 23 L18 19 L34 15 L50 12 L66 6" fill="none" stroke="#22d3a6" stroke-width="2.4" stroke-linecap="round"/></svg>
-              </div>
+              <div class="kpi-bottom"><div><div id="kpi-recs" class="kpi-value">0</div><div class="kpi-sub">Scheduled shoots</div></div></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Open Tickets &amp; Apps</div>
-              <div class="kpi-bottom">
-                <div><div id="kpi-ops" class="kpi-value">0</div><div class="kpi-sub">Active queue</div></div>
-                <svg width="68" height="28" viewBox="0 0 68 28">
-                  <rect x="4" y="14" width="6" height="12" rx="2" fill="#6c63ff"/><rect x="16" y="9" width="6" height="17" rx="2" fill="#6c63ff"/>
-                  <rect x="28" y="12" width="6" height="14" rx="2" fill="#6c63ff"/><rect x="40" y="6" width="6" height="20" rx="2" fill="#22d3a6"/>
-                  <rect x="52" y="10" width="6" height="16" rx="2" fill="#6c63ff"/>
-                </svg>
-              </div>
+              <div class="kpi-bottom"><div><div id="kpi-ops" class="kpi-value">0</div><div class="kpi-sub">Active queue</div></div></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Character Roster</div>
-              <div class="kpi-bottom">
-                <div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div>
-              </div>
+              <div class="kpi-bottom"><div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div></div>
             </div>
           </div>
 
@@ -407,7 +360,7 @@
         <section id="tab-info" class="tab">
           <div class="card">
             <div class="card-head">
-              <h2 style="margin:0;">Roster Mode &amp; Controls</h2>
+              <h2 style="margin:0;">Create Character &amp; Roster Mode</h2>
               <div class="row" style="margin:0;">
                 <button id="btn-switch-lifesmp" type="button" class="secondary sm">Switch to LifeSMP (3 Lives)</button>
                 <button id="btn-switch-hardcore" type="button" class="secondary sm">Switch to Hardcore (1 Life)</button>
@@ -421,10 +374,10 @@
               <label>Color <input id="char-color" type="color" value="#68b85b" /></label>
               <label>Portrait Image <input id="char-image" type="file" accept="image/*" /></label>
             </div>
-            <label style="margin-top:10px;">Bio <textarea id="char-bio" rows="2" placeholder="Optional character bio..."></textarea></label>
+            <label style="margin-top:10px;">Bio / Embed Text <textarea id="char-bio" rows="2" placeholder="Character lore / embed description..."></textarea></label>
             <div class="row"><button id="btn-create-char" type="button" class="primary">Create Character</button></div>
           </div>
-          <div class="card"><h2>Characters &amp; Lives</h2><div id="chars-list"></div></div>
+          <div class="card"><h2>Characters &amp; Lives (Full Embed Edit + Portrait)</h2><div id="chars-list"></div></div>
         </section>
 
         <!-- Recordings -->
@@ -481,7 +434,7 @@
               <button id="btn-refresh-apps" type="button" class="secondary">Reload Submissions</button>
             </div>
           </div>
-          <div class="card"><h2>Submissions</h2><div id="apps-list"></div></div>
+          <div class="card"><h2>Application Tickets &amp; Full Answers</h2><div id="apps-list"></div></div>
         </section>
 
         <!-- Auto-Mod -->
@@ -660,6 +613,29 @@
     </div>
   </div>
 
+  <!-- Edit Character Modal (Text + Embed Color + Portrait Upload) -->
+  <div id="char-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Edit Character Embed &amp; Portrait</h3>
+        <button id="char-modal-close" type="button" class="secondary sm">Close</button>
+      </div>
+      <input id="edit-char-id" type="hidden" />
+      <div class="grid">
+        <label>Name <input id="edit-char-name" /></label>
+        <label>Arc <input id="edit-char-arc" /></label>
+        <label>Status <input id="edit-char-status" /></label>
+        <label>Lives <input id="edit-char-lives" type="number" min="0" /></label>
+        <label>Embed Color <input id="edit-char-color" type="color" /></label>
+        <label>Replace Portrait Image <input id="edit-char-image" type="file" accept="image/*" /></label>
+      </div>
+      <label style="margin-top:10px;">Bio / Embed Text <textarea id="edit-char-bio" rows="4"></textarea></label>
+      <div class="row">
+        <button id="btn-save-char-edit" type="button" class="primary">Save Character Changes</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Per-User Session Modal -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
@@ -668,7 +644,7 @@
         <button id="auth-close" type="button" class="secondary">Close</button>
       </div>
       <div class="grid">
-        <label>API URL <input id="auth-url" placeholder="https://discord-everfall-bot.onrender.com" value="https://discord-everfall-bot.onrender.com" /></label>
+        <label>API URL <input id="auth-url" value="https://discord-everfall-bot.onrender.com" /></label>
         <label>Staff Username <input id="auth-user" placeholder="e.g. knorrie" /></label>
         <label>Staff Invite / Token <input id="auth-token" type="password" placeholder="ef_inv_..." /></label>
       </div>
@@ -677,9 +653,6 @@
         <button id="auth-login" type="button" class="primary">Start User Session</button>
         <button id="auth-clear" type="button" class="danger">Revoke / Sign Out</button>
       </div>
-      <p style="color:var(--muted);font-size:0.78rem;margin-top:10px;">
-        Requires a valid invite issued by <code>/api/auth/invites</code>. Invalid codes are rejected and will not grant staff UI access.
-      </p>
     </div>
   </div>
 
@@ -690,17 +663,17 @@
     let selectedGuildId = localStorage.getItem("everfall_guild_id") || "";
     let overview = null;
     let charsCache = { mode: "hardcore", max_lives: 1, characters: [] };
+    let appsCache = [];
     const consoleLines = [];
+
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
     function logConsole(level, msg) {
       const ts = new Date().toLocaleTimeString();
       consoleLines.push(`[${ts}] [${level}] ${msg}`);
-      if (consoleLines.length > 250) consoleLines.shift();
+      if (consoleLines.length > 300) consoleLines.shift();
       const el = document.getElementById("console-log");
-      if (el) {
-        el.textContent = consoleLines.join("\n");
-        el.scrollTop = el.scrollHeight;
-      }
+      if (el) { el.textContent = consoleLines.join("\n"); el.scrollTop = el.scrollHeight; }
     }
 
     function getSession() {
@@ -717,16 +690,14 @@
       renderSessionBadge();
     }
 
-    function setAuthError(msg = "") {
-      document.getElementById("auth-err").textContent = msg;
-    }
+    function setAuthError(msg = "") { document.getElementById("auth-err").textContent = msg; }
 
     function renderSessionBadge() {
       const s = getSession();
       document.getElementById("user-name").textContent = s?.username || "Signed Out";
       document.getElementById("user-role").textContent = s?.role ? `${s.role} • per-user` : "Click to sign in";
       document.getElementById("current-user-card").innerHTML = s
-        ? `<div><strong>${s.username}</strong> <span class="badge">${s.role}</span></div><span style="color:var(--muted);font-size:0.78rem;">${s.url}</span>`
+        ? `<div><strong>${esc(s.username)}</strong> <span class="badge">${esc(s.role)}</span></div><span style="color:var(--muted);font-size:0.78rem;">${esc(s.url)}</span>`
         : `<span style="color:var(--muted);">Signed out</span>`;
       if (s?.url) document.getElementById("auth-url").value = s.url;
       if (s?.username) document.getElementById("auth-user").value = s.username;
@@ -735,6 +706,7 @@
     function resetDashboardUI(message = "Sign in with a valid invite token.") {
       overview = null;
       charsCache = { mode: "hardcore", max_lives: 1, characters: [] };
+      appsCache = [];
       document.getElementById("bot-dot").className = "dot offline";
       document.getElementById("bot-status").textContent = "Offline";
       document.getElementById("pill-dot").className = "dot offline";
@@ -743,7 +715,7 @@
       document.getElementById("pill-members").textContent = "0 Members";
       ["kpi-members","kpi-recs","kpi-ops","kpi-chars"].forEach(id => { document.getElementById(id).textContent = "0"; });
       ["dash-mods","dash-bars","dash-chars","chars-list","recs-list","hosts-list","apps-list","mods-list","polls-list","rr-list","tickets-list","sec-list","backups-list","invites-list"].forEach(id => {
-        document.getElementById(id).innerHTML = `<div class="list-item" style="color:var(--muted);">${message}</div>`;
+        document.getElementById(id).innerHTML = `<div class="list-item" style="color:var(--muted);">${esc(message)}</div>`;
       });
     }
 
@@ -753,7 +725,7 @@
       el.className = err ? "err" : "ok";
       el.style.display = "block";
       clearTimeout(window.__t);
-      window.__t = setTimeout(() => { el.style.display = "none"; }, 3800);
+      window.__t = setTimeout(() => { el.style.display = "none"; }, 4200);
     }
 
     async function api(path, opts = {}) {
@@ -774,7 +746,7 @@
       };
       const res = await fetch(s.url.replace(/\/+$/, "") + path + q, { ...opts, headers });
       const data = await res.json().catch(() => ({}));
-      logConsole(res.ok ? "OK" : "ERR", `${method} ${path} -> ${res.status}`);
+      logConsole(res.ok ? "OK" : "ERR", `${method} ${path} -> ${res.status}${data.detail ? ` (${data.detail})` : ""}`);
       if (res.status === 401 || res.status === 403) {
         setSession(null);
         resetDashboardUI("Unauthorized — invalid or expired session.");
@@ -791,7 +763,7 @@
       if (!el) return;
       const prev = el.value;
       el.innerHTML = (includeBlank ? `<option value="">None</option>` : "") +
-        items.map(x => `<option value="${getVal(x)}">${getLabel(x)}</option>`).join("");
+        items.map(x => `<option value="${esc(getVal(x))}">${esc(getLabel(x))}</option>`).join("");
       if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
     }
 
@@ -812,30 +784,79 @@
       fillSelect("rm-member", members, m => m.id, m => `${m.name} (@${m.username})`);
     }
 
+    function renderCharacterDetails(c) {
+      const img = c.image_url || c.portrait_url || c.avatar_url || "icon.png";
+      const maxL = charsCache.max_lives || 1;
+      return `
+        <div class="list-item">
+          <div class="char-left">
+            <img class="char-thumb" src="${esc(img)}" alt="${esc(c.name)}" onerror="this.src='icon.png'" />
+            <div style="flex:1;min-width:200px;">
+              <strong>${esc(c.name)}</strong>
+              <span class="badge">${esc(c.status || "Alive")}</span>
+              <span class="badge">${esc(c.lives ?? 0)}/${esc(maxL)} lives</span>
+              <div style="color:var(--muted);font-size:0.78rem;margin-top:2px;">${esc(c.arc || "")}</div>
+              <div style="margin-top:6px;white-space:pre-wrap;font-size:0.82rem;">${esc(c.bio || "No bio set.")}</div>
+            </div>
+          </div>
+          <div class="row" style="margin:0;">
+            <button class="secondary sm" onclick="openCharModal('${esc(c.id)}')">Edit Text &amp; Pic</button>
+            <button class="secondary sm" onclick="adjLives('${esc(c.id)}', 1)">+1</button>
+            <button class="secondary sm" onclick="adjLives('${esc(c.id)}', -1)">-1</button>
+            <button class="danger sm" onclick="delChar('${esc(c.id)}')">Delete</button>
+          </div>
+        </div>`;
+    }
+
+    function renderApplicationItem(a) {
+      const answers = a.answers || a.fields || a.responses || {};
+      const entries = Array.isArray(answers)
+        ? answers.map((x, idx) => [x.label || x.question || `Field ${idx + 1}`, x.value || x.answer || ""])
+        : Object.entries(answers);
+      const claimLabel = a.claimed_by || a.claimed_by_name || a.reviewer || "";
+      const detailHtml = entries.length
+        ? `<div class="detail-grid">${entries.map(([k, v]) => `<div class="detail-box"><div class="detail-k">${esc(k)}</div><div>${esc(typeof v === "object" ? JSON.stringify(v) : v)}</div></div>`).join("")}</div>`
+        : `<div style="color:var(--muted);font-size:0.78rem;margin-top:6px;">No structured answers payload returned; raw: <code>${esc(JSON.stringify(a))}</code></div>`;
+
+      return `
+        <div class="list-item">
+          <div style="flex:1;min-width:260px;">
+            <strong>${esc(a.applicant_name || a.user_name || a.username || a.id)}</strong>
+            <span class="badge">${esc(a.status || "pending")}</span>
+            ${claimLabel ? `<span class="badge ok">Claimed by ${esc(claimLabel)}</span>` : `<span class="badge warn">Unclaimed</span>`}
+            ${detailHtml}
+            <div class="row">
+              <input id="app-note-${esc(a.id)}" value="${esc(a.note || a.review_note || "")}" placeholder="Review note..." style="flex:1;min-width:200px;" />
+            </div>
+          </div>
+          <div class="row" style="margin:0;">
+            <button class="secondary sm" onclick="claimApp('${esc(a.id)}', true)">Claim</button>
+            <button class="secondary sm" onclick="claimApp('${esc(a.id)}', false)">Unclaim</button>
+            <button class="primary sm" onclick="reviewApp('${esc(a.id)}', 'accepted')">Accept</button>
+            <button class="warn sm" onclick="reviewApp('${esc(a.id)}', 'denied')">Deny</button>
+            <button class="danger sm" onclick="delApp('${esc(a.id)}')">Delete</button>
+          </div>
+        </div>`;
+    }
+
     function renderAllLists() {
       const ov = overview || {};
-      const maxL = charsCache.max_lives || 1;
       document.getElementById("chars-list").innerHTML = (charsCache.characters || []).length
-        ? charsCache.characters.map(c => `
-            <div class="list-item">
-              <div><strong>${c.name}</strong> <span class="badge">${c.status || "Alive"}</span><br><span style="color:var(--muted);font-size:0.78rem;">${c.arc || ""}</span></div>
-              <div class="row" style="margin:0;">
-                <span class="badge">${c.lives}/${maxL}</span>
-                <button class="secondary sm" onclick="adjLives('${c.id}', 1)">+1</button>
-                <button class="secondary sm" onclick="adjLives('${c.id}', -1)">-1</button>
-                <button class="danger sm" onclick="delChar('${c.id}')">Delete</button>
-              </div>
-            </div>`).join("")
+        ? charsCache.characters.map(renderCharacterDetails).join("")
         : `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
 
       const recs = Object.entries(ov.recordings || {});
       document.getElementById("recs-list").innerHTML = recs.length
         ? recs.map(([id, r]) => `
             <div class="list-item">
-              <div><strong>${r.person || id}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${r.notes || ""}</span></div>
+              <div style="flex:1;">
+                <strong>${esc(r.person || id)}</strong> <span class="badge">${esc(r.date_time || "No date")}</span>
+                <div style="color:var(--muted);font-size:0.78rem;margin-top:3px;">${esc(r.notes || "")}</div>
+                <div style="color:var(--muted);font-size:0.74rem;margin-top:3px;">Reminder: ${esc(r.reminder_date_time || "none")} • Channel: #${esc(r.channel_id || "n/a")}</div>
+              </div>
               <div class="row" style="margin:0;">
-                <span class="badge">${r.players || 0} players</span>
-                <button class="danger sm" onclick="delRec('${id}')">Delete</button>
+                <span class="badge">${esc(r.players || 0)} players</span>
+                <button class="danger sm" onclick="delRec('${esc(id)}')">Delete</button>
               </div>
             </div>`).join("")
         : `<div class="list-item" style="color:var(--muted);">No scheduled recordings.</div>`;
@@ -843,24 +864,24 @@
       const hosts = ov.recording_hosts || [];
       document.getElementById("hosts-list").innerHTML = hosts.map((h, i) => `
         <div class="list-item">
-          <span><strong>${h.label}</strong> <span class="badge">${h.user_id || "no id"}</span></span>
+          <span><strong>${esc(h.label)}</strong> <span class="badge">${esc(h.user_id || "no id")}</span></span>
           <button class="danger sm" onclick="delHost(${i})">Remove</button>
         </div>`).join("");
 
       const mods = (ov.mod_logs || []).slice().reverse();
       document.getElementById("mods-list").innerHTML = mods.length
-        ? mods.map(m => `<div class="list-item"><div><strong>${m.target}</strong> <span class="badge">${m.action}</span><br><span style="color:var(--muted);font-size:0.78rem;">${m.reason || ""}</span></div></div>`).join("")
+        ? mods.map(m => `<div class="list-item"><div><strong>${esc(m.target)}</strong> <span class="badge">${esc(m.action)}</span><br><span style="color:var(--muted);font-size:0.78rem;">${esc(m.reason || "")}</span></div></div>`).join("")
         : `<div class="list-item" style="color:var(--muted);">No moderation logs.</div>`;
 
       const polls = Object.entries(ov.polls || {});
       document.getElementById("polls-list").innerHTML = polls.length
         ? polls.map(([id, p]) => `
             <div class="list-item">
-              <strong>${p.question || id}</strong>
+              <strong>${esc(p.question || id)}</strong>
               <div class="row" style="margin:0;">
                 <span class="badge">${p.closed ? "Closed" : "Open"}</span>
-                ${p.closed ? "" : `<button class="secondary sm" onclick="closePoll('${id}')">Close</button>`}
-                <button class="danger sm" onclick="delPoll('${id}')">Delete</button>
+                ${p.closed ? "" : `<button class="secondary sm" onclick="closePoll('${esc(id)}')">Close</button>`}
+                <button class="danger sm" onclick="delPoll('${esc(id)}')">Delete</button>
               </div>
             </div>`).join("")
         : `<div class="list-item" style="color:var(--muted);">No polls.</div>`;
@@ -869,10 +890,10 @@
       document.getElementById("rr-list").innerHTML = rr.length
         ? rr.map(([id, r]) => `
             <div class="list-item">
-              <strong>${r.title || id}</strong>
+              <strong>${esc(r.title || id)}</strong>
               <div class="row" style="margin:0;">
                 <span class="badge">${(r.mappings || []).length} roles</span>
-                <button class="danger sm" onclick="delRR('${id}')">Delete</button>
+                <button class="danger sm" onclick="delRR('${esc(id)}')">Delete</button>
               </div>
             </div>`).join("")
         : `<div class="list-item" style="color:var(--muted);">No reaction role panels.</div>`;
@@ -881,8 +902,12 @@
       document.getElementById("tickets-list").innerHTML = openTickets.length
         ? openTickets.map(([chId, t]) => `
             <div class="list-item">
-              <strong>#${chId}</strong> <span class="badge">${t.user_name || "Ticket"}</span>
-              <button class="danger sm" onclick="closeTicket('${chId}')">Close</button>
+              <div>
+                <strong>#${esc(chId)}</strong> <span class="badge">${esc(t.user_name || "Ticket")}</span>
+                ${t.claimed_by ? `<span class="badge ok">Claimed: ${esc(t.claimed_by)}</span>` : ""}
+                <div style="color:var(--muted);font-size:0.78rem;margin-top:3px;">${esc(t.topic || t.reason || "")}</div>
+              </div>
+              <button class="danger sm" onclick="closeTicket('${esc(chId)}')">Close</button>
             </div>`).join("")
         : `<div class="list-item" style="color:var(--muted);">No open tickets.</div>`;
 
@@ -905,24 +930,53 @@
       if (tk.transcript_channel_id) document.getElementById("tk-trans").value = String(tk.transcript_channel_id);
     }
 
+    function openCharModal(id) {
+      const c = (charsCache.characters || []).find(x => String(x.id) === String(id));
+      if (!c) return;
+      document.getElementById("edit-char-id").value = c.id;
+      document.getElementById("edit-char-name").value = c.name || "";
+      document.getElementById("edit-char-arc").value = c.arc || "";
+      document.getElementById("edit-char-status").value = c.status || "Alive";
+      document.getElementById("edit-char-lives").value = c.lives ?? 1;
+      document.getElementById("edit-char-color").value = c.color || "#68b85b";
+      document.getElementById("edit-char-bio").value = c.bio || "";
+      document.getElementById("edit-char-image").value = "";
+      document.getElementById("char-modal").classList.add("open");
+    }
+
+    document.getElementById("char-modal-close").onclick = () => document.getElementById("char-modal").classList.remove("open");
+
+    document.getElementById("btn-save-char-edit").onclick = async () => {
+      const id = document.getElementById("edit-char-id").value;
+      const imgFile = document.getElementById("edit-char-image").files[0];
+      const payload = {
+        name: document.getElementById("edit-char-name").value.trim(),
+        arc: document.getElementById("edit-char-arc").value.trim(),
+        status: document.getElementById("edit-char-status").value.trim(),
+        lives: Number(document.getElementById("edit-char-lives").value || 0),
+        color: document.getElementById("edit-char-color").value,
+        bio: document.getElementById("edit-char-bio").value,
+      };
+      if (imgFile) {
+        const fd = new FormData();
+        Object.entries(payload).forEach(([k, v]) => fd.append(k, String(v)));
+        fd.append("image", imgFile);
+        await api(`/api/characters/${encodeURIComponent(id)}`, { method: "PATCH", body: fd });
+      } else {
+        await api(`/api/characters/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
+      }
+      document.getElementById("char-modal").classList.remove("open");
+      toast("Character updated.");
+      await loadDashboard();
+    };
+
     async function loadApplications() {
       const status = document.getElementById("app-filter").value || "all";
       const data = await api(`/api/applications?status=${encodeURIComponent(status)}`).catch(() => ({ applications: [] }));
-      const items = data.applications || [];
-      document.getElementById("apps-list").innerHTML = items.length
-        ? items.map(a => `
-            <div class="list-item">
-              <div>
-                <strong>${a.applicant_name || a.user_name || a.id}</strong> <span class="badge">${a.status || "pending"}</span>
-                <br><span style="color:var(--muted);font-size:0.78rem;">${a.note || a.summary || ""}</span>
-              </div>
-              <div class="row" style="margin:0;">
-                <button class="primary sm" onclick="reviewApp('${a.id}', 'accepted')">Accept</button>
-                <button class="warn sm" onclick="reviewApp('${a.id}', 'denied')">Deny</button>
-                <button class="danger sm" onclick="delApp('${a.id}')">Delete</button>
-              </div>
-            </div>`).join("")
-        : `<div class="list-item" style="color:var(--muted);">No applications (${status}).</div>`;
+      appsCache = data.applications || [];
+      document.getElementById("apps-list").innerHTML = appsCache.length
+        ? appsCache.map(renderApplicationItem).join("")
+        : `<div class="list-item" style="color:var(--muted);">No applications (${esc(status)}).</div>`;
     }
 
     async function loadInvites() {
@@ -936,15 +990,7 @@
       box.innerHTML = invites.length
         ? invites.map(inv => {
             const expText = inv.never_expires ? "never" : (inv.expires_at ? new Date(inv.expires_at * 1000).toLocaleString() : "n/a");
-            return `
-              <div class="list-item">
-                <div>
-                  <strong>${inv.username}</strong>
-                  <span class="badge">${inv.role}</span>
-                  <span class="badge">${inv.revoked ? "revoked" : `expires: ${expText}`}</span>
-                </div>
-                ${inv.revoked ? "" : `<button class="danger sm" onclick="revokeInvite('${inv.username}')">Revoke</button>`}
-              </div>`;
+            return `<div class="list-item"><div><strong>${esc(inv.username)}</strong> <span class="badge">${esc(inv.role)}</span> <span class="badge">${inv.revoked ? "revoked" : `expires: ${esc(expText)}`}</span></div>${inv.revoked ? "" : `<button class="danger sm" onclick="revokeInvite('${esc(inv.username)}')">Revoke</button>`}</div>`;
           }).join("")
         : `<div class="list-item" style="color:var(--muted);">No invites created yet.</div>`;
     }
@@ -967,15 +1013,7 @@
       }
       if (bk?.backups) {
         document.getElementById("backups-list").innerHTML = bk.backups.length
-          ? bk.backups.map(b => `
-              <div class="list-item">
-                <div><strong>${b.name || b.id}</strong> <span class="badge">${b.created_by || "Backup"}</span></div>
-                <div class="row" style="margin:0;">
-                  <button class="secondary sm" onclick="restoreBk('${b.id}', true)">Dry Run</button>
-                  <button class="warn sm" onclick="restoreBk('${b.id}', false)">Restore</button>
-                  <button class="danger sm" onclick="delBk('${b.id}')">Delete</button>
-                </div>
-              </div>`).join("")
+          ? bk.backups.map(b => `<div class="list-item"><div><strong>${esc(b.name || b.id)}</strong> <span class="badge">${esc(b.created_by || "Backup")}</span></div><div class="row" style="margin:0;"><button class="secondary sm" onclick="restoreBk('${esc(b.id)}', true)">Dry Run</button><button class="warn sm" onclick="restoreBk('${esc(b.id)}', false)">Restore</button><button class="danger sm" onclick="delBk('${esc(b.id)}')">Delete</button></div></div>`).join("")
           : `<div class="list-item" style="color:var(--muted);">No backups saved.</div>`;
       }
       await loadApplications();
@@ -991,9 +1029,7 @@
         document.getElementById("console-meta").textContent =
           `status=${h.status || res.status} | bot_ready=${!!h.bot_ready} | bot=${h.bot_name || "n/a"} | guilds=${h.guilds ?? 0}`;
         logConsole("HEALTH", JSON.stringify(h));
-      } catch (err) {
-        logConsole("ERR", `health check failed: ${err.message}`);
-      }
+      } catch (err) { logConsole("ERR", `health check failed: ${err.message}`); }
     }
 
     async function loadDashboard() {
@@ -1019,8 +1055,7 @@
       sel.innerHTML = "";
       (overview.guilds || []).forEach(g => {
         const o = document.createElement("option");
-        o.value = g.id; o.textContent = g.name;
-        sel.appendChild(o);
+        o.value = g.id; o.textContent = g.name; sel.appendChild(o);
       });
       if (overview.guild_id) { sel.value = overview.guild_id; selectedGuildId = overview.guild_id; }
 
@@ -1030,7 +1065,7 @@
 
       const mods = (overview.mod_logs || []).slice(-4).reverse();
       document.getElementById("dash-mods").innerHTML = mods.length
-        ? mods.map(m => `<div class="list-item"><div><strong>${m.target}</strong> <span class="badge">${m.action}</span><br><span style="color:var(--muted);font-size:0.78rem;">${m.reason}</span></div></div>`).join("")
+        ? mods.map(m => `<div class="list-item"><div><strong>${esc(m.target)}</strong> <span class="badge">${esc(m.action)}</span><br><span style="color:var(--muted);font-size:0.78rem;">${esc(m.reason)}</span></div></div>`).join("")
         : `<div class="list-item" style="color:var(--muted);">No recent moderation actions.</div>`;
 
       const bars = [
@@ -1050,7 +1085,7 @@
       document.getElementById("pill-mode").textContent = isLife ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
       document.getElementById("qt-life").checked = isLife;
       document.getElementById("dash-chars").innerHTML = (charsCache.characters || []).slice(0, 4).map(c =>
-        `<div class="list-item"><span><strong>${c.name}</strong></span><span class="badge">${c.lives}/${charsCache.max_lives}</span></div>`
+        `<div class="list-item"><span><strong>${esc(c.name)}</strong></span><span class="badge">${esc(c.lives)}/${esc(charsCache.max_lives)}</span></div>`
       ).join("") || `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
 
       populateSelectors();
@@ -1059,24 +1094,33 @@
       await pingHealth();
     }
 
-    // Actions
-    async function adjLives(id, delta) { await api(`/api/characters/${id}/lives`, { method: "POST", body: JSON.stringify({ delta }) }); toast("Lives updated."); await loadDashboard(); }
-    async function delChar(id) { await api(`/api/characters/${id}`, { method: "DELETE" }); toast("Character deleted."); await loadDashboard(); }
-    async function delRec(id) { await api(`/api/recordings/${id}`, { method: "DELETE" }); toast("Recording removed."); await loadDashboard(); }
+    async function adjLives(id, delta) { await api(`/api/characters/${encodeURIComponent(id)}/lives`, { method: "POST", body: JSON.stringify({ delta }) }); toast("Lives updated."); await loadDashboard(); }
+    async function delChar(id) { await api(`/api/characters/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Character deleted."); await loadDashboard(); }
+    async function delRec(id) { await api(`/api/recordings/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Recording removed."); await loadDashboard(); }
     async function delHost(i) { await api(`/api/recording-hosts/${i}`, { method: "DELETE" }); toast("Host removed."); await loadDashboard(); }
-    async function reviewApp(id, status) { await api(`/api/applications/${id}/review`, { method: "POST", body: JSON.stringify({ status, note: "Reviewed via dashboard" }) }); toast(`Application ${status}.`); await loadApplications(); }
-    async function delApp(id) { await api(`/api/applications/${id}`, { method: "DELETE" }); toast("Application deleted."); await loadApplications(); }
-    async function closePoll(id) { await api(`/api/polls/${id}/close`, { method: "POST" }); toast("Poll closed."); await loadDashboard(); }
-    async function delPoll(id) { await api(`/api/polls/${id}`, { method: "DELETE" }); toast("Poll deleted."); await loadDashboard(); }
-    async function delRR(id) { await api(`/api/reaction-roles/${id}`, { method: "DELETE" }); toast("Panel deleted."); await loadDashboard(); }
-    async function closeTicket(chId) { await api(`/api/tickets/${chId}/close`, { method: "POST" }); toast("Ticket closed."); await loadDashboard(); }
+    async function claimApp(id, claim) {
+      await api(`/api/applications/${encodeURIComponent(id)}/${claim ? "claim" : "unclaim"}`, { method: "POST" });
+      toast(claim ? "Application claimed." : "Claim released.");
+      await loadApplications();
+    }
+    async function reviewApp(id, status) {
+      const note = document.getElementById(`app-note-${CSS.escape(id)}`)?.value || "Reviewed via dashboard";
+      await api(`/api/applications/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ status, note }) });
+      toast(`Application ${status}.`);
+      await loadApplications();
+    }
+    async function delApp(id) { await api(`/api/applications/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Application deleted."); await loadApplications(); }
+    async function closePoll(id) { await api(`/api/polls/${encodeURIComponent(id)}/close`, { method: "POST" }); toast("Poll closed."); await loadDashboard(); }
+    async function delPoll(id) { await api(`/api/polls/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Poll deleted."); await loadDashboard(); }
+    async function delRR(id) { await api(`/api/reaction-roles/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Panel deleted."); await loadDashboard(); }
+    async function closeTicket(chId) { await api(`/api/tickets/${encodeURIComponent(chId)}/close`, { method: "POST" }); toast("Ticket closed."); await loadDashboard(); }
     async function revokeInvite(user) { await api(`/api/auth/invites/${encodeURIComponent(user)}/revoke`, { method: "POST" }); toast(`Revoked ${user}.`); await loadInvites(); }
     async function restoreBk(id, dryRun) {
-      const r = await api(`/api/backups/${id}/restore`, { method: "POST", body: JSON.stringify({ restore_roles: true, restore_channels: true, restore_overwrites: true, dry_run: dryRun }) });
+      const r = await api(`/api/backups/${encodeURIComponent(id)}/restore`, { method: "POST", body: JSON.stringify({ restore_roles: true, restore_channels: true, restore_overwrites: true, dry_run: dryRun }) });
       toast(dryRun ? `Dry run: ${JSON.stringify(r)}` : "Backup restored.");
       await loadSecondaryTabs();
     }
-    async function delBk(id) { await api(`/api/backups/${id}`, { method: "DELETE" }); toast("Backup deleted."); await loadSecondaryTabs(); }
+    async function delBk(id) { await api(`/api/backups/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Backup deleted."); await loadSecondaryTabs(); }
 
     document.getElementById("btn-switch-lifesmp").onclick = async () => { await api("/api/characters/switch-lifesmp", { method: "POST" }); toast("Switched to LifeSMP."); await loadDashboard(); };
     document.getElementById("btn-switch-hardcore").onclick = async () => { await api("/api/characters/switch-hardcore", { method: "POST" }); toast("Switched to Hardcore."); await loadDashboard(); };
@@ -1113,11 +1157,7 @@
     document.getElementById("btn-add-host").onclick = async () => {
       await api("/api/recording-hosts", {
         method: "POST",
-        body: JSON.stringify({
-          label: document.getElementById("host-label").value.trim(),
-          user_id: document.getElementById("host-uid").value.trim(),
-          color: document.getElementById("host-color").value,
-        }),
+        body: JSON.stringify({ label: document.getElementById("host-label").value.trim(), user_id: document.getElementById("host-uid").value.trim(), color: document.getElementById("host-color").value }),
       });
       toast("Host added."); await loadDashboard();
     };
@@ -1125,12 +1165,7 @@
     document.getElementById("btn-post-app-panel").onclick = async () => {
       await api("/api/applications/panel", {
         method: "POST",
-        body: JSON.stringify({
-          channel_id: document.getElementById("app-channel").value,
-          title: document.getElementById("app-title").value.trim(),
-          description: document.getElementById("app-desc").value.trim(),
-          color: document.getElementById("app-color").value,
-        }),
+        body: JSON.stringify({ channel_id: document.getElementById("app-channel").value, title: document.getElementById("app-title").value.trim(), description: document.getElementById("app-desc").value.trim(), color: document.getElementById("app-color").value }),
       });
       toast("Application panel posted.");
     };
@@ -1151,8 +1186,7 @@
           max_mentions: Number(document.getElementById("am-mentions").value || 5),
           max_lines: Number(document.getElementById("am-lines").value || 12),
           caps_percent: Number(document.getElementById("am-caps").value || 75),
-          spam_messages: am.spam_messages ?? 5,
-          spam_seconds: am.spam_seconds ?? 6,
+          spam_messages: am.spam_messages ?? 5, spam_seconds: am.spam_seconds ?? 6,
           warn_threshold: Number(document.getElementById("am-warn").value || 3),
           timeout_minutes: Number(document.getElementById("am-timeout").value || 10),
         }),
@@ -1190,14 +1224,7 @@
     };
 
     document.getElementById("btn-save-tk").onclick = async () => {
-      await api("/api/tickets/settings", {
-        method: "POST",
-        body: JSON.stringify({
-          category_id: document.getElementById("tk-cat").value || null,
-          staff_role_id: document.getElementById("tk-role").value || null,
-          transcript_channel_id: document.getElementById("tk-trans").value || null,
-        }),
-      });
+      await api("/api/tickets/settings", { method: "POST", body: JSON.stringify({ category_id: document.getElementById("tk-cat").value || null, staff_role_id: document.getElementById("tk-role").value || null, transcript_channel_id: document.getElementById("tk-trans").value || null }) });
       toast("Ticket settings saved."); await loadDashboard();
     };
     document.getElementById("btn-post-tk").onclick = async () => {
@@ -1212,13 +1239,10 @@
           raid_enabled: override.raid_enabled ?? document.getElementById("sec-raid-on").checked,
           raid_joins_threshold: Number(document.getElementById("sec-raid-n").value || 8),
           raid_window_seconds: Number(document.getElementById("sec-raid-w").value || 15),
-          raid_min_account_days: 3,
-          raid_action: "lockdown",
+          raid_min_account_days: 3, raid_action: "lockdown",
           nuke_enabled: override.nuke_enabled ?? document.getElementById("sec-nuke-on").checked,
           nuke_threshold: Number(document.getElementById("sec-nuke-n").value || 3),
-          nuke_window_seconds: 60,
-          nuke_strip_roles: true,
-          whitelist_user_ids: [],
+          nuke_window_seconds: 60, nuke_strip_roles: true, whitelist_user_ids: [],
           alert_channel_id: document.getElementById("sec-alert-ch").value || null,
         }),
       });
@@ -1227,32 +1251,19 @@
     document.getElementById("btn-save-sec").onclick = () => saveSecurityFromUI().catch(e => toast(e.message, true));
     document.getElementById("btn-lockdown").onclick = async () => { await api("/api/security/lockdown", { method: "POST" }); toast("Lockdown activated."); };
     document.getElementById("btn-unlockdown").onclick = async () => { await api("/api/security/unlockdown", { method: "POST" }); toast("Lockdown lifted."); };
-    document.getElementById("btn-add-role").onclick = async () => {
-      const rId = document.getElementById("rm-role").value;
-      const uId = document.getElementById("rm-member").value;
-      await api(`/api/security/roles/${rId}/members`, { method: "POST", body: JSON.stringify({ user_id: uId }) });
-      toast("Role assigned.");
-    };
-    document.getElementById("btn-rem-role").onclick = async () => {
-      const rId = document.getElementById("rm-role").value;
-      const uId = document.getElementById("rm-member").value;
-      await api(`/api/security/roles/${rId}/members/${uId}`, { method: "DELETE" });
-      toast("Role removed.");
-    };
-
-    document.getElementById("btn-create-bk").onclick = async () => {
-      await api("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("bk-name").value.trim() }) });
-      toast("Backup created."); await loadSecondaryTabs();
-    };
+    document.getElementById("btn-add-role").onclick = async () => { await api(`/api/security/roles/${document.getElementById("rm-role").value}/members`, { method: "POST", body: JSON.stringify({ user_id: document.getElementById("rm-member").value }) }); toast("Role assigned."); };
+    document.getElementById("btn-rem-role").onclick = async () => { await api(`/api/security/roles/${document.getElementById("rm-role").value}/members/${document.getElementById("rm-member").value}`, { method: "DELETE" }); toast("Role removed."); };
+    document.getElementById("btn-create-bk").onclick = async () => { await api("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("bk-name").value.trim() }) }); toast("Backup created."); await loadSecondaryTabs(); };
 
     document.getElementById("btn-create-invite").onclick = async () => {
-      const username = document.getElementById("inv-user").value.trim().toLowerCase();
-      const role = document.getElementById("inv-role").value;
-      const ttl_hours = Number(document.getElementById("inv-ttl").value || 168);
-      const never_expires = document.getElementById("inv-never").checked;
       const res = await api("/api/auth/invites", {
         method: "POST",
-        body: JSON.stringify({ username, role, ttl_hours, never_expires }),
+        body: JSON.stringify({
+          username: document.getElementById("inv-user").value.trim().toLowerCase(),
+          role: document.getElementById("inv-role").value,
+          ttl_hours: Number(document.getElementById("inv-ttl").value || 168),
+          never_expires: document.getElementById("inv-never").checked,
+        }),
       });
       const box = document.getElementById("new-invite-token");
       box.style.display = "block";
@@ -1261,25 +1272,16 @@
       await loadInvites();
     };
     document.getElementById("btn-refresh-invites").onclick = () => loadInvites().catch(e => toast(e.message, true));
-
     document.getElementById("btn-ping-health").onclick = () => pingHealth();
     document.getElementById("btn-poll-now").onclick = () => loadDashboard().catch(e => toast(e.message, true));
-    document.getElementById("btn-clear-console").onclick = () => {
-      consoleLines.length = 0;
-      document.getElementById("console-log").textContent = "";
-    };
+    document.getElementById("btn-clear-console").onclick = () => { consoleLines.length = 0; document.getElementById("console-log").textContent = ""; };
 
-    // Quick toggles
     document.getElementById("qt-am").onchange = e => saveAutoModFromUI({ enabled: e.target.checked }).catch(err => toast(err.message, true));
     document.getElementById("qt-inv").onchange = e => saveAutoModFromUI({ block_invites: e.target.checked }).catch(err => toast(err.message, true));
     document.getElementById("qt-raid").onchange = e => saveSecurityFromUI({ raid_enabled: e.target.checked }).catch(err => toast(err.message, true));
     document.getElementById("qt-nuke").onchange = e => saveSecurityFromUI({ nuke_enabled: e.target.checked }).catch(err => toast(err.message, true));
-    document.getElementById("qt-life").onchange = async e => {
-      await api(e.target.checked ? "/api/characters/switch-lifesmp" : "/api/characters/switch-hardcore", { method: "POST" });
-      toast("Mode updated."); await loadDashboard();
-    };
+    document.getElementById("qt-life").onchange = async e => { await api(e.target.checked ? "/api/characters/switch-lifesmp" : "/api/characters/switch-hardcore", { method: "POST" }); toast("Mode updated."); await loadDashboard(); };
 
-    // Navigation & Auth
     document.getElementById("nav").addEventListener("click", e => {
       const btn = e.target.closest(".nav-tab");
       if (!btn) return;
@@ -1295,17 +1297,10 @@
 
     document.getElementById("nav-search").oninput = e => {
       const q = e.target.value.trim().toLowerCase();
-      document.querySelectorAll(".nav-tab").forEach(b => {
-        b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "flex" : "none";
-      });
+      document.querySelectorAll(".nav-tab").forEach(b => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "flex" : "none"; });
     };
 
-    document.getElementById("guild-select").onchange = e => {
-      selectedGuildId = e.target.value;
-      localStorage.setItem("everfall_guild_id", selectedGuildId);
-      loadDashboard().catch(err => toast(err.message, true));
-    };
-
+    document.getElementById("guild-select").onchange = e => { selectedGuildId = e.target.value; localStorage.setItem("everfall_guild_id", selectedGuildId); loadDashboard().catch(err => toast(err.message, true)); };
     document.getElementById("mobile-btn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
     document.getElementById("open-auth").onclick = () => { setAuthError(""); document.getElementById("auth-modal").classList.add("open"); };
     document.getElementById("open-auth-top").onclick = () => { setAuthError(""); document.getElementById("auth-modal").classList.add("open"); };
@@ -1316,23 +1311,14 @@
       const username = document.getElementById("auth-user").value.trim().toLowerCase();
       const token = document.getElementById("auth-token").value.trim();
       setAuthError("");
-      if (!url || !username || !token) {
-        setAuthError("Fill URL, username, and invite token.");
-        return toast("Fill URL, username, and token.", true);
-      }
+      if (!url || !username || !token) { setAuthError("Fill URL, username, and invite token."); return toast("Fill URL, username, and token.", true); }
       try {
-        const res = await fetch(url + "/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, token }),
-        });
+        const res = await fetch(url + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, token }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok || !data.session_token) {
-          setSession(null);
-          resetDashboardUI("Unauthorized — invalid invite token.");
+          setSession(null); resetDashboardUI("Unauthorized — invalid invite token.");
           const msg = data.detail || `Invalid invite token (${res.status}).`;
-          setAuthError(msg);
-          logConsole("AUTH", `login failed (${res.status}) for ${username}`);
+          setAuthError(msg); logConsole("AUTH", `login failed (${res.status}) for ${username}`);
           return toast(msg, true);
         }
         setSession({ url, username: data.username || username, role: data.role, token: data.session_token });
@@ -1342,32 +1328,16 @@
         await loadDashboard();
         toast("Session started.");
       } catch (err) {
-        setSession(null);
-        resetDashboardUI("Could not reach backend.");
-        setAuthError(err.message || "Network error.");
-        toast(err.message, true);
+        setSession(null); resetDashboardUI("Could not reach backend."); setAuthError(err.message || "Network error."); toast(err.message, true);
       }
     };
 
     document.getElementById("signout-btn").onclick = () => { setSession(null); resetDashboardUI("Signed out."); toast("Signed out."); };
-    document.getElementById("auth-clear").onclick = async () => {
-      try { await api("/api/auth/logout", { method: "POST" }); } catch {}
-      setSession(null); resetDashboardUI("Session cleared."); setAuthError("Signed out."); toast("Session cleared.");
-    };
-
-    setInterval(() => {
-      if (document.getElementById("tab-console").classList.contains("active") && getSession()?.token) {
-        pingHealth();
-      }
-    }, 15000);
+    document.getElementById("auth-clear").onclick = async () => { try { await api("/api/auth/logout", { method: "POST" }); } catch {} setSession(null); resetDashboardUI("Session cleared."); setAuthError("Signed out."); toast("Session cleared."); };
 
     renderSessionBadge();
     if (getSession()?.token) {
-      loadDashboard().catch(() => {
-        setSession(null);
-        resetDashboardUI("Session expired. Sign in again.");
-        document.getElementById("auth-modal").classList.add("open");
-      });
+      loadDashboard().catch(() => { setSession(null); resetDashboardUI("Session expired. Sign in again."); document.getElementById("auth-modal").classList.add("open"); });
     } else {
       resetDashboardUI("Sign in with a valid invite token.");
       document.getElementById("auth-modal").classList.add("open");
