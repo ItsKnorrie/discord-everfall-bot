@@ -5,307 +5,251 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 import discord
-from fastapi import FastAPI, Header, HTTPException, Depends, Request
+from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
-
-DASHBOARD_KEY = os.getenv("DASHBOARD_KEY", "").strip()
-ALLOWED_ORIGINS = [
-    "https://itsknorrie.github.io",
-    "http://localhost:3000",
-    "http://localhost:5500",
-    "http://127.0.0.1:5500",
-]
-
-
-def verify_key(x_dashboard_key: str | None = Header(default=None)):
-    if not DASHBOARD_KEY or x_dashboard_key != DASHBOARD_KEY:
-        raise HTTPException(status_code=401, detail="Invalid or missing dashboard key")
-
-
-def _to_int_id(value: str | int | None) -> int | None:
-    if value is None:
-        return None
-    s = str(value).strip()
-    if not s:
-        return None
-    try:
-        return int(s)
-    except ValueError:
-        return None
-
-
-def _cors_headers(request: Request) -> dict[str, str]:
-    origin = request.headers.get("origin", "")
-    allow_origin = origin if origin in ALLOWED_ORIGINS else "*"
-    return {
-        "Access-Control-Allow-Origin": allow_origin,
-        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, X-Dashboard-Key, Authorization",
-        "Vary": "Origin",
-    }
-
-
-def _normalize_rr_panel(panel: dict) -> dict:
-    raw_list = panel.get("mappings") or panel.get("roles") or panel.get("entries") or []
-    norm = []
-    for item in raw_list:
-        if not isinstance(item, dict):
-            continue
-        rid = _to_int_id(item.get("role_id") or item.get("id"))
-        emoji = str(item.get("emoji", "")).strip()
-        if emoji and rid:
-            norm.append({"emoji": emoji, "role_id": str(rid)})
-    out = dict(panel)
-    out["mappings"] = norm
-    return out
-
-
-class YouTubeChannelPayload(BaseModel):
-    channel_id: str | int
-
-
-class YouTubeAddPayload(BaseModel):
-    query: str
-
-
-class FaqPayload(BaseModel):
-    keywords: list[str]
-    answer: str
-
-
-class RecordingPayload(BaseModel):
-    channel_id: str | int
-    person: str
-    date_time: str
-    reminder_date_time: str | None = None
-    players: int = 0
-    notes: str = ""
-    ping_role_id: str | int | None = None
-    as_much_as_possible: bool = False
-    color: str | None = None
-
-
-class RecordingHostPayload(BaseModel):
-    user_id: str = ""
-    label: str
-    color: str = "#68b85b"
-
-
-class TicketSettingsPayload(BaseModel):
-    category_id: str | int | None = None
-    staff_role_id: str | int | None = None
-    transcript_channel_id: str | int | None = None
-
-
-class TicketPanelPayload(BaseModel):
-    channel_id: str | int
-    title: str = "🎫 Support Tickets"
-    description: str = "Need help, want to report an issue, or apply? Click below to open a private ticket."
-
-
-class ReactionRoleCreatePayload(BaseModel):
-    channel_id: str | int
-    title: str = "🎭 Self-Assignable Roles"
-    description: str = "React below to grab or remove your roles!"
-    mappings: list[dict]
-
-
-class PollCreatePayload(BaseModel):
-    channel_id: str | int
-    question: str
-    options: list[str]
-    allow_multiple: bool = False
-    duration_minutes: int = 0
 
 
 def create_api(
-    bot: discord.Client,
+    bot,
     config: dict,
-    save_config_fn,
-    resolve_yt_fn,
-    recording_view_cls,
-    default_tz: str,
+    save_config,
+    resolve_youtube_channel,
+    RecordingView,
+    default_tz: str = "Europe/Brussels",
     ticket_manager=None,
     reaction_role_manager=None,
     automod_manager=None,
     poll_manager=None,
+    security_manager=None,
 ) -> FastAPI:
     app = FastAPI(title="Everfall Bot API")
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=ALLOWED_ORIGINS + ["*"],
-        allow_credentials=False,
+        allow_origins=["*"],
+        allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    @app.exception_handler(HTTPException)
-    async def http_exception_handler(request: Request, exc: HTTPException):
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"detail": exc.detail},
-            headers=_cors_headers(request),
-        )
+    api_secret = os.getenv("DASHBOARD_API_KEY", "").strip()
 
-    @app.exception_handler(Exception)
-    async def unhandled_exception_handler(request: Request, exc: Exception):
-        return JSONResponse(
-            status_code=500,
-            content={"detail": f"Server error: {exc}"},
-            headers=_cors_headers(request),
-        )
+    async def verify_auth(authorization: str | None = Header(default=None)):
+        if not api_secret:
+            return
+        if not authorization or authorization.replace("Bearer ", "").strip() != api_secret:
+            raise HTTPException(status_code=401, detail="Unauthorized")
 
-    @app.options("/{rest_of_path:path}")
-    async def preflight(rest_of_path: str, request: Request):
-        return Response(status_code=204, headers=_cors_headers(request))
+    def _get_guild() -> discord.Guild:
+        if not bot.guilds:
+            raise HTTPException(status_code=404, detail="Bot is not connected to any Discord server")
+        return bot.guilds[0]
 
-    @app.get("/favicon.ico")
-    def favicon():
-        return Response(status_code=204)
+    # --- Pydantic Schemas ---
+    class YoutubeChannelPayload(BaseModel):
+        channel_id: str | None = None
 
-    async def resolve_text_channel(raw_id: str | int):
-        cid = _to_int_id(raw_id)
-        if cid is None:
-            return None
-        ch = bot.get_channel(cid)
-        if ch is None:
-            try:
-                ch = await bot.fetch_channel(cid)
-            except Exception:
-                return None
-        return ch if isinstance(ch, discord.TextChannel) else None
+    class YoutubeAddPayload(BaseModel):
+        query: str
 
+    class FaqAddPayload(BaseModel):
+        keywords: list[str]
+        answer: str
+
+    class RecordingPostPayload(BaseModel):
+        channel_id: str
+        person: str
+        date_time: str
+        reminder_date_time: str | None = None
+        players: int = 0
+        notes: str = ""
+        ping_role_id: str | None = None
+        as_much_as_possible: bool = False
+        color: str = "#68b85b"
+
+    class RecordingHostsPayload(BaseModel):
+        hosts: list[dict]
+
+    class TicketSettingsPayload(BaseModel):
+        category_id: str | None = None
+        staff_role_id: str | None = None
+        transcript_channel_id: str | None = None
+
+    class TicketPanelPayload(BaseModel):
+        channel_id: str
+        title: str = "🎫 Support Tickets"
+        description: str = "Click the button below to open a private ticket with staff."
+
+    class ReactionRolePayload(BaseModel):
+        channel_id: str
+        message_id: str | None = None
+        title: str = "🎭 Self-Assign Roles"
+        description: str = "React below to grab or remove your roles!"
+        mappings: list[dict]  # [{"emoji": "🌿", "role_id": "..."}]
+
+    class AutoModPayload(BaseModel):
+        enabled: bool = True
+        log_channel_id: str | None = None
+        block_invites: bool = True
+        block_links: bool = False
+        allowed_domains: list[str] = []
+        banned_words: list[str] = []
+        spam_threshold: int = 5
+        spam_window_seconds: int = 6
+        max_mentions: int = 5
+        max_caps_percent: int = 80
+        timeout_after_warnings: int = 3
+        timeout_minutes: int = 10
+
+    class PollCreatePayload(BaseModel):
+        channel_id: str
+        question: str
+        options: list[str]
+        allow_multiple: bool = False
+        duration_minutes: int = 0
+
+    class SecuritySettingsPayload(BaseModel):
+        raid_enabled: bool = True
+        raid_joins_threshold: int = 8
+        raid_window_seconds: int = 15
+        raid_min_account_days: int = 3
+        raid_action: str = "lockdown"
+        nuke_enabled: bool = True
+        nuke_threshold: int = 3
+        nuke_window_seconds: int = 60
+        nuke_strip_roles: bool = True
+        whitelist_user_ids: list[str] = []
+        alert_channel_id: str | None = None
+
+    class VisibleRolesPayload(BaseModel):
+        role_ids: list[str]
+
+    # --- Health & Guild Metadata ---
+    @app.get("/")
     @app.get("/health")
-    def health():
-        return {"ok": True, "ready": bot.is_ready()}
-
-    @app.get("/api/overview")
-    def overview(_=Depends(verify_key)):
-        guild = bot.guilds[0] if bot.guilds else None
-        channels = []
-        roles = []
-        categories = []
-        members = []
-        if guild:
-            channels = [{"id": str(c.id), "name": c.name} for c in guild.text_channels]
-            categories = [{"id": str(c.id), "name": c.name} for c in guild.categories]
-            roles = [
-                {"id": str(r.id), "name": r.name}
-                for r in sorted(guild.roles, key=lambda x: x.position, reverse=True)
-                if not r.is_default() and not r.managed
-            ]
-            members = [
-                {"id": str(m.id), "name": m.display_name, "username": m.name}
-                for m in guild.members
-                if not m.bot
-            ]
-
+    async def health():
         return {
-            "bot_name": str(bot.user) if bot.user else "Connecting...",
-            "guild_name": guild.name if guild else "No server",
-            "member_count": guild.member_count if guild else 0,
+            "status": "ok",
+            "bot_ready": bot.is_ready(),
+            "bot_user": str(bot.user) if bot.user else None,
+            "guilds": len(bot.guilds),
+        }
+
+    @app.get("/api/guild", dependencies=[Depends(verify_auth)])
+    async def get_guild_info():
+        guild = _get_guild()
+        channels = [
+            {"id": str(c.id), "name": c.name, "category": c.category.name if c.category else None}
+            for c in sorted(guild.text_channels, key=lambda x: x.position)
+        ]
+        categories = [
+            {"id": str(c.id), "name": c.name}
+            for c in sorted(guild.categories, key=lambda x: x.position)
+        ]
+        roles = [
+            {
+                "id": str(r.id),
+                "name": r.name,
+                "color": f"#{r.color.value:06x}" if r.color.value else "#68b85b",
+                "managed": r.managed,
+            }
+            for r in sorted(guild.roles, key=lambda x: x.position, reverse=True)
+            if not r.is_default()
+        ]
+        members = [
+            {"id": str(m.id), "name": m.display_name, "username": m.name, "bot": m.bot}
+            for m in sorted(guild.members, key=lambda x: x.display_name.lower())
+            if not m.bot
+        ]
+        return {
+            "guild": {"id": str(guild.id), "name": guild.name, "member_count": guild.member_count},
             "channels": channels,
             "categories": categories,
             "roles": roles,
             "members": members,
-            "youtube_channel_id": str(config["youtube_channel_id"]) if config.get("youtube_channel_id") else "",
-            "youtubers": config.get("youtubers", {}),
-            "faqs": config.get("faqs", []),
-            "recording_hosts": config.get("recording_hosts", []),
-            "recordings": config.get("recordings", {}),
-            "tickets": config.get("tickets", {}),
-            "reaction_roles": {
-                str(mid): _normalize_rr_panel(p if isinstance(p, dict) else {})
-                for mid, p in (config.get("reaction_roles") or {}).items()
-            },
-            "polls": config.get("polls", {}),
-            "mod_logs": (config.get("mod_logs") or [])[-30:],
-            "automod": config.get("automod", {}),
         }
 
     # --- YouTube ---
-    @app.post("/api/youtube/channel")
-    def set_yt_channel(payload: YouTubeChannelPayload, _=Depends(verify_key)):
-        cid = _to_int_id(payload.channel_id)
-        if cid is None:
-            raise HTTPException(status_code=400, detail="Invalid channel ID")
-        config["youtube_channel_id"] = cid
-        save_config_fn(config)
-        return {"ok": True}
+    @app.get("/api/youtube", dependencies=[Depends(verify_auth)])
+    async def get_youtube():
+        return {
+            "youtube_channel_id": str(config.get("youtube_channel_id")) if config.get("youtube_channel_id") else None,
+            "youtubers": config.get("youtubers", {}),
+        }
 
-    @app.post("/api/youtube/add")
-    async def add_youtuber(payload: YouTubeAddPayload, _=Depends(verify_key)):
+    @app.post("/api/youtube/channel", dependencies=[Depends(verify_auth)])
+    async def set_youtube_channel(payload: YoutubeChannelPayload):
+        config["youtube_channel_id"] = int(payload.channel_id) if payload.channel_id else None
+        save_config(config)
+        return {"ok": True, "youtube_channel_id": config["youtube_channel_id"]}
+
+    @app.post("/api/youtube/add", dependencies=[Depends(verify_auth)])
+    async def add_youtuber(payload: YoutubeAddPayload):
         async with aiohttp.ClientSession() as session:
-            cid, name = await resolve_yt_fn(session, payload.query)
+            cid, name = await resolve_youtube_channel(session, payload.query)
         if not cid:
-            raise HTTPException(status_code=400, detail="Could not resolve YouTube channel")
+            raise HTTPException(status_code=404, detail="YouTube channel not found")
         config.setdefault("youtubers", {})[cid] = {"name": name, "last_video_id": None}
-        save_config_fn(config)
+        save_config(config)
         return {"ok": True, "channel_id": cid, "name": name}
 
-    @app.delete("/api/youtube/{channel_id}")
-    def remove_youtuber(channel_id: str, _=Depends(verify_key)):
-        if channel_id not in config.get("youtubers", {}):
+    @app.delete("/api/youtube/{channel_id}", dependencies=[Depends(verify_auth)])
+    async def delete_youtuber(channel_id: str):
+        youtubers = config.get("youtubers", {})
+        if channel_id not in youtubers:
             raise HTTPException(status_code=404, detail="Channel not tracked")
-        config["youtubers"].pop(channel_id)
-        save_config_fn(config)
-        return {"ok": True}
+        removed = youtubers.pop(channel_id)
+        save_config(config)
+        return {"ok": True, "removed": removed}
 
     # --- FAQs ---
-    @app.post("/api/faqs")
-    def add_faq(payload: FaqPayload, _=Depends(verify_key)):
+    @app.get("/api/faqs", dependencies=[Depends(verify_auth)])
+    async def get_faqs():
+        return {"faqs": config.get("faqs", [])}
+
+    @app.post("/api/faqs", dependencies=[Depends(verify_auth)])
+    async def add_faq(payload: FaqAddPayload):
         kws = [k.strip().lower() for k in payload.keywords if k.strip()]
         if not kws or not payload.answer.strip():
-            raise HTTPException(status_code=400, detail="Keywords and answer required")
+            raise HTTPException(status_code=400, detail="Keywords and answer are required")
         config.setdefault("faqs", []).append({"keywords": kws, "answer": payload.answer.strip()})
-        save_config_fn(config)
-        return {"ok": True}
+        save_config(config)
+        return {"ok": True, "faqs": config["faqs"]}
 
-    @app.delete("/api/faqs/{index}")
-    def delete_faq(index: int, _=Depends(verify_key)):
+    @app.delete("/api/faqs/{index}", dependencies=[Depends(verify_auth)])
+    async def delete_faq(index: int):
         faqs = config.get("faqs", [])
         if index < 0 or index >= len(faqs):
-            raise HTTPException(status_code=404, detail="FAQ not found")
+            raise HTTPException(status_code=404, detail="FAQ index out of range")
         faqs.pop(index)
-        save_config_fn(config)
-        return {"ok": True}
+        save_config(config)
+        return {"ok": True, "faqs": faqs}
 
-    # --- Recording Hosts & Embeds ---
-    @app.post("/api/recording-hosts")
-    def add_recording_host(payload: RecordingHostPayload, _=Depends(verify_key)):
-        label = payload.label.strip()
-        if not label:
-            raise HTTPException(status_code=400, detail="Label required")
-        color = payload.color.strip() or "#68b85b"
-        if not color.startswith("#"):
-            color = f"#{color}"
-        hosts = config.setdefault("recording_hosts", [])
-        hosts.append({"user_id": payload.user_id.strip(), "label": label, "color": color})
-        save_config_fn(config)
-        return {"ok": True, "recording_hosts": hosts}
+    # --- Recordings ---
+    @app.get("/api/recordings", dependencies=[Depends(verify_auth)])
+    async def get_recordings():
+        return {
+            "recordings": config.get("recordings", {}),
+            "recording_hosts": config.get("recording_hosts", []),
+        }
 
-    @app.delete("/api/recording-hosts/{index}")
-    def delete_recording_host(index: int, _=Depends(verify_key)):
-        hosts = config.get("recording_hosts", [])
-        if index < 0 or index >= len(hosts):
-            raise HTTPException(status_code=404, detail="Host not found")
-        hosts.pop(index)
-        save_config_fn(config)
-        return {"ok": True, "recording_hosts": hosts}
+    @app.post("/api/recordings/hosts", dependencies=[Depends(verify_auth)])
+    async def save_recording_hosts(payload: RecordingHostsPayload):
+        config["recording_hosts"] = payload.hosts
+        save_config(config)
+        return {"ok": True, "recording_hosts": config["recording_hosts"]}
 
-    @app.post("/api/recording")
-    async def post_recording(payload: RecordingPayload, _=Depends(verify_key)):
-        channel = await resolve_text_channel(payload.channel_id)
-        if not channel:
-            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
+    @app.post("/api/recordings", dependencies=[Depends(verify_auth)])
+    async def post_recording(payload: RecordingPostPayload):
+        guild = _get_guild()
+        channel = guild.get_channel(int(payload.channel_id))
+        if not isinstance(channel, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Target channel not found")
 
         try:
-            dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(
-                tzinfo=ZoneInfo(default_tz)
-            )
+            dt = datetime.strptime(payload.date_time.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(default_tz))
+            unix_ts = int(dt.timestamp())
         except ValueError:
             raise HTTPException(status_code=400, detail="Invalid date_time format (use YYYY-MM-DD HH:MM)")
 
@@ -317,208 +261,278 @@ def create_api(
                 )
                 reminder_ts = int(r_dt.timestamp())
             except ValueError:
-                raise HTTPException(status_code=400, detail="Invalid reminder_date_time format (use YYYY-MM-DD HH:MM)")
+                raise HTTPException(status_code=400, detail="Invalid reminder_date_time format")
 
-        person_str = payload.person.strip()
-        title_person = person_str
-        match = re.fullmatch(r"<@!?(\d+)>", person_str)
-        if match:
-            uid = int(match.group(1))
-            user = bot.get_user(uid)
-            if user is None:
-                try:
-                    user = await bot.fetch_user(uid)
-                except Exception:
-                    user = None
-            title_person = f"@{user.name}" if user else f"@{uid}"
+        title_person = payload.person.strip()
+        m_match = re.fullmatch(r"<@!?(\d+)>", title_person)
+        if m_match:
+            member = guild.get_member(int(m_match.group(1)))
+            if member:
+                title_person = f"@{member.name}"
 
-        max_players = None if (payload.as_much_as_possible or payload.players <= 0) else payload.players
-        color_hex = payload.color or "#ffa500"
-        ping_role_id = _to_int_id(payload.ping_role_id)
-
-        view = recording_view_cls(
-            person=person_str,
-            max_players=max_players,
-            unix_ts=int(dt.timestamp()),
+        max_p = None if (payload.as_much_as_possible or payload.players <= 0) else payload.players
+        view = RecordingView(
+            person=payload.person,
+            max_players=max_p,
+            unix_ts=unix_ts,
             notes=payload.notes,
             title_person=title_person,
-            color_hex=color_hex,
-            channel_id=channel.id,
+            color_hex=payload.color,
         )
 
-        parts = []
-        if ping_role_id:
-            parts.append(f"<@&{ping_role_id}>")
-        if match:
-            parts.append(person_str)
-        content = " ".join(parts) if parts else None
+        ping_parts = []
+        if payload.ping_role_id:
+            role = guild.get_role(int(payload.ping_role_id))
+            if role:
+                ping_parts.append(role.mention)
+        if m_match:
+            ping_parts.append(payload.person.strip())
 
-        try:
-            msg = await channel.send(content=content, embed=view.build_embed(), view=view)
-        except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Discord send failed: {exc}")
-
+        msg = await channel.send(
+            content=" ".join(ping_parts) if ping_parts else None,
+            embed=view.build_embed(),
+            view=view,
+        )
         view.message_id = str(msg.id)
-        config.setdefault("recordings", {})[str(msg.id)] = {
-            "channel_id": channel.id,
-            "person": person_str,
-            "title_person": title_person,
-            "max_players": max_players,
-            "unix_ts": int(dt.timestamp()),
-            "reminder_ts": reminder_ts,
-            "reminded": False,
-            "notes": payload.notes,
-            "color_hex": color_hex,
-            "joined": [],
-            "backups": [],
-        }
-        save_config_fn(config)
+        view._persist_state(channel.id)
+        config["recordings"][str(msg.id)]["reminder_ts"] = reminder_ts
+        config["recordings"][str(msg.id)]["reminded"] = False
+        save_config(config)
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.delete("/api/recordings/{message_id}")
-    def delete_recording_record(message_id: str, _=Depends(verify_key)):
+    @app.delete("/api/recordings/{message_id}", dependencies=[Depends(verify_auth)])
+    async def delete_recording(message_id: str):
         recs = config.get("recordings", {})
-        if message_id not in recs:
+        entry = recs.pop(message_id, None)
+        if not entry:
             raise HTTPException(status_code=404, detail="Recording not found")
-        recs.pop(message_id)
-        save_config_fn(config)
-        return {"ok": True}
-
-    # --- Polls ---
-    @app.post("/api/polls")
-    async def create_poll_api(payload: PollCreatePayload, _=Depends(verify_key)):
-        if not poll_manager:
-            raise HTTPException(status_code=500, detail="Poll manager unavailable")
-        channel = await resolve_text_channel(payload.channel_id)
-        if not channel:
-            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
-        try:
-            msg = await poll_manager.create_poll(
-                channel=channel,
-                question=payload.question,
-                options=payload.options,
-                allow_multiple=payload.allow_multiple,
-                duration_minutes=payload.duration_minutes or None,
-                creator_name="Dashboard",
-            )
-        except ValueError as ve:
-            raise HTTPException(status_code=400, detail=str(ve))
-        except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Failed to post poll: {exc}")
-        return {"ok": True, "message_id": str(msg.id)}
-
-    @app.post("/api/polls/{message_id}/close")
-    async def close_poll_api(message_id: str, _=Depends(verify_key)):
-        if not poll_manager:
-            raise HTTPException(status_code=500, detail="Poll manager unavailable")
-        await poll_manager.close_poll(message_id)
-        return {"ok": True}
-
-    @app.delete("/api/polls/{message_id}")
-    async def delete_poll_api(message_id: str, _=Depends(verify_key)):
-        if not poll_manager:
-            raise HTTPException(status_code=500, detail="Poll manager unavailable")
-        await poll_manager.delete_poll(message_id)
+        save_config(config)
+        ch_id = entry.get("channel_id")
+        if ch_id:
+            ch = bot.get_channel(int(ch_id))
+            if isinstance(ch, discord.TextChannel):
+                try:
+                    msg = await ch.fetch_message(int(message_id))
+                    await msg.delete()
+                except Exception:
+                    pass
         return {"ok": True}
 
     # --- Tickets ---
-    @app.post("/api/tickets/settings")
-    def update_ticket_settings(payload: TicketSettingsPayload, _=Depends(verify_key)):
-        t_cfg = config.setdefault("tickets", {})
-        t_cfg["category_id"] = _to_int_id(payload.category_id)
-        t_cfg["staff_role_id"] = _to_int_id(payload.staff_role_id)
-        t_cfg["transcript_channel_id"] = _to_int_id(payload.transcript_channel_id)
-        save_config_fn(config)
-        return {"ok": True}
+    @app.get("/api/tickets", dependencies=[Depends(verify_auth)])
+    async def get_tickets():
+        return {"tickets": config.get("tickets", {})}
 
-    @app.post("/api/tickets/panel")
-    async def send_ticket_panel(payload: TicketPanelPayload, _=Depends(verify_key)):
+    @app.post("/api/tickets/settings", dependencies=[Depends(verify_auth)])
+    async def update_ticket_settings(payload: TicketSettingsPayload):
+        t = config.setdefault("tickets", {})
+        t["category_id"] = payload.category_id or None
+        t["staff_role_id"] = payload.staff_role_id or None
+        t["transcript_channel_id"] = payload.transcript_channel_id or None
+        save_config(config)
+        return {"ok": True, "tickets": t}
+
+    @app.post("/api/tickets/panel", dependencies=[Depends(verify_auth)])
+    async def post_ticket_panel(payload: TicketPanelPayload):
         if not ticket_manager:
-            raise HTTPException(status_code=500, detail="Ticket manager unavailable")
-        channel = await resolve_text_channel(payload.channel_id)
-        if not channel:
-            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
-        try:
-            msg = await ticket_manager.post_panel(channel, payload.title, payload.description)
-        except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Failed to post ticket panel: {exc}")
+            raise HTTPException(status_code=503, detail="Ticket manager unavailable")
+        guild = _get_guild()
+        ch = guild.get_channel(int(payload.channel_id))
+        if not isinstance(ch, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Channel not found")
+        msg = await ticket_manager.send_panel(ch, title=payload.title, description=payload.description)
         return {"ok": True, "message_id": str(msg.id)}
-
-    @app.post("/api/tickets/{channel_id}/close")
-    async def close_ticket_api(channel_id: str, _=Depends(verify_key)):
-        if not ticket_manager:
-            raise HTTPException(status_code=500, detail="Ticket manager unavailable")
-        channel = await resolve_text_channel(channel_id)
-        if not channel:
-            config.get("tickets", {}).get("open", {}).pop(str(channel_id), None)
-            save_config_fn(config)
-            return {"ok": True}
-        try:
-            await ticket_manager.close_ticket(channel, closed_by="Dashboard Admin")
-        except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Failed to close ticket: {exc}")
-        return {"ok": True}
 
     # --- Reaction Roles ---
-    @app.post("/api/reaction-roles")
-    async def create_reaction_role(payload: ReactionRoleCreatePayload, _=Depends(verify_key)):
+    @app.get("/api/reaction-roles", dependencies=[Depends(verify_auth)])
+    async def get_reaction_roles():
+        return {"reaction_roles": config.get("reaction_roles", {})}
+
+    @app.post("/api/reaction-roles", dependencies=[Depends(verify_auth)])
+    async def create_reaction_role(payload: ReactionRolePayload):
         if not reaction_role_manager:
-            raise HTTPException(status_code=500, detail="Reaction role manager unavailable")
-        channel = await resolve_text_channel(payload.channel_id)
-        if not channel:
-            raise HTTPException(status_code=404, detail="Discord channel not found (check bot permissions)")
-        normalized = []
-        for m in payload.mappings or []:
-            rid = _to_int_id(m.get("role_id"))
-            emoji = str(m.get("emoji", "")).strip()
-            if emoji and rid:
-                normalized.append({"emoji": emoji, "role_id": rid})
-        if not normalized:
-            raise HTTPException(status_code=400, detail="Add at least one valid emoji + role mapping")
-        try:
-            msg = await reaction_role_manager.create_panel(
-                channel, payload.title, payload.description, normalized
-            )
-        except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Failed to post reaction role panel: {exc}")
+            raise HTTPException(status_code=503, detail="Reaction role manager unavailable")
+        guild = _get_guild()
+        ch = guild.get_channel(int(payload.channel_id))
+        if not isinstance(ch, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Channel not found")
+        msg = await reaction_role_manager.setup_panel(
+            channel=ch,
+            mappings=payload.mappings,
+            title=payload.title,
+            description=payload.description,
+            existing_message_id=payload.message_id,
+        )
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.delete("/api/reaction-roles/{message_id}")
-    async def delete_reaction_role(message_id: str, _=Depends(verify_key)):
-        if not reaction_role_manager:
-            raise HTTPException(status_code=500, detail="Reaction role manager unavailable")
-        await reaction_role_manager.delete_panel(message_id)
+    @app.delete("/api/reaction-roles/{message_id}", dependencies=[Depends(verify_auth)])
+    async def delete_reaction_role(message_id: str):
+        rr = config.get("reaction_roles", {})
+        if message_id not in rr:
+            raise HTTPException(status_code=404, detail="Reaction role panel not found")
+        rr.pop(message_id)
+        save_config(config)
         return {"ok": True}
 
-    # --- AutoMod ---
-    @app.get("/api/automod")
-    def get_automod(_=Depends(verify_key)):
-        if automod_manager:
-            return automod_manager.settings
-        return config.get("automod", {})
+    # --- AutoMod & Mod Logs ---
+    @app.get("/api/automod", dependencies=[Depends(verify_auth)])
+    async def get_automod():
+        return {
+            "automod": config.get("automod", {}),
+            "mod_logs": (config.get("mod_logs") or [])[-50:],
+        }
 
-    @app.put("/api/automod")
-    def update_automod(payload: dict, _=Depends(verify_key)):
-        current = automod_manager.settings if automod_manager else config.setdefault("automod", {})
-        cleaned = dict(payload)
-        if "log_channel_id" in cleaned:
-            cleaned["log_channel_id"] = _to_int_id(cleaned["log_channel_id"])
-        current.update(cleaned)
-        save_config_fn(config)
-        return {"ok": True, "automod": current}
+    @app.post("/api/automod", dependencies=[Depends(verify_auth)])
+    async def save_automod(payload: AutoModPayload):
+        am = config.setdefault("automod", {})
+        am["enabled"] = payload.enabled
+        am["log_channel_id"] = payload.log_channel_id or None
+        am["block_invites"] = payload.block_invites
+        am["block_links"] = payload.block_links
+        am["allowed_domains"] = [d.strip().lower() for d in payload.allowed_domains if d.strip()]
+        am["banned_words"] = [w.strip().lower() for w in payload.banned_words if w.strip()]
+        am["spam_threshold"] = max(2, payload.spam_threshold)
+        am["spam_window_seconds"] = max(2, payload.spam_window_seconds)
+        am["max_mentions"] = max(1, payload.max_mentions)
+        am["max_caps_percent"] = min(100, max(30, payload.max_caps_percent))
+        am["timeout_after_warnings"] = max(1, payload.timeout_after_warnings)
+        am["timeout_minutes"] = max(1, payload.timeout_minutes)
+        save_config(config)
+        return {"ok": True, "automod": am}
 
-    @app.post("/api/automod/warnings/clear")
-    def clear_automod_warnings(user_id: str | None = None, _=Depends(verify_key)):
-        am = automod_manager.settings if automod_manager else config.setdefault("automod", {})
-        warnings = am.setdefault("warnings", {})
-        history = am.setdefault("warning_history", {})
-        if user_id:
-            warnings.pop(str(user_id), None)
-            history.pop(str(user_id), None)
+    # --- Polls ---
+    @app.get("/api/polls", dependencies=[Depends(verify_auth)])
+    async def get_polls():
+        return {"polls": config.get("polls", {})}
+
+    @app.post("/api/polls", dependencies=[Depends(verify_auth)])
+    async def create_poll(payload: PollCreatePayload):
+        if not poll_manager:
+            raise HTTPException(status_code=503, detail="Poll manager unavailable")
+        guild = _get_guild()
+        ch = guild.get_channel(int(payload.channel_id))
+        if not isinstance(ch, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Channel not found")
+        opts = [o.strip() for o in payload.options if o.strip()]
+        if len(opts) < 2 or len(opts) > 10:
+            raise HTTPException(status_code=400, detail="Provide 2 to 10 options")
+        msg = await poll_manager.create_poll(
+            channel=ch,
+            question=payload.question.strip(),
+            options=opts,
+            allow_multiple=payload.allow_multiple,
+            duration_minutes=payload.duration_minutes or None,
+            creator_name="Dashboard",
+        )
+        return {"ok": True, "message_id": str(msg.id)}
+
+    @app.post("/api/polls/{message_id}/close", dependencies=[Depends(verify_auth)])
+    async def close_poll(message_id: str):
+        if not poll_manager:
+            raise HTTPException(status_code=503, detail="Poll manager unavailable")
+        await poll_manager.close_poll(message_id)
+        return {"ok": True}
+
+    @app.delete("/api/polls/{message_id}", dependencies=[Depends(verify_auth)])
+    async def delete_poll(message_id: str):
+        polls = config.get("polls", {})
+        entry = polls.pop(message_id, None)
+        if not entry:
+            raise HTTPException(status_code=404, detail="Poll not found")
+        save_config(config)
+        ch_id = entry.get("channel_id")
+        if ch_id:
+            ch = bot.get_channel(int(ch_id))
+            if isinstance(ch, discord.TextChannel):
+                try:
+                    msg = await ch.fetch_message(int(message_id))
+                    await msg.delete()
+                except Exception:
+                    pass
+        return {"ok": True}
+
+    # --- Security & Role Roster ---
+    @app.get("/api/security", dependencies=[Depends(verify_auth)])
+    async def get_security():
+        if security_manager:
+            sec = dict(security_manager.settings)
         else:
-            warnings.clear()
-            history.clear()
-        save_config_fn(config)
-        return {"ok": True, "warnings": warnings, "warning_history": history}
+            sec = dict(config.get("security") or {})
+        sec.pop("lockdown_snapshots", None)
+        return {"security": sec}
+
+    @app.post("/api/security", dependencies=[Depends(verify_auth)])
+    async def update_security(payload: SecuritySettingsPayload):
+        sec = security_manager.settings if security_manager else config.setdefault("security", {})
+        sec["raid_enabled"] = payload.raid_enabled
+        sec["raid_joins_threshold"] = max(2, payload.raid_joins_threshold)
+        sec["raid_window_seconds"] = max(1, payload.raid_window_seconds)
+        sec["raid_min_account_days"] = max(0, payload.raid_min_account_days)
+        sec["raid_action"] = payload.raid_action if payload.raid_action in ("lockdown", "alert_only") else "lockdown"
+        sec["nuke_enabled"] = payload.nuke_enabled
+        sec["nuke_threshold"] = max(1, payload.nuke_threshold)
+        sec["nuke_window_seconds"] = max(5, payload.nuke_window_seconds)
+        sec["nuke_strip_roles"] = payload.nuke_strip_roles
+        sec["whitelist_user_ids"] = [x.strip() for x in payload.whitelist_user_ids if x.strip()]
+        sec["alert_channel_id"] = payload.alert_channel_id.strip() if payload.alert_channel_id else None
+        save_config(config)
+        clean = dict(sec)
+        clean.pop("lockdown_snapshots", None)
+        return {"ok": True, "security": clean}
+
+    @app.post("/api/security/lockdown", dependencies=[Depends(verify_auth)])
+    async def trigger_lockdown():
+        if not security_manager:
+            raise HTTPException(status_code=503, detail="Security manager unavailable")
+        guild = _get_guild()
+        count = await security_manager.lockdown(guild, reason="Dashboard Panic Lockdown")
+        return {"ok": True, "locked_channels": count, "lockdown_active": True}
+
+    @app.post("/api/security/unlockdown", dependencies=[Depends(verify_auth)])
+    async def trigger_unlockdown():
+        if not security_manager:
+            raise HTTPException(status_code=503, detail="Security manager unavailable")
+        guild = _get_guild()
+        count = await security_manager.unlockdown(guild, reason="Dashboard Lockdown Lifted")
+        return {"ok": True, "restored_channels": count, "lockdown_active": False}
+
+    @app.get("/api/security/roles", dependencies=[Depends(verify_auth)])
+    async def get_security_roles():
+        guild = _get_guild()
+        sec = security_manager.settings if security_manager else config.setdefault("security", {})
+        visible_ids = [str(r) for r in sec.get("visible_role_ids", [])]
+
+        roles_data = []
+        for role in sorted(guild.roles, key=lambda r: r.position, reverse=True):
+            if role.is_default():
+                continue
+            members_list = [
+                {
+                    "id": str(m.id),
+                    "name": m.display_name,
+                    "username": m.name,
+                    "bot": m.bot,
+                    "avatar": str(m.display_avatar.url) if m.display_avatar else "",
+                }
+                for m in sorted(role.members, key=lambda x: x.display_name.lower())
+            ]
+            roles_data.append(
+                {
+                    "id": str(role.id),
+                    "name": role.name,
+                    "color": f"#{role.color.value:06x}" if role.color.value else "#68b85b",
+                    "managed": role.managed,
+                    "member_count": len(members_list),
+                    "members": members_list,
+                }
+            )
+        return {"roles": roles_data, "visible_role_ids": visible_ids}
+
+    @app.post("/api/security/roles/visible", dependencies=[Depends(verify_auth)])
+    async def save_visible_roles(payload: VisibleRolesPayload):
+        sec = security_manager.settings if security_manager else config.setdefault("security", {})
+        sec["visible_role_ids"] = [str(r).strip() for r in payload.role_ids if str(r).strip()]
+        save_config(config)
+        return {"ok": True, "visible_role_ids": sec["visible_role_ids"]}
 
     return app
