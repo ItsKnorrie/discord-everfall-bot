@@ -21,6 +21,8 @@ from automod import AutoModManager
 from polls import PollManager
 from security import SecurityManager
 from backup import BackupManager
+from applications import ApplicationManager
+from characters import CharacterManager
 from storage import load_remote_config, save_remote_config
 
 load_dotenv()
@@ -53,6 +55,13 @@ DEFAULT_CONFIG = {
     "polls": {},
     "mod_logs": [],
     "backups": {},
+    "applications": [],
+    "application_panels": {},
+    "characters_state": {
+        "mode": "hardcore",
+        "default_lives": 1,
+        "items": {}
+    },
     "automod": dict(AutoModManager.DEFAULT_SETTINGS),
     "security": dict(SecurityManager.DEFAULT_SETTINGS),
 }
@@ -94,6 +103,8 @@ automod_manager = AutoModManager(bot, config, save_config)
 poll_manager = PollManager(bot, config, save_config)
 security_manager = SecurityManager(bot, config, save_config)
 backup_manager = BackupManager(bot, config, save_config)
+app_manager = ApplicationManager(bot, config, save_config)
+char_manager = CharacterManager(bot, config, save_config)
 
 
 async def log_mod_action(
@@ -949,6 +960,7 @@ async def on_ready():
     ticket_manager.register_views()
     register_recording_views()
     poll_manager.register_views()
+    app_manager.register_views()
     await bot.tree.sync()
     if not check_youtube_uploads.is_running():
         check_youtube_uploads.start()
@@ -971,6 +983,8 @@ async def main():
         poll_manager=poll_manager,
         security_manager=security_manager,
         backup_manager=backup_manager,
+        app_manager=app_manager,
+        char_manager=char_manager,
     )
     port = int(os.getenv("PORT", 8000))
     server = uvicorn.Server(
