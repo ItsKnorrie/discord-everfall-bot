@@ -46,21 +46,8 @@
       height: 100vh;
       z-index: 30;
     }
-    .brand-header {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 15px 15px 10px;
-    }
-    .brand-logo-wrap {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: var(--panel-2);
-      border: 1px solid var(--border-hi);
-      overflow: hidden;
-      flex-shrink: 0;
-    }
+    .brand-header { display: flex; align-items: center; gap: 11px; padding: 15px 15px 10px; }
+    .brand-logo-wrap { width: 38px; height: 38px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border-hi); overflow: hidden; flex-shrink: 0; }
     .brand-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
     .brand-title { font-weight: 800; letter-spacing: 0.09em; font-size: 0.95rem; }
     .brand-status { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
@@ -69,27 +56,13 @@
     .dot.offline { background: var(--danger); }
 
     .server-select-wrap { padding: 4px 12px 12px; border-bottom: 1px solid var(--border); }
-    .server-picker {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 9px;
-    }
+    .server-picker { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 6px 9px; }
     .server-picker img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; background: var(--panel-3); }
-    .server-picker select {
-      flex: 1; min-width: 0; background: transparent; border: none; color: var(--text);
-      font-weight: 600; font-size: 0.85rem; outline: none; cursor: pointer;
-    }
+    .server-picker select { flex: 1; min-width: 0; background: transparent; border: none; color: var(--text); font-weight: 600; font-size: 0.85rem; outline: none; cursor: pointer; }
     .server-picker select option { background: var(--panel); }
 
     .nav-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; }
-    .nav-group-label {
-      font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em;
-      color: #676e91; padding: 11px 10px 5px; text-transform: uppercase;
-    }
+    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; color: #676e91; padding: 11px 10px 5px; text-transform: uppercase; }
     .nav-tab {
       width: 100%; display: flex; align-items: center; gap: 10px;
       padding: 8px 11px; margin-bottom: 2px; border-radius: 8px;
@@ -98,29 +71,15 @@
       transition: background .15s, color .15s, border-color .15s;
     }
     .nav-tab:hover { background: var(--panel); color: var(--text); }
-    .nav-tab.active {
-      background: var(--accent-soft);
-      color: #ffffff;
-      border-color: var(--border-hi);
-      font-weight: 600;
-      box-shadow: inset 3px 0 0 var(--accent);
-    }
+    .nav-tab.active { background: var(--accent-soft); color: #ffffff; border-color: var(--border-hi); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
     .ico { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
 
-    .session-card {
-      padding: 11px 13px; border-top: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      background: var(--rail);
-    }
+    .session-card { padding: 11px 13px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--rail); }
     .session-user { display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
     .session-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
     .session-name { font-size: 0.84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .session-role { font-size: 0.72rem; color: var(--muted); }
-    .icon-btn {
-      width: 32px; height: 32px; border-radius: 8px; background: var(--panel);
-      border: 1px solid var(--border); color: var(--muted); display: inline-flex;
-      align-items: center; justify-content: center; cursor: pointer; padding: 0;
-    }
+    .icon-btn { width: 32px; height: 32px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     .icon-btn:hover { color: var(--text); border-color: var(--accent); }
 
     /* Topbar & Workspace */
@@ -133,35 +92,17 @@
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 210px; }
     .mobile-toggle { display: none; }
-    .top-search {
-      display: flex; align-items: center; gap: 8px;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 9px; padding: 6px 11px; width: 100%; max-width: 340px;
-    }
+    .top-search { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 6px 11px; width: 100%; max-width: 340px; }
     .top-search input { background: transparent; border: none; color: var(--text); width: 100%; outline: none; font-size: 0.84rem; padding: 0; }
     .topbar-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
-      border-radius: 8px; font-size: 0.78rem; font-weight: 600;
-      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
-    }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
     .pill.ok { background: rgba(34, 211, 166, 0.12); border-color: rgba(34, 211, 166, 0.35); color: #6ef0ca; }
     .pill.accent { background: var(--accent-soft); border-color: var(--border-hi); color: #c7c3ff; }
-    .invite-btn {
-      background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
-      padding: 7px 13px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer;
-    }
+    .invite-btn { background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem; padding: 7px 13px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer; }
 
-    .subbar {
-      max-width: 1320px; width: 100%; margin: 14px auto 0; padding: 0 22px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      font-size: 0.86rem; color: var(--muted);
-    }
+    .subbar { max-width: 1320px; width: 100%; margin: 14px auto 0; padding: 0 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.86rem; color: var(--muted); }
     .subbar strong { color: var(--text); }
-    .tab-tag {
-      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-      padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: #b9b4ff;
-    }
+    .tab-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: #b9b4ff; }
     main { max-width: 1320px; width: 100%; margin: 12px auto; padding: 0 22px 60px; }
     .tab { display: none; }
     .tab.active { display: block; }
@@ -169,22 +110,14 @@
     /* Cards & Grids */
     .card {
       background: linear-gradient(180deg, rgba(27, 32, 54, 0.55), rgba(21, 25, 43, 0.95));
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 16px;
-      margin-bottom: 14px;
+      border: 1px solid var(--border); border-radius: 13px; padding: 16px; margin-bottom: 14px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
     }
     .card h2, .card h3 { margin: 0 0 10px; font-size: 0.96rem; }
     .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .kpi-card {
-      background: linear-gradient(180deg, var(--panel-2), var(--panel));
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px;
-    }
+    .kpi-card { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
     .kpi-label { font-size: 0.79rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 7px; }
     .kpi-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
     .kpi-value { font-size: 1.65rem; font-weight: 800; line-height: 1.1; }
@@ -194,7 +127,6 @@
     .dash-bot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .split-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
     .split-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-    .split-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
 
     .range-pills { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; }
     .range-btn { background: transparent; border: none; color: var(--muted); font-size: 0.74rem; font-weight: 600; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
@@ -203,7 +135,7 @@
 
     .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(39, 44, 74, 0.6); font-size: 0.85rem; }
     .toggle-row:last-child { border-bottom: none; }
-    .switch { position: relative; display: inline-block; width: 38px; height: 21px; }
+    .switch { position: relative; display: inline-block; width: 38px; height: 21px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; inset: 0; background: var(--panel-3); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: .2s; }
     .slider:before { position: absolute; content: ""; width: 15px; height: 15px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: .2s; }
@@ -215,90 +147,83 @@
     .track { height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden; }
     .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 
-    /* Characters Grid (02. Characters & Lives) */
+    /* Characters */
     .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
-    .char-card {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      border-top: 3px solid var(--accent);
-    }
+    .char-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; border-top: 3px solid var(--accent); }
     .char-top { display: flex; gap: 11px; align-items: center; }
     .char-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: var(--panel-3); flex-shrink: 0; }
     .hearts { font-size: 0.92rem; letter-spacing: 2px; margin-top: 3px; }
-    .char-bio {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.8rem;
-      color: #cbd3f5;
-      white-space: pre-wrap;
-      min-height: 44px;
-    }
+    .char-bio { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; color: #cbd3f5; white-space: pre-wrap; min-height: 44px; }
 
-    /* Waveform Studio (03. Recordings) */
-    .wave-bar {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      height: 54px;
-      padding: 8px 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    .wave-bar span {
-      flex: 1;
-      border-radius: 999px;
-      background: linear-gradient(180deg, var(--accent-2), var(--accent));
-      animation: pulseWave 1.8s ease-in-out infinite;
-    }
-    @keyframes pulseWave {
-      0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
-      50% { transform: scaleY(1); opacity: 1; }
-    }
+    /* Waveform */
+    .wave-bar { display: flex; align-items: center; gap: 4px; height: 54px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .wave-bar span { flex: 1; border-radius: 999px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); animation: pulseWave 1.8s ease-in-out infinite; }
+    @keyframes pulseWave { 0%, 100% { transform: scaleY(0.45); opacity: 0.7; } 50% { transform: scaleY(1); opacity: 1; } }
 
-    /* Auto-Mod Rule Cards & Table (05. Auto-Mod & Logs) */
+    /* Auto-Mod (Mockup inspired) */
     .rule-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .rule-card {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .rule-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 13px; display: flex; flex-direction: column; gap: 6px; }
+    .rule-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .rule-sub { color: var(--muted); font-size: 0.77rem; line-height: 1.35; }
+    .threshold-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .threshold-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 14px; }
+    .range-line { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .range-line input[type="range"] { flex: 1; accent-color: var(--accent); padding: 0; border: none; background: transparent; cursor: pointer; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
     table.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     table.data-table th, table.data-table td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); }
     table.data-table th { background: var(--bg); color: var(--muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; }
     table.data-table tr:last-child td { border-bottom: none; }
 
-    /* Discord Embed Live Preview (06. Polls & Reaction Roles) */
-    .discord-embed {
-      background: #1e2230;
-      border-left: 4px solid var(--accent);
-      border-radius: 6px;
-      padding: 12px 14px;
-      margin-top: 10px;
-      font-size: 0.85rem;
-    }
+    /* Discord Embed Preview */
+    .discord-embed { background: #1e2230; border-left: 4px solid var(--accent); border-radius: 6px; padding: 12px 14px; margin-top: 10px; font-size: 0.85rem; }
     .discord-embed-title { font-weight: 700; color: #fff; margin-bottom: 5px; }
     .discord-embed-desc { color: #cfd5ec; font-size: 0.82rem; white-space: pre-wrap; }
-    .discord-embed-pill {
-      display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
-      background: #2b3044; border: 1px solid #3c435e; border-radius: 6px;
-      padding: 4px 9px; font-size: 0.78rem;
+    .discord-embed-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; background: #2b3044; border: 1px solid #3c435e; border-radius: 6px; padding: 4px 9px; font-size: 0.78rem; }
+
+    /* Role Multi-Select Filter Dropdown */
+    .filter-dd { position: relative; }
+    .filter-dd-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
+      padding: 7px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
     }
+    .filter-dd-btn:hover { border-color: var(--accent); }
+    .filter-dd-panel {
+      display: none; position: absolute; right: 0; top: calc(100% + 6px);
+      width: 300px; max-height: 360px; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border-hi); border-radius: 11px;
+      padding: 10px; z-index: 60; box-shadow: 0 14px 36px rgba(0,0,0,0.48);
+    }
+    .filter-dd.open .filter-dd-panel { display: block; }
+    .filter-opt {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+      border-radius: 7px; font-size: 0.82rem; cursor: pointer;
+    }
+    .filter-opt:hover { background: var(--panel-2); }
+    .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.22); }
+
+    /* Role Boxes Grid */
+    .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+    .role-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .role-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .role-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .role-members-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; align-content: flex-start; }
+    .member-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
+      padding: 3px 8px 3px 10px; font-size: 0.77rem; color: var(--text);
+    }
+    .member-chip button {
+      background: transparent; border: none; color: #ff94a7; padding: 0 2px;
+      font-weight: 800; cursor: pointer; line-height: 1;
+    }
+    .member-chip button:hover { color: #fff; }
+    .role-add-bar { display: flex; gap: 6px; margin-top: auto; }
+    .role-add-bar input { flex: 1; min-width: 0; padding: 6px 9px; font-size: 0.8rem; }
 
     /* Forms & Lists */
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
@@ -334,7 +259,7 @@
 
     @media (max-width: 1120px) {
       .kpi-grid, .rule-grid { grid-template-columns: repeat(2, 1fr); }
-      .dash-mid, .dash-bot, .split-2, .split-even, .split-3 { grid-template-columns: 1fr; }
+      .dash-mid, .dash-bot, .split-2, .split-even, .threshold-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 820px) {
       aside.sidebar { position: fixed; left: 0; transform: translateX(-100%); transition: .2s; }
@@ -475,9 +400,7 @@
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Character Roster</div>
-              <div class="kpi-bottom">
-                <div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div>
-              </div>
+              <div class="kpi-bottom"><div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div></div>
             </div>
           </div>
 
@@ -638,9 +561,7 @@
               </div>
               <label style="margin-top:10px;">Title <input id="app-title" value="📝 Apply for Everfall Staff" /></label>
               <label style="margin-top:10px;">Description <textarea id="app-desc" rows="3">Click Apply for Staff below to fill out the application form.</textarea></label>
-              <div class="row">
-                <button id="btn-post-app-panel" type="button" class="primary">Post Panel</button>
-              </div>
+              <div class="row"><button id="btn-post-app-panel" type="button" class="primary">Post Panel</button></div>
             </div>
           </div>
         </section>
@@ -649,7 +570,7 @@
         <section id="tab-automod" class="tab">
           <div class="card">
             <div class="card-head">
-              <h2 style="margin:0;">Auto-Mod Rules &amp; Thresholds</h2>
+              <h2 style="margin:0;">Auto-Mod Settings</h2>
               <div class="row" style="margin:0;">
                 <button id="btn-save-am" type="button" class="primary sm">Save Auto-Mod</button>
                 <button id="btn-clear-warns" type="button" class="warn sm">Clear All Warnings</button>
@@ -658,38 +579,65 @@
 
             <div class="rule-grid">
               <div class="rule-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong>Master Auto-Mod</strong>
+                <div class="rule-head">
+                  <strong>Anti-Spam &amp; Mod</strong>
                   <label class="switch"><input id="am-enabled" type="checkbox" /><span class="slider"></span></label>
                 </div>
-                <span style="color:var(--muted);font-size:0.78rem;">Global message filter &amp; escalation</span>
+                <div class="rule-sub">Master auto-moderation, spam &amp; line-flood guard.</div>
               </div>
               <div class="rule-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong>Block Invites</strong>
-                  <label class="switch"><input id="am-invites" type="checkbox" /><span class="slider"></span></label>
-                </div>
-                <span style="color:var(--muted);font-size:0.78rem;">Delete external Discord invite links</span>
-              </div>
-              <div class="rule-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong>Block Links</strong>
+                <div class="rule-head">
+                  <strong>Link &amp; Invite Filter</strong>
                   <label class="switch"><input id="am-links" type="checkbox" /><span class="slider"></span></label>
                 </div>
-                <span style="color:var(--muted);font-size:0.78rem;">Restrict URLs outside allowed domains</span>
+                <div class="rule-sub">Block external URLs outside allowed domains.</div>
               </div>
               <div class="rule-card">
-                <strong>Log Channel</strong>
-                <select id="am-log-ch"></select>
+                <div class="rule-head">
+                  <strong>Invite Blocker</strong>
+                  <label class="switch"><input id="am-invites" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <div class="rule-sub">Delete Discord server invite links automatically.</div>
+              </div>
+              <div class="rule-card">
+                <div class="rule-head">
+                  <strong>Mass Mentions</strong>
+                  <label class="switch"><input id="am-mentions-toggle" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="rule-sub">Cap pings per message &amp; filter blocked words.</div>
+              </div>
+            </div>
+
+            <div class="threshold-grid">
+              <div class="threshold-card">
+                <div class="rule-head">
+                  <strong>Auto-Warn Threshold</strong>
+                  <span id="am-warn-val" class="badge">3 warns</span>
+                </div>
+                <div class="rule-sub">Warnings before escalation action triggers.</div>
+                <div class="range-line">
+                  <input id="am-warn-slider" type="range" min="1" max="10" value="3" />
+                  <input id="am-warn" type="number" min="1" max="50" value="3" style="width:74px;" />
+                </div>
+              </div>
+              <div class="threshold-card">
+                <div class="rule-head">
+                  <strong>Mute Timer</strong>
+                  <span id="am-timeout-val" class="badge">10 min</span>
+                </div>
+                <div class="rule-sub">Timeout duration when threshold is reached.</div>
+                <div class="range-line">
+                  <input id="am-timeout-slider" type="range" min="1" max="120" value="10" />
+                  <input id="am-timeout" type="number" min="1" max="1440" value="10" style="width:74px;" />
+                </div>
               </div>
             </div>
 
             <div class="grid">
+              <label>Log Channel <select id="am-log-ch"></select></label>
               <label>Max Mentions <input id="am-mentions" type="number" value="5" /></label>
               <label>Max Lines <input id="am-lines" type="number" value="12" /></label>
               <label>Caps % <input id="am-caps" type="number" value="75" /></label>
-              <label>Warn Threshold <input id="am-warn" type="number" value="3" /></label>
-              <label>Timeout Minutes <input id="am-timeout" type="number" value="10" /></label>
             </div>
             <div class="grid" style="margin-top:10px;">
               <label>Blocked Words (comma separated) <input id="am-words" placeholder="slur1, slur2" /></label>
@@ -698,12 +646,10 @@
           </div>
 
           <div class="card">
-            <h2>Infraction Log Table</h2>
+            <h2>Moderation Log</h2>
             <div class="table-wrap">
               <table class="data-table">
-                <thead>
-                  <tr><th>Target</th><th>Action</th><th>Reason</th></tr>
-                </thead>
+                <thead><tr><th>Target</th><th>Action</th><th>Reason</th></tr></thead>
                 <tbody id="mods-tbody"></tbody>
               </table>
             </div>
@@ -738,13 +684,11 @@
                 <label>Emoji <input id="rr-emoji" value="🎮" /></label>
               </div>
               <label style="margin-top:10px;">Description <input id="rr-desc" value="React below to grab or remove your roles!" /></label>
-
               <div class="discord-embed">
                 <div id="rr-prev-title" class="discord-embed-title">🎭 Self-Assignable Roles</div>
                 <div id="rr-prev-desc" class="discord-embed-desc">React below to grab or remove your roles!</div>
                 <div class="discord-embed-pill"><span id="rr-prev-emoji">🎮</span><span id="rr-prev-role">@Role</span></div>
               </div>
-
               <div class="row"><button id="btn-create-rr" type="button" class="primary">Post Reaction Role Panel</button></div>
               <h3 style="margin-top:16px;">Active Reaction Role Panels</h3>
               <div id="rr-list"></div>
@@ -814,33 +758,33 @@
           </div>
 
           <div class="card">
-            <h2>Quick Role Assign / Remove</h2>
-            <div class="grid">
-              <label>Role <select id="rm-role"></select></label>
-              <label>Member <select id="rm-member"></select></label>
-            </div>
-            <div class="row">
-              <button id="btn-add-role" type="button" class="primary sm">Add Role</button>
-              <button id="btn-rem-role" type="button" class="danger sm">Remove Role</button>
-              <button id="btn-refresh-roles" type="button" class="secondary sm">Refresh Matrix</button>
-            </div>
-          </div>
-
-          <div class="card">
             <div class="card-head">
               <h2 style="margin:0;">All Roles &amp; Members</h2>
-              <input id="role-filter" placeholder="Filter roles or members..." style="max-width:250px;" />
+              <div class="row" style="margin:0;">
+                <button id="btn-refresh-roles" type="button" class="secondary sm">Refresh</button>
+                <div id="role-filter-dd" class="filter-dd">
+                  <button id="role-filter-btn" type="button" class="filter-dd-btn">
+                    <span>Filter Roles (All)</span>
+                    <span>▾</span>
+                  </button>
+                  <div id="role-filter-panel" class="filter-dd-panel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+                      <input id="role-filter-search" placeholder="Search roles or users..." style="flex:1;padding:5px 8px;font-size:0.78rem;" />
+                      <button id="role-filter-clear" type="button" class="secondary sm">All</button>
+                    </div>
+                    <div id="role-filter-options"></div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div id="sec-list"></div>
+            <datalist id="member-datalist"></datalist>
+            <div id="sec-list" class="roles-grid"></div>
           </div>
         </section>
 
         <!-- 09. USERS & INVITES -->
         <section id="tab-users" class="tab">
-          <div class="card">
-            <h2>Active Session</h2>
-            <div id="current-user-card" class="list-item">Signed out</div>
-          </div>
+          <div class="card"><h2>Active Session</h2><div id="current-user-card" class="list-item">Signed out</div></div>
           <div class="card">
             <h2>Create Dashboard Invite</h2>
             <div class="grid">
@@ -884,7 +828,7 @@
     </div>
   </div>
 
-  <!-- Edit Character Modal (Text + Embed Color + Portrait Upload) -->
+  <!-- Edit Character Modal -->
   <div id="char-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
@@ -901,9 +845,7 @@
         <label>Replace Portrait Image <input id="edit-char-image" type="file" accept="image/*" /></label>
       </div>
       <label style="margin-top:10px;">Bio / Embed Text <textarea id="edit-char-bio" rows="4"></textarea></label>
-      <div class="row">
-        <button id="btn-save-char-edit" type="button" class="primary">Save Character Changes</button>
-      </div>
+      <div class="row"><button id="btn-save-char-edit" type="button" class="primary">Save Character Changes</button></div>
     </div>
   </div>
 
@@ -935,9 +877,17 @@
     let overview = null;
     let charsCache = { mode: "hardcore", max_lives: 1, characters: [] };
     let appsCache = [];
+    let selectedRoleFilterIds = new Set();
     const consoleLines = [];
 
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function normalizeHexColor(c) {
+      if (typeof c === "number") return c ? `#${c.toString(16).padStart(6, "0")}` : "#6c63ff";
+      const s = String(c || "").trim();
+      if (!s || s === "#000000" || s === "0") return "#6c63ff";
+      return s.startsWith("#") ? s : `#${s}`;
+    }
 
     function logConsole(level, msg) {
       const ts = new Date().toLocaleTimeString();
@@ -978,6 +928,7 @@
       overview = null;
       charsCache = { mode: "hardcore", max_lives: 1, characters: [] };
       appsCache = [];
+      selectedRoleFilterIds.clear();
       document.getElementById("bot-dot").className = "dot offline";
       document.getElementById("bot-status").textContent = "Offline";
       document.getElementById("pill-dot").className = "dot offline";
@@ -1047,6 +998,15 @@
       document.getElementById("rr-prev-role").textContent = rSel.selectedOptions[0] ? `@${rSel.selectedOptions[0].textContent}` : "@Role";
     }
 
+    function syncAutoModLabels() {
+      const warn = Number(document.getElementById("am-warn").value || 3);
+      const timeout = Number(document.getElementById("am-timeout").value || 10);
+      document.getElementById("am-warn-slider").value = Math.min(10, Math.max(1, warn));
+      document.getElementById("am-timeout-slider").value = Math.min(120, Math.max(1, timeout));
+      document.getElementById("am-warn-val").textContent = `${warn} warns`;
+      document.getElementById("am-timeout-val").textContent = `${timeout} min`;
+    }
+
     function populateSelectors() {
       const ov = overview || {};
       const chs = ov.channels || [];
@@ -1058,10 +1018,12 @@
       );
       fillSelect("tk-trans", chs, c => c.id, c => `#${c.name}`, true);
       fillSelect("tk-cat", cats, c => c.id, c => c.name, true);
-      ["rec-role","rr-role","tk-role","rm-role"].forEach(id =>
+      ["rec-role","rr-role","tk-role"].forEach(id =>
         fillSelect(id, roles, r => r.id, r => r.name, id === "rec-role" || id === "tk-role")
       );
-      fillSelect("rm-member", members, m => m.id, m => `${m.name} (@${m.username})`);
+      document.getElementById("member-datalist").innerHTML = members
+        .map(m => `<option value="${esc(m.name)} (@${esc(m.username)})"></option>`)
+        .join("");
       updateRRPreview();
     }
 
@@ -1070,7 +1032,7 @@
       const maxL = charsCache.max_lives || 1;
       const curL = Math.max(0, Number(c.lives ?? 0));
       const hearts = "❤️".repeat(Math.min(curL, maxL)) + "🖤".repeat(Math.max(0, maxL - curL));
-      const borderCol = c.color || "#6c63ff";
+      const borderCol = normalizeHexColor(c.color);
       return `
         <div class="char-card" style="border-top-color:${esc(borderCol)};">
           <div>
@@ -1115,9 +1077,7 @@
             <span class="badge">${esc(a.status || "pending")}</span>
             ${claimLabel ? `<span class="badge ok">Claimed by ${esc(claimLabel)}</span>` : `<span class="badge warn">Unclaimed</span>`}
             ${detailHtml}
-            <div class="row">
-              <input id="app-note-${esc(a.id)}" value="${esc(a.note || a.review_note || "")}" placeholder="Review note..." style="flex:1;min-width:200px;" />
-            </div>
+            <div class="row"><input id="app-note-${esc(a.id)}" value="${esc(a.note || a.review_note || "")}" placeholder="Review note..." style="flex:1;min-width:200px;" /></div>
           </div>
           <div class="row" style="margin:0;">
             <button class="secondary sm" onclick="claimApp('${esc(a.id)}', true)">Claim</button>
@@ -1140,14 +1100,55 @@
         .map(m => String(m.id));
     }
 
+    function renderRoleFilterMenu(roles) {
+      const q = (document.getElementById("role-filter-search")?.value || "").trim().toLowerCase();
+      const btn = document.getElementById("role-filter-btn");
+      const count = selectedRoleFilterIds.size;
+      btn.innerHTML = `<span>${count ? `Filter Roles (${count})` : "Filter Roles (All)"}</span><span>▾</span>`;
+
+      const filtered = roles.filter(r => !q || String(r.name || r.id).toLowerCase().includes(q));
+      document.getElementById("role-filter-options").innerHTML = filtered.length
+        ? filtered.map(r => {
+            const rId = String(r.id);
+            const checked = selectedRoleFilterIds.has(rId) ? "checked" : "";
+            const col = normalizeHexColor(r.color);
+            return `
+              <label class="filter-opt">
+                <input type="checkbox" data-role-filter="${esc(rId)}" ${checked} />
+                <span class="color-dot" style="background:${esc(col)};"></span>
+                <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.name || rId)}</span>
+              </label>`;
+          }).join("")
+        : `<div style="color:var(--muted);font-size:0.78rem;padding:6px;">No matching roles.</div>`;
+    }
+
+    function resolveMemberIdFromInput(raw, members) {
+      const v = String(raw || "").trim();
+      if (!v) return "";
+      const idMatch = v.match(/\((\d{5,})\)$/) || v.match(/^(\d{5,})$/);
+      if (idMatch) return idMatch[1];
+      const lower = v.toLowerCase();
+      const atMatch = lower.match(/@([a-z0-9_.-]+)/);
+      const found = members.find(m =>
+        String(m.id) === v ||
+        String(m.username || "").toLowerCase() === lower ||
+        (atMatch && String(m.username || "").toLowerCase() === atMatch[1]) ||
+        `${String(m.name || "").toLowerCase()} (@${String(m.username || "").toLowerCase()})` === lower ||
+        String(m.name || "").toLowerCase() === lower
+      );
+      return found ? String(found.id) : "";
+    }
+
     function renderRolesMatrix() {
       const ov = overview || {};
       const roles = ov.roles || [];
       const members = ov.members || [];
       const memberMap = new Map(members.map(m => [String(m.id), m]));
-      const q = (document.getElementById("role-filter")?.value || "").trim().toLowerCase();
+      const searchQ = (document.getElementById("role-filter-search")?.value || "").trim().toLowerCase();
       const box = document.getElementById("sec-list");
       if (!box) return;
+
+      renderRoleFilterMenu(roles);
 
       if (!roles.length) {
         box.innerHTML = `<div class="list-item" style="color:var(--muted);">No roles returned by /api/overview.</div>`;
@@ -1157,51 +1158,54 @@
       const hasMemberRoleData = roles.some(r => Array.isArray(r.member_ids) || Array.isArray(r.members))
         || members.some(m => Array.isArray(m.role_ids) || Array.isArray(m.roles));
 
-      const rows = roles
+      const visibleRoles = selectedRoleFilterIds.size
+        ? roles.filter(r => selectedRoleFilterIds.has(String(r.id)))
+        : roles;
+
+      const cards = visibleRoles
         .map(role => {
           const rId = String(role.id);
           const rName = role.name || rId;
+          const color = normalizeHexColor(role.color);
           const ids = getRoleMemberIds(role, members);
           const assigned = ids.map(id => memberMap.get(id) || { id, name: id, username: id });
-          const matchesRole = rName.toLowerCase().includes(q) || rId.toLowerCase().includes(q);
-          const filteredMembers = q && !matchesRole
-            ? assigned.filter(m => `${m.name} ${m.username} ${m.id}`.toLowerCase().includes(q))
+
+          const roleMatchesSearch = !searchQ || rName.toLowerCase().includes(searchQ);
+          const filteredMembers = (searchQ && !roleMatchesSearch && selectedRoleFilterIds.size === 0)
+            ? assigned.filter(m => `${m.name} ${m.username} ${m.id}`.toLowerCase().includes(searchQ))
             : assigned;
-          if (q && !matchesRole && !filteredMembers.length) return "";
 
-          const chips = filteredMembers.length
+          if (searchQ && !roleMatchesSearch && !filteredMembers.length && selectedRoleFilterIds.size === 0) return "";
+
+          const chipsHtml = filteredMembers.length
             ? filteredMembers.map(m => `
-                <span class="badge" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;">
-                  ${esc(m.name || m.username)} (@${esc(m.username || m.id)})
-                  <button type="button" class="danger sm" style="padding:1px 6px;line-height:1.2;" onclick="roleMemberAction('${esc(rId)}','${esc(m.id)}','remove')">×</button>
-                </span>`).join(" ")
-            : `<span style="color:var(--muted);font-size:0.78rem;">${hasMemberRoleData ? "No members in this role." : "Member role IDs not in /api/overview."}</span>`;
-
-          const options = members
-            .filter(m => !ids.includes(String(m.id)))
-            .map(m => `<option value="${esc(m.id)}">${esc(m.name)} (@${esc(m.username)})</option>`)
-            .join("");
+                <span class="member-chip">
+                  <span>${esc(m.name || m.username)}</span>
+                  <button type="button" title="Remove role" onclick="roleMemberAction('${esc(rId)}','${esc(m.id)}','remove')">×</button>
+                </span>`).join("")
+            : `<span style="color:var(--muted);font-size:0.77rem;">${hasMemberRoleData ? "No members in this role." : "Member role IDs not in /api/overview."}</span>`;
 
           return `
-            <div class="list-item" style="flex-direction:column;align-items:stretch;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <div>
-                  <strong style="color:${esc(role.color || "#eef0ff")};">${esc(rName)}</strong>
-                  <span class="badge">${assigned.length} members</span>
+            <div class="role-box">
+              <div>
+                <div class="role-box-head">
+                  <div class="role-title-wrap">
+                    <span class="color-dot" style="background:${esc(color)};"></span>
+                    <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(rName)}</strong>
+                  </div>
+                  <span class="badge">${assigned.length}</span>
                 </div>
-                <div class="row" style="margin:0;">
-                  <select id="add-member-${esc(rId)}" style="min-width:190px;padding:4px 8px;font-size:0.78rem;">
-                    ${options || `<option value="">All members assigned</option>`}
-                  </select>
-                  <button type="button" class="primary sm" onclick="addMemberToRole('${esc(rId)}')">+ Add</button>
-                </div>
+                <div class="role-members-list" style="margin-top:9px;">${chipsHtml}</div>
               </div>
-              <div class="row" style="margin-top:8px;">${chips}</div>
+              <div class="role-add-bar">
+                <input id="role-user-input-${esc(rId)}" list="member-datalist" placeholder="Type username or name..." />
+                <button type="button" class="primary sm" onclick="addMemberToRoleFromInput('${esc(rId)}')">+ Add</button>
+              </div>
             </div>`;
         })
         .filter(Boolean);
 
-      box.innerHTML = rows.join("") || `<div class="list-item" style="color:var(--muted);">No matching roles.</div>`;
+      box.innerHTML = cards.join("") || `<div class="list-item" style="color:var(--muted);">No matching roles.</div>`;
     }
 
     async function roleMemberAction(roleId, userId, action) {
@@ -1219,10 +1223,13 @@
       await loadDashboard();
     }
 
-    async function addMemberToRole(roleId) {
-      const sel = document.getElementById(`add-member-${CSS.escape(roleId)}`);
-      if (!sel?.value) return;
-      await roleMemberAction(roleId, sel.value, "add");
+    async function addMemberToRoleFromInput(roleId) {
+      const inp = document.getElementById(`role-user-input-${CSS.escape(roleId)}`);
+      const members = (overview && overview.members) || [];
+      const userId = resolveMemberIdFromInput(inp?.value, members);
+      if (!userId) return toast("Select or type a valid member first.", true);
+      await roleMemberAction(roleId, userId, "add");
+      if (inp) inp.value = "";
     }
 
     function renderAllLists() {
@@ -1321,6 +1328,7 @@
       document.getElementById("am-invites").checked = !!am.block_invites;
       document.getElementById("am-links").checked = !!am.block_links;
       document.getElementById("am-mentions").value = am.max_mentions ?? 5;
+      document.getElementById("am-mentions-toggle").checked = (am.max_mentions ?? 5) > 0;
       document.getElementById("am-lines").value = am.max_lines ?? 12;
       document.getElementById("am-caps").value = am.caps_percent ?? 75;
       document.getElementById("am-warn").value = am.warn_threshold ?? 3;
@@ -1328,6 +1336,7 @@
       document.getElementById("am-words").value = (am.blocked_words || []).join(", ");
       document.getElementById("am-domains").value = (am.allowed_domains || []).join(", ");
       if (am.log_channel_id) document.getElementById("am-log-ch").value = String(am.log_channel_id);
+      syncAutoModLabels();
 
       const tk = ov.tickets || {};
       if (tk.category_id) document.getElementById("tk-cat").value = String(tk.category_id);
@@ -1345,7 +1354,7 @@
       document.getElementById("edit-char-arc").value = c.arc || "";
       document.getElementById("edit-char-status").value = c.status || "Alive";
       document.getElementById("edit-char-lives").value = c.lives ?? 1;
-      document.getElementById("edit-char-color").value = c.color || "#68b85b";
+      document.getElementById("edit-char-color").value = normalizeHexColor(c.color);
       document.getElementById("edit-char-bio").value = c.bio || "";
       document.getElementById("edit-char-image").value = "";
       document.getElementById("char-modal").classList.add("open");
@@ -1505,28 +1514,15 @@
     async function delChar(id) { await api(`/api/characters/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Character deleted."); await loadDashboard(); }
     async function delRec(id) { await api(`/api/recordings/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Recording removed."); await loadDashboard(); }
     async function delHost(i) { await api(`/api/recording-hosts/${i}`, { method: "DELETE" }); toast("Host removed."); await loadDashboard(); }
-    async function claimApp(id, claim) {
-      await api(`/api/applications/${encodeURIComponent(id)}/${claim ? "claim" : "unclaim"}`, { method: "POST" });
-      toast(claim ? "Application claimed." : "Claim released.");
-      await loadApplications();
-    }
-    async function reviewApp(id, status) {
-      const note = document.getElementById(`app-note-${CSS.escape(id)}`)?.value || "Reviewed via dashboard";
-      await api(`/api/applications/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ status, note }) });
-      toast(`Application ${status}.`);
-      await loadApplications();
-    }
+    async function claimApp(id, claim) { await api(`/api/applications/${encodeURIComponent(id)}/${claim ? "claim" : "unclaim"}`, { method: "POST" }); toast(claim ? "Application claimed." : "Claim released."); await loadApplications(); }
+    async function reviewApp(id, status) { const note = document.getElementById(`app-note-${CSS.escape(id)}`)?.value || "Reviewed via dashboard"; await api(`/api/applications/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ status, note }) }); toast(`Application ${status}.`); await loadApplications(); }
     async function delApp(id) { await api(`/api/applications/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Application deleted."); await loadApplications(); }
     async function closePoll(id) { await api(`/api/polls/${encodeURIComponent(id)}/close`, { method: "POST" }); toast("Poll closed."); await loadDashboard(); }
     async function delPoll(id) { await api(`/api/polls/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Poll deleted."); await loadDashboard(); }
     async function delRR(id) { await api(`/api/reaction-roles/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Panel deleted."); await loadDashboard(); }
     async function closeTicket(chId) { await api(`/api/tickets/${encodeURIComponent(chId)}/close`, { method: "POST" }); toast("Ticket closed."); await loadDashboard(); }
     async function revokeInvite(user) { await api(`/api/auth/invites/${encodeURIComponent(user)}/revoke`, { method: "POST" }); toast(`Revoked ${user}.`); await loadInvites(); }
-    async function restoreBk(id, dryRun) {
-      const r = await api(`/api/backups/${encodeURIComponent(id)}/restore`, { method: "POST", body: JSON.stringify({ restore_roles: true, restore_channels: true, restore_overwrites: true, dry_run: dryRun }) });
-      toast(dryRun ? `Dry run: ${JSON.stringify(r)}` : "Backup restored.");
-      await loadSecondaryTabs();
-    }
+    async function restoreBk(id, dryRun) { const r = await api(`/api/backups/${encodeURIComponent(id)}/restore`, { method: "POST", body: JSON.stringify({ restore_roles: true, restore_channels: true, restore_overwrites: true, dry_run: dryRun }) }); toast(dryRun ? `Dry run: ${JSON.stringify(r)}` : "Backup restored."); await loadSecondaryTabs(); }
     async function delBk(id) { await api(`/api/backups/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("Backup deleted."); await loadSecondaryTabs(); }
 
     document.getElementById("btn-switch-lifesmp").onclick = async () => { await api("/api/characters/switch-lifesmp", { method: "POST" }); toast("Switched to LifeSMP."); await loadDashboard(); };
@@ -1546,38 +1542,29 @@
     };
 
     document.getElementById("btn-post-rec").onclick = async () => {
-      await api("/api/recording", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: document.getElementById("rec-channel").value,
-          person: document.getElementById("rec-person").value.trim(),
-          date_time: document.getElementById("rec-dt").value.trim(),
-          reminder_date_time: document.getElementById("rec-rem").value.trim() || null,
-          players: Number(document.getElementById("rec-players").value || 0),
-          notes: document.getElementById("rec-notes").value.trim(),
-          ping_role_id: document.getElementById("rec-role").value || null,
-          as_much_as_possible: document.getElementById("rec-as-much").checked,
-        }),
-      });
+      await api("/api/recording", { method: "POST", body: JSON.stringify({ channel_id: document.getElementById("rec-channel").value, person: document.getElementById("rec-person").value.trim(), date_time: document.getElementById("rec-dt").value.trim(), reminder_date_time: document.getElementById("rec-rem").value.trim() || null, players: Number(document.getElementById("rec-players").value || 0), notes: document.getElementById("rec-notes").value.trim(), ping_role_id: document.getElementById("rec-role").value || null, as_much_as_possible: document.getElementById("rec-as-much").checked }) });
       toast("Recording posted."); await loadDashboard();
     };
     document.getElementById("btn-add-host").onclick = async () => {
-      await api("/api/recording-hosts", {
-        method: "POST",
-        body: JSON.stringify({ label: document.getElementById("host-label").value.trim(), user_id: document.getElementById("host-uid").value.trim(), color: document.getElementById("host-color").value }),
-      });
+      await api("/api/recording-hosts", { method: "POST", body: JSON.stringify({ label: document.getElementById("host-label").value.trim(), user_id: document.getElementById("host-uid").value.trim(), color: document.getElementById("host-color").value }) });
       toast("Host added."); await loadDashboard();
     };
 
     document.getElementById("btn-post-app-panel").onclick = async () => {
-      await api("/api/applications/panel", {
-        method: "POST",
-        body: JSON.stringify({ channel_id: document.getElementById("app-channel").value, title: document.getElementById("app-title").value.trim(), description: document.getElementById("app-desc").value.trim(), color: document.getElementById("app-color").value }),
-      });
+      await api("/api/applications/panel", { method: "POST", body: JSON.stringify({ channel_id: document.getElementById("app-channel").value, title: document.getElementById("app-title").value.trim(), description: document.getElementById("app-desc").value.trim(), color: document.getElementById("app-color").value }) });
       toast("Application panel posted.");
     };
     document.getElementById("btn-refresh-apps").onclick = () => loadApplications().catch(e => toast(e.message, true));
     document.getElementById("app-filter").onchange = () => loadApplications().catch(e => toast(e.message, true));
+
+    document.getElementById("am-warn-slider").oninput = e => { document.getElementById("am-warn").value = e.target.value; syncAutoModLabels(); };
+    document.getElementById("am-warn").oninput = syncAutoModLabels;
+    document.getElementById("am-timeout-slider").oninput = e => { document.getElementById("am-timeout").value = e.target.value; syncAutoModLabels(); };
+    document.getElementById("am-timeout").oninput = syncAutoModLabels;
+    document.getElementById("am-mentions-toggle").onchange = e => {
+      if (!e.target.checked) document.getElementById("am-mentions").value = 0;
+      else if (Number(document.getElementById("am-mentions").value || 0) <= 0) document.getElementById("am-mentions").value = 5;
+    };
 
     async function saveAutoModFromUI(override = {}) {
       const am = overview?.automod || {};
@@ -1590,7 +1577,7 @@
           block_links: document.getElementById("am-links").checked,
           allowed_domains: document.getElementById("am-domains").value.split(",").map(s => s.trim()).filter(Boolean),
           blocked_words: document.getElementById("am-words").value.split(",").map(s => s.trim()).filter(Boolean),
-          max_mentions: Number(document.getElementById("am-mentions").value || 5),
+          max_mentions: Number(document.getElementById("am-mentions").value || 0),
           max_lines: Number(document.getElementById("am-lines").value || 12),
           caps_percent: Number(document.getElementById("am-caps").value || 75),
           spam_messages: am.spam_messages ?? 5, spam_seconds: am.spam_seconds ?? 6,
@@ -1604,84 +1591,51 @@
     document.getElementById("btn-clear-warns").onclick = async () => { await api("/api/automod/warnings/clear", { method: "POST" }); toast("Warnings cleared."); };
 
     document.getElementById("btn-create-poll").onclick = async () => {
-      await api("/api/polls", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: document.getElementById("poll-channel").value,
-          question: document.getElementById("poll-q").value.trim(),
-          options: document.getElementById("poll-opts").value.split("\n").map(s => s.trim()).filter(Boolean),
-          allow_multiple: document.getElementById("poll-multi").checked,
-          duration_minutes: Number(document.getElementById("poll-dur").value || 0),
-        }),
-      });
+      await api("/api/polls", { method: "POST", body: JSON.stringify({ channel_id: document.getElementById("poll-channel").value, question: document.getElementById("poll-q").value.trim(), options: document.getElementById("poll-opts").value.split("\n").map(s => s.trim()).filter(Boolean), allow_multiple: document.getElementById("poll-multi").checked, duration_minutes: Number(document.getElementById("poll-dur").value || 0) }) });
       toast("Poll posted."); await loadDashboard();
     };
 
     ["rr-title","rr-desc","rr-emoji"].forEach(id => document.getElementById(id).addEventListener("input", updateRRPreview));
     document.getElementById("rr-role").addEventListener("change", updateRRPreview);
-
     document.getElementById("btn-create-rr").onclick = async () => {
-      await api("/api/reaction-roles", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: document.getElementById("rr-channel").value,
-          title: document.getElementById("rr-title").value.trim(),
-          description: document.getElementById("rr-desc").value.trim(),
-          mappings: [{ role_id: document.getElementById("rr-role").value, emoji: document.getElementById("rr-emoji").value.trim() || "🎮" }],
-        }),
-      });
+      await api("/api/reaction-roles", { method: "POST", body: JSON.stringify({ channel_id: document.getElementById("rr-channel").value, title: document.getElementById("rr-title").value.trim(), description: document.getElementById("rr-desc").value.trim(), mappings: [{ role_id: document.getElementById("rr-role").value, emoji: document.getElementById("rr-emoji").value.trim() || "🎮" }] }) });
       toast("Reaction role panel posted."); await loadDashboard();
     };
 
-    document.getElementById("btn-save-tk").onclick = async () => {
-      await api("/api/tickets/settings", { method: "POST", body: JSON.stringify({ category_id: document.getElementById("tk-cat").value || null, staff_role_id: document.getElementById("tk-role").value || null, transcript_channel_id: document.getElementById("tk-trans").value || null }) });
-      toast("Ticket settings saved."); await loadDashboard();
-    };
-    document.getElementById("btn-post-tk").onclick = async () => {
-      await api("/api/tickets/panel", { method: "POST", body: JSON.stringify({ channel_id: document.getElementById("tk-panel-ch").value }) });
-      toast("Ticket panel posted.");
-    };
+    document.getElementById("btn-save-tk").onclick = async () => { await api("/api/tickets/settings", { method: "POST", body: JSON.stringify({ category_id: document.getElementById("tk-cat").value || null, staff_role_id: document.getElementById("tk-role").value || null, transcript_channel_id: document.getElementById("tk-trans").value || null }) }); toast("Ticket settings saved."); await loadDashboard(); };
+    document.getElementById("btn-post-tk").onclick = async () => { await api("/api/tickets/panel", { method: "POST", body: JSON.stringify({ channel_id: document.getElementById("tk-panel-ch").value }) }); toast("Ticket panel posted."); };
 
     async function saveSecurityFromUI(override = {}) {
-      await api("/api/security", {
-        method: "POST",
-        body: JSON.stringify({
-          raid_enabled: override.raid_enabled ?? document.getElementById("sec-raid-on").checked,
-          raid_joins_threshold: Number(document.getElementById("sec-raid-n").value || 8),
-          raid_window_seconds: Number(document.getElementById("sec-raid-w").value || 15),
-          raid_min_account_days: 3, raid_action: "lockdown",
-          nuke_enabled: override.nuke_enabled ?? document.getElementById("sec-nuke-on").checked,
-          nuke_threshold: Number(document.getElementById("sec-nuke-n").value || 3),
-          nuke_window_seconds: 60, nuke_strip_roles: true, whitelist_user_ids: [],
-          alert_channel_id: document.getElementById("sec-alert-ch").value || null,
-        }),
-      });
+      await api("/api/security", { method: "POST", body: JSON.stringify({ raid_enabled: override.raid_enabled ?? document.getElementById("sec-raid-on").checked, raid_joins_threshold: Number(document.getElementById("sec-raid-n").value || 8), raid_window_seconds: Number(document.getElementById("sec-raid-w").value || 15), raid_min_account_days: 3, raid_action: "lockdown", nuke_enabled: override.nuke_enabled ?? document.getElementById("sec-nuke-on").checked, nuke_threshold: Number(document.getElementById("sec-nuke-n").value || 3), nuke_window_seconds: 60, nuke_strip_roles: true, whitelist_user_ids: [], alert_channel_id: document.getElementById("sec-alert-ch").value || null }) });
       toast("Security saved."); await loadSecondaryTabs();
     }
     document.getElementById("btn-save-sec").onclick = () => saveSecurityFromUI().catch(e => toast(e.message, true));
     document.getElementById("btn-lockdown").onclick = async () => { await api("/api/security/lockdown", { method: "POST" }); toast("Lockdown activated."); };
     document.getElementById("btn-unlockdown").onclick = async () => { await api("/api/security/unlockdown", { method: "POST" }); toast("Lockdown lifted."); };
-    document.getElementById("btn-add-role").onclick = async () => { await roleMemberAction(document.getElementById("rm-role").value, document.getElementById("rm-member").value, "add"); };
-    document.getElementById("btn-rem-role").onclick = async () => { await roleMemberAction(document.getElementById("rm-role").value, document.getElementById("rm-member").value, "remove"); };
     document.getElementById("btn-refresh-roles").onclick = () => loadDashboard().catch(e => toast(e.message, true));
-    document.getElementById("role-filter").oninput = renderRolesMatrix;
     document.getElementById("btn-create-bk").onclick = async () => { await api("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("bk-name").value.trim() }) }); toast("Backup created."); await loadSecondaryTabs(); };
 
+    /* Role Filter Popover Events */
+    const roleFilterDd = document.getElementById("role-filter-dd");
+    document.getElementById("role-filter-btn").onclick = e => { e.stopPropagation(); roleFilterDd.classList.toggle("open"); };
+    document.addEventListener("click", e => { if (!roleFilterDd.contains(e.target)) roleFilterDd.classList.remove("open"); });
+    document.getElementById("role-filter-search").oninput = renderRolesMatrix;
+    document.getElementById("role-filter-clear").onclick = () => { selectedRoleFilterIds.clear(); renderRolesMatrix(); };
+    document.getElementById("role-filter-options").addEventListener("change", e => {
+      const cb = e.target.closest("input[data-role-filter]");
+      if (!cb) return;
+      const rId = String(cb.dataset.roleFilter);
+      if (cb.checked) selectedRoleFilterIds.add(rId);
+      else selectedRoleFilterIds.delete(rId);
+      renderRolesMatrix();
+    });
+
     document.getElementById("btn-create-invite").onclick = async () => {
-      const res = await api("/api/auth/invites", {
-        method: "POST",
-        body: JSON.stringify({
-          username: document.getElementById("inv-user").value.trim().toLowerCase(),
-          role: document.getElementById("inv-role").value,
-          ttl_hours: Number(document.getElementById("inv-ttl").value || 168),
-          never_expires: document.getElementById("inv-never").checked,
-        }),
-      });
+      const res = await api("/api/auth/invites", { method: "POST", body: JSON.stringify({ username: document.getElementById("inv-user").value.trim().toLowerCase(), role: document.getElementById("inv-role").value, ttl_hours: Number(document.getElementById("inv-ttl").value || 168), never_expires: document.getElementById("inv-never").checked }) });
       const box = document.getElementById("new-invite-token");
       box.style.display = "block";
       box.textContent = `Invite token for ${res.username} (${res.role}): ${res.invite_token}`;
-      toast("Invite generated.");
-      await loadInvites();
+      toast("Invite generated."); await loadInvites();
     };
     document.getElementById("btn-refresh-invites").onclick = () => loadInvites().catch(e => toast(e.message, true));
     document.getElementById("btn-ping-health").onclick = () => pingHealth();
