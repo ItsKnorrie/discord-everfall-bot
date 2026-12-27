@@ -203,12 +203,15 @@
       display: inline-block; padding: 2px 8px; border-radius: 999px;
       font-size: 0.8rem; background: #263829; color: var(--accent);
     }
-    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
     .role-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .role-card-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
     .role-member-list { max-height: 220px; overflow-y: auto; }
-    .role-member-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.88rem; }
+    .role-member-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.88rem; }
     .role-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; font-size: 0.82rem; color: var(--text); cursor: pointer; }
+    .role-edit-row { display: flex; gap: 6px; margin-top: 8px; }
+    .role-edit-row select { flex: 1; min-width: 0; padding: 6px 8px; font-size: 0.84rem; }
+    .role-remove-btn { padding: 2px 7px; font-size: 0.78rem; border-radius: 6px; }
 
     .char-card {
       display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
@@ -218,6 +221,40 @@
     .char-thumb {
       width: 72px; height: 72px; border-radius: 10px; object-fit: cover;
       border: 1px solid var(--border); flex-shrink: 0;
+    }
+
+    /* Discord-style Embed Preview */
+    .embed-preview {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      background: #141b15;
+      border: 1px solid var(--border);
+      border-left: 4px solid #68b85b;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+    .embed-preview-body { flex: 1; min-width: 0; }
+    .embed-preview-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .embed-preview-desc { color: var(--muted); font-size: 0.9rem; white-space: pre-wrap; }
+    .embed-preview-fields {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+    .embed-preview-field-label { color: var(--muted); font-size: 0.76rem; font-weight: 700; margin-bottom: 2px; }
+    .embed-preview-footer { color: var(--muted); font-size: 0.78rem; margin-top: 10px; }
+    .embed-preview-thumb {
+      width: 80px;
+      height: 80px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: none;
     }
 
     #toast {
@@ -244,6 +281,7 @@
     @media (max-width: 820px) {
       aside.sidebar { position: fixed; left: 0; transform: translateX(0); }
       aside.sidebar.collapsed { transform: translateX(-100%); width: var(--sidebar-w); }
+      .embed-preview-fields { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -323,6 +361,27 @@
               <textarea id="rec-notes" rows="2" placeholder="Bring armor, meeting at spawn..."></textarea>
             </label>
             <div class="row"><button id="rec-post-btn" type="button">Post Recording Embed</button></div>
+
+            <div id="rec-preview" class="embed-preview">
+              <div class="embed-preview-body">
+                <div id="rec-preview-title" class="embed-preview-title">🎬 Recording Session — Knorrie</div>
+                <div id="rec-preview-desc" class="embed-preview-desc">Click below to claim a spot for this recording!</div>
+                <div class="embed-preview-fields">
+                  <div>
+                    <div class="embed-preview-field-label">🕒 When</div>
+                    <div id="rec-preview-when">Not set</div>
+                  </div>
+                  <div>
+                    <div class="embed-preview-field-label">👥 Roster</div>
+                    <div id="rec-preview-roster">0/4</div>
+                  </div>
+                  <div>
+                    <div class="embed-preview-field-label">🪑 Backup</div>
+                    <div>0</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="card">
@@ -458,7 +517,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div>
                 <h3 style="margin-bottom:2px;">🎭 Role Roster</h3>
-                <span style="color:var(--muted); font-size:0.85rem;">Members holding each role in your server</span>
+                <span style="color:var(--muted); font-size:0.85rem;">Add or remove members on each role</span>
               </div>
               <div class="row" style="margin-top:0;">
                 <button id="sec-roles-refresh-btn" type="button" class="secondary">↻ Refresh</button>
@@ -517,6 +576,13 @@
               <textarea id="app-desc" rows="2">Click **Apply for Staff** below to fill out the application form.</textarea>
             </label>
             <div class="row"><button id="app-post-btn" type="button">Post Apply Embed</button></div>
+
+            <div id="app-preview" class="embed-preview">
+              <div class="embed-preview-body">
+                <div id="app-preview-title" class="embed-preview-title">📝 Apply for Everfall Staff</div>
+                <div id="app-preview-desc" class="embed-preview-desc">Click **Apply for Staff** below to fill out the application form.</div>
+              </div>
+            </div>
           </div>
 
           <div class="card">
@@ -553,7 +619,7 @@
               <label>Character Name <input id="char-name" placeholder="e.g. Knorrie" /></label>
               <label>Current Arc <input id="char-arc" placeholder="e.g. The Hollow — Act I" /></label>
               <label>Status <input id="char-status" value="Alive" /></label>
-              <label>Image URL (right thumbnail) <input id="char-image" placeholder="https://.../avatar.png" /></label>
+              <label>Image File (right thumbnail) <input id="char-image-file" type="file" accept="image/*" /></label>
               <label>Embed Color <input type="color" id="char-color" value="#68b85b" /></label>
             </div>
             <label style="margin-top:12px;">
@@ -561,6 +627,29 @@
               <textarea id="char-bio" rows="2" placeholder="Short lore snippet..."></textarea>
             </label>
             <div class="row"><button id="char-create-btn" type="button">Post Character Embed</button></div>
+
+            <div id="char-preview" class="embed-preview">
+              <div class="embed-preview-body">
+                <div id="char-preview-title" class="embed-preview-title">Character</div>
+                <div id="char-preview-desc" class="embed-preview-desc">Short lore snippet...</div>
+                <div class="embed-preview-fields">
+                  <div>
+                    <div class="embed-preview-field-label">Lives</div>
+                    <div id="char-preview-lives">❤️ (1/1)</div>
+                  </div>
+                  <div>
+                    <div class="embed-preview-field-label">Current Arc</div>
+                    <div id="char-preview-arc">Arc I</div>
+                  </div>
+                  <div>
+                    <div class="embed-preview-field-label">Status</div>
+                    <div id="char-preview-status">Alive</div>
+                  </div>
+                </div>
+                <div id="char-preview-footer" class="embed-preview-footer">Everfall SMP • Hardcore (1 Life)</div>
+              </div>
+              <img id="char-preview-thumb" class="embed-preview-thumb" alt="Character preview" />
+            </div>
           </div>
 
           <div class="card">
@@ -677,6 +766,7 @@
     let backupsList = [];
     let applicationsList = [];
     let charOverview = { mode: "hardcore", max_lives: 1, characters: [] };
+    let previewObjectUrl = null;
 
     const sidebarEl = document.getElementById("sidebar");
     const tabSearchEl = document.getElementById("tab-search");
@@ -747,18 +837,21 @@
       const key = apiKeyInput.value.trim();
       if (!base || !key) throw new Error("Enter Render URL and Dashboard Key first.");
 
+      const isFormData = options.body instanceof FormData;
+      const headers = {
+        "X-Dashboard-Key": key,
+        "Authorization": `Bearer ${key}`,
+        ...(options.headers || {}),
+      };
+      if (!isFormData) headers["Content-Type"] = "application/json";
+
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 25000);
       try {
         const res = await fetch(base + path, {
           ...options,
           signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Dashboard-Key": key,
-            "Authorization": `Bearer ${key}`,
-            ...(options.headers || {}),
-          },
+          headers,
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
@@ -832,12 +925,55 @@
       inp.value = defaultVal;
       inp.style.flex = "1";
       const rem = document.createElement("button");
-      rem.type = "button";
-      rem.className = "danger";
-      rem.textContent = "X";
+      rem.type = "button"; rem.className = "danger"; rem.textContent = "X";
       rem.onclick = () => row.remove();
-      row.append(inp, rem);
-      wrap.appendChild(row);
+      row.append(inp, rem); wrap.appendChild(row);
+    }
+
+    function updateEmbedPreviews() {
+      // Recording preview
+      const hosts = state?.recording_hosts || [];
+      const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie" };
+      const recColor = document.getElementById("rec-color").value || "#68b85b";
+      const recDt = document.getElementById("rec-datetime").value;
+      const recPlayers = Number(document.getElementById("rec-players").value || 0);
+      const recUnlimited = document.getElementById("rec-unlimited").checked;
+      const recNotes = document.getElementById("rec-notes").value.trim();
+
+      const recPreview = document.getElementById("rec-preview");
+      recPreview.style.borderLeftColor = recColor;
+      document.getElementById("rec-preview-title").textContent = `🎬 Recording Session — ${host.label}`;
+      document.getElementById("rec-preview-desc").textContent = recNotes || "Click below to claim a spot for this recording!";
+      document.getElementById("rec-preview-when").textContent = recDt ? recDt.replace("T", " ") : "Not set";
+      document.getElementById("rec-preview-roster").textContent = (recUnlimited || recPlayers <= 0) ? "0 / Unlimited" : `0/${recPlayers}`;
+
+      // Application preview
+      const appPreview = document.getElementById("app-preview");
+      appPreview.style.borderLeftColor = document.getElementById("app-color").value || "#68b85b";
+      document.getElementById("app-preview-title").textContent = document.getElementById("app-title").value || "📝 Apply for Everfall Staff";
+      document.getElementById("app-preview-desc").textContent = document.getElementById("app-desc").value || "";
+
+      // Character preview
+      const maxLives = charOverview.max_lives || 1;
+      const charColor = document.getElementById("char-color").value || "#68b85b";
+      const charPreview = document.getElementById("char-preview");
+      charPreview.style.borderLeftColor = charColor;
+      document.getElementById("char-preview-title").textContent = document.getElementById("char-name").value.trim() || "Character";
+      document.getElementById("char-preview-desc").textContent = document.getElementById("char-bio").value.trim() || "*No description set.*";
+      document.getElementById("char-preview-lives").textContent = `${"❤️".repeat(maxLives)} (${maxLives}/${maxLives})`;
+      document.getElementById("char-preview-arc").textContent = document.getElementById("char-arc").value.trim() || "Arc I";
+      document.getElementById("char-preview-status").textContent = document.getElementById("char-status").value.trim() || "Alive";
+      document.getElementById("char-preview-footer").textContent =
+        charOverview.mode === "lifesmp" ? "Everfall SMP • LifeSMP (3 Lives)" : "Everfall SMP • Hardcore (1 Life)";
+
+      const thumb = document.getElementById("char-preview-thumb");
+      if (previewObjectUrl) {
+        thumb.src = previewObjectUrl;
+        thumb.style.display = "block";
+      } else {
+        thumb.removeAttribute("src");
+        thumb.style.display = "none";
+      }
     }
 
     async function refreshAll() {
@@ -872,6 +1008,7 @@
       renderReactionRoles();
 
       await Promise.all([refreshSecurity(), refreshBackups(), refreshApplications(), refreshCharacters()]);
+      updateEmbedPreviews();
     }
 
     async function refreshApplications() {
@@ -880,18 +1017,13 @@
         const res = await apiFetch(`/api/applications?status=${encodeURIComponent(st)}`);
         applicationsList = res.applications || [];
         renderApplications();
-      } catch (err) {
-        console.warn("Applications endpoint error:", err);
-      }
+      } catch (err) { console.warn("Applications endpoint error:", err); }
     }
 
     function renderApplications() {
       const wrap = document.getElementById("applications-list");
       wrap.innerHTML = "";
-      if (!applicationsList.length) {
-        wrap.innerHTML = "<p style='color:var(--muted)'>No applications found.</p>";
-        return;
-      }
+      if (!applicationsList.length) { wrap.innerHTML = "<p style='color:var(--muted)'>No applications found.</p>"; return; }
       for (const a of applicationsList) {
         const when = a.created_at ? new Date(a.created_at * 1000).toLocaleString() : "";
         const ans = a.answers || {};
@@ -914,49 +1046,26 @@
           </div>
         `;
         const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.flexDirection = "column";
-        actions.style.gap = "6px";
+        actions.style.display = "flex"; actions.style.flexDirection = "column"; actions.style.gap = "6px";
         const noteInp = div.querySelector(".app-note-input");
 
-        const approveBtn = document.createElement("button");
-        approveBtn.type = "button";
-        approveBtn.textContent = "Approve";
+        const approveBtn = document.createElement("button"); approveBtn.type = "button"; approveBtn.textContent = "Approve";
         approveBtn.onclick = async () => {
-          await apiFetch(`/api/applications/${a.id}/review`, {
-            method: "POST",
-            body: JSON.stringify({ status: "approved", note: noteInp.value }),
-          });
-          showToast("Application approved.");
-          await refreshApplications();
+          await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "approved", note: noteInp.value }) });
+          showToast("Application approved."); await refreshApplications();
         };
-
-        const denyBtn = document.createElement("button");
-        denyBtn.type = "button";
-        denyBtn.className = "danger";
-        denyBtn.textContent = "Deny";
+        const denyBtn = document.createElement("button"); denyBtn.type = "button"; denyBtn.className = "danger"; denyBtn.textContent = "Deny";
         denyBtn.onclick = async () => {
-          await apiFetch(`/api/applications/${a.id}/review`, {
-            method: "POST",
-            body: JSON.stringify({ status: "denied", note: noteInp.value }),
-          });
-          showToast("Application denied.");
-          await refreshApplications();
+          await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "denied", note: noteInp.value }) });
+          showToast("Application denied."); await refreshApplications();
         };
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "secondary";
-        delBtn.textContent = "Delete";
+        const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "secondary"; delBtn.textContent = "Delete";
         delBtn.onclick = async () => {
           await apiFetch(`/api/applications/${a.id}`, { method: "DELETE" });
-          showToast("Application deleted.");
-          await refreshApplications();
+          showToast("Application deleted."); await refreshApplications();
         };
-
         actions.append(approveBtn, denyBtn, delBtn);
-        div.appendChild(actions);
-        wrap.appendChild(div);
+        div.appendChild(actions); wrap.appendChild(div);
       }
     }
 
@@ -964,37 +1073,28 @@
       try {
         charOverview = await apiFetch("/api/characters");
         renderCharacters();
-      } catch (err) {
-        console.warn("Characters endpoint error:", err);
-      }
+        updateEmbedPreviews();
+      } catch (err) { console.warn("Characters endpoint error:", err); }
     }
 
     function renderCharacters() {
       const banner = document.getElementById("char-mode-banner");
       const upgradeBtn = document.getElementById("char-upgrade-lifesmp-btn");
       const isLifeSmp = charOverview.mode === "lifesmp";
-      banner.innerHTML = isLifeSmp
-        ? `Mode: <span class="badge">LifeSMP (3 Lives)</span>`
-        : `Mode: <span class="badge">Hardcore (1 Life)</span>`;
+      banner.innerHTML = isLifeSmp ? `Mode: <span class="badge">LifeSMP (3 Lives)</span>` : `Mode: <span class="badge">Hardcore (1 Life)</span>`;
       upgradeBtn.disabled = isLifeSmp;
       upgradeBtn.textContent = isLifeSmp ? "❤️ LifeSMP Active (3 Lives)" : "❤️ Switch to LifeSMP (Give Everyone 3 Lives)";
 
       const wrap = document.getElementById("characters-list");
       wrap.innerHTML = "";
       const chars = charOverview.characters || [];
-      if (!chars.length) {
-        wrap.innerHTML = "<p style='color:var(--muted)'>No character embeds posted yet.</p>";
-        return;
-      }
+      if (!chars.length) { wrap.innerHTML = "<p style='color:var(--muted)'>No character embeds posted yet.</p>"; return; }
 
       for (const c of chars) {
-        const div = document.createElement("div");
-        div.className = "char-card";
+        const div = document.createElement("div"); div.className = "char-card";
         const hearts = "❤️".repeat(Math.max(0, c.lives || 0)) + "🖤".repeat(Math.max(0, (charOverview.max_lives || 1) - (c.lives || 0)));
 
-        const left = document.createElement("div");
-        left.style.flex = "1";
-        left.style.minWidth = "0";
+        const left = document.createElement("div"); left.style.flex = "1"; left.style.minWidth = "0";
         left.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong>${c.name}</strong>
@@ -1005,7 +1105,7 @@
             <label>Name <input class="c-name" value="${c.name || ""}" /></label>
             <label>Arc <input class="c-arc" value="${c.arc || ""}" /></label>
             <label>Status <input class="c-status" value="${c.status || "Alive"}" /></label>
-            <label>Image URL <input class="c-img" value="${c.image_url || ""}" /></label>
+            <label>Replace Image File <input class="c-file" type="file" accept="image/*" /></label>
           </div>
           <div class="row">
             <button type="button" class="secondary c-minus">-1 ❤️ (Take Life)</button>
@@ -1017,42 +1117,28 @@
 
         left.querySelector(".c-minus").onclick = async () => {
           await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: -1 }) });
-          showToast(`Took 1 life from ${c.name}.`);
-          await refreshCharacters();
+          showToast(`Took 1 life from ${c.name}.`); await refreshCharacters();
         };
         left.querySelector(".c-plus").onclick = async () => {
           await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: 1 }) });
-          showToast(`Gave 1 life to ${c.name}.`);
-          await refreshCharacters();
+          showToast(`Gave 1 life to ${c.name}.`); await refreshCharacters();
         };
         left.querySelector(".c-save").onclick = async () => {
-          await apiFetch(`/api/characters/${c.id}`, {
-            method: "PATCH",
-            body: JSON.stringify({
-              name: left.querySelector(".c-name").value,
-              arc: left.querySelector(".c-arc").value,
-              status: left.querySelector(".c-status").value,
-              image_url: left.querySelector(".c-img").value,
-            }),
-          });
-          showToast(`Updated ${c.name}.`);
-          await refreshCharacters();
+          const fd = new FormData();
+          fd.append("name", left.querySelector(".c-name").value);
+          fd.append("arc", left.querySelector(".c-arc").value);
+          fd.append("status", left.querySelector(".c-status").value);
+          const fileInput = left.querySelector(".c-file");
+          if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
+          await apiFetch(`/api/characters/${c.id}`, { method: "PATCH", body: fd });
+          showToast(`Updated ${c.name}.`); await refreshCharacters();
         };
         left.querySelector(".c-del").onclick = async () => {
           await apiFetch(`/api/characters/${c.id}`, { method: "DELETE" });
-          showToast(`Deleted ${c.name}.`);
-          await refreshCharacters();
+          showToast(`Deleted ${c.name}.`); await refreshCharacters();
         };
 
         div.appendChild(left);
-        if (c.image_url && /^https?:\/\//i.test(c.image_url)) {
-          const img = document.createElement("img");
-          img.src = c.image_url;
-          img.alt = c.name;
-          img.className = "char-thumb";
-          img.onerror = () => img.remove();
-          div.appendChild(img);
-        }
         wrap.appendChild(div);
       }
     }
@@ -1062,34 +1148,19 @@
         const res = await apiFetch("/api/backups");
         backupsList = res.backups || [];
         renderBackups();
-      } catch (err) {
-        console.warn("Backups endpoint error:", err);
-      }
+      } catch (err) { console.warn("Backups endpoint error:", err); }
     }
 
     function renderBackups() {
-      const wrap = document.getElementById("backups-list");
-      wrap.innerHTML = "";
-      if (!backupsList.length) {
-        wrap.innerHTML = "<p style='color:var(--muted)'>No snapshots saved yet.</p>";
-        return;
-      }
+      const wrap = document.getElementById("backups-list"); wrap.innerHTML = "";
+      if (!backupsList.length) { wrap.innerHTML = "<p style='color:var(--muted)'>No snapshots saved yet.</p>"; return; }
       for (const b of backupsList) {
         const when = b.created_at ? new Date(b.created_at * 1000).toLocaleString() : "";
-        const div = document.createElement("div");
-        div.className = "list-item";
-        div.innerHTML = `
-          <div>
-            <strong>${b.name}</strong> <span class="badge">${b.role_count}R • ${b.category_count}Cat • ${b.channel_count}Ch</span><br>
-            <span style="color:var(--muted);font-size:0.84rem;">ID: <code>${b.id}</code> • ${when} • by ${b.created_by}</span>
-          </div>
-        `;
-        const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.gap = "8px";
+        const div = document.createElement("div"); div.className = "list-item";
+        div.innerHTML = `<div><strong>${b.name}</strong> <span class="badge">${b.role_count}R • ${b.category_count}Cat • ${b.channel_count}Ch</span><br><span style="color:var(--muted);font-size:0.84rem;">ID: <code>${b.id}</code> • ${when} • by ${b.created_by}</span></div>`;
+        const actions = document.createElement("div"); actions.style.display = "flex"; actions.style.gap = "8px";
 
-        const dryBtn = document.createElement("button");
-        dryBtn.type = "button"; dryBtn.className = "secondary"; dryBtn.textContent = "Preview";
+        const dryBtn = document.createElement("button"); dryBtn.type = "button"; dryBtn.className = "secondary"; dryBtn.textContent = "Preview";
         dryBtn.onclick = async () => {
           const r = await apiFetch(`/api/backups/${b.id}/restore`, {
             method: "POST",
@@ -1103,8 +1174,7 @@
           showToast(`Preview: +${r.created_roles} roles, +${r.created_categories} cats, +${r.created_channels} ch, ${r.updated_overwrites} overwrites.`);
         };
 
-        const restoreBtn = document.createElement("button");
-        restoreBtn.type = "button"; restoreBtn.textContent = "Restore";
+        const restoreBtn = document.createElement("button"); restoreBtn.type = "button"; restoreBtn.textContent = "Restore";
         restoreBtn.onclick = async () => {
           if (!confirm(`Restore snapshot "${b.name}" into ${state?.guild_name || "this server"}?`)) return;
           const r = await apiFetch(`/api/backups/${b.id}/restore`, {
@@ -1120,17 +1190,10 @@
           await refreshAll();
         };
 
-        const delBtn = document.createElement("button");
-        delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "Delete";
-        delBtn.onclick = async () => {
-          await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" });
-          showToast("Snapshot deleted.");
-          await refreshBackups();
-        };
+        const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "Delete";
+        delBtn.onclick = async () => { await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" }); showToast("Snapshot deleted."); await refreshBackups(); };
 
-        actions.append(dryBtn, restoreBtn, delBtn);
-        div.appendChild(actions);
-        wrap.appendChild(div);
+        actions.append(dryBtn, restoreBtn, delBtn); div.appendChild(actions); wrap.appendChild(div);
       }
     }
 
@@ -1174,52 +1237,88 @@
     }
 
     function renderSecurityRoleCheckboxes() {
-      const container = document.getElementById("sec-role-checkboxes");
-      container.innerHTML = "";
-      if (!allServerRoles.length) {
-        container.innerHTML = "<span style='color:var(--muted);font-size:0.85rem;'>No roles found.</span>";
-        return;
-      }
+      const container = document.getElementById("sec-role-checkboxes"); container.innerHTML = "";
+      if (!allServerRoles.length) { container.innerHTML = "<span style='color:var(--muted);font-size:0.85rem;'>No roles found.</span>"; return; }
       for (const role of allServerRoles) {
-        const lbl = document.createElement("label");
-        lbl.className = "role-chip";
-        const cb = document.createElement("input");
-        cb.type = "checkbox"; cb.className = "sec-role-toggle"; cb.value = String(role.id);
+        const lbl = document.createElement("label"); lbl.className = "role-chip";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "sec-role-toggle"; cb.value = String(role.id);
         cb.checked = visibleRoleIds.includes(String(role.id));
-        const dot = document.createElement("span");
-        dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${role.color || "#68b85b"};display:inline-block;`;
+        const dot = document.createElement("span"); dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${role.color || "#68b85b"};display:inline-block;`;
         lbl.append(cb, dot, document.createTextNode(`${role.name} (${role.member_count})`));
         container.appendChild(lbl);
       }
     }
 
     function renderSecurityRoles() {
-      const grid = document.getElementById("sec-roles-grid");
-      grid.innerHTML = "";
+      const grid = document.getElementById("sec-roles-grid"); grid.innerHTML = "";
       const filtered = visibleRoleIds.length > 0
         ? allServerRoles.filter(r => visibleRoleIds.includes(String(r.id)))
         : allServerRoles;
       if (!filtered.length) { grid.innerHTML = "<p style='color:var(--muted);'>No roles to display.</p>"; return; }
+
+      const allMembers = state?.members || [];
       for (const role of filtered) {
         const card = document.createElement("div"); card.className = "role-card";
         const head = document.createElement("div"); head.className = "role-card-head";
         head.innerHTML = `<strong style="color:${role.color || "#68b85b"};">@${role.name}</strong><span class="badge">${role.member_count}</span>`;
+
         const list = document.createElement("div"); list.className = "role-member-list";
         if (!role.members || !role.members.length) {
           list.innerHTML = "<div style='color:var(--muted);font-size:0.84rem;padding:6px 0;'>No members hold this role.</div>";
         } else {
           for (const m of role.members) {
             const row = document.createElement("div"); row.className = "role-member-row";
-            row.innerHTML = `
+            const info = document.createElement("div");
+            info.style.display = "flex"; info.style.alignItems = "center"; info.style.gap = "6px";
+            info.innerHTML = `
               ${m.avatar ? `<img src="${m.avatar}" style="width:22px;height:22px;border-radius:50%;" />` : ""}
               <span>${m.name}</span>
               <span style="color:var(--muted);font-size:0.78rem;">@${m.username}</span>
-              ${m.bot ? `<span class="badge" style="font-size:0.7rem;">BOT</span>` : ""}
             `;
+            row.appendChild(info);
+
+            if (!role.managed) {
+              const rmBtn = document.createElement("button");
+              rmBtn.type = "button"; rmBtn.className = "danger role-remove-btn"; rmBtn.textContent = "Remove";
+              rmBtn.onclick = async () => {
+                await apiFetch(`/api/security/roles/${role.id}/members/${m.id}`, { method: "DELETE" });
+                showToast(`Removed @${role.name} from ${m.name}.`);
+                await refreshSecurity();
+              };
+              row.appendChild(rmBtn);
+            }
             list.appendChild(row);
           }
         }
-        card.append(head, list); grid.appendChild(card);
+
+        card.append(head, list);
+
+        if (!role.managed) {
+          const existingIds = new Set((role.members || []).map(x => String(x.id)));
+          const candidates = allMembers.filter(m => !existingIds.has(String(m.id)));
+          const addRow = document.createElement("div"); addRow.className = "role-edit-row";
+          const sel = document.createElement("select");
+          candidates.forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = String(m.id); opt.textContent = `${m.name} (@${m.username})`;
+            sel.appendChild(opt);
+          });
+          const addBtn = document.createElement("button"); addBtn.type = "button"; addBtn.textContent = "Add";
+          addBtn.disabled = !candidates.length;
+          addBtn.onclick = async () => {
+            if (!sel.value) return;
+            await apiFetch(`/api/security/roles/${role.id}/members`, {
+              method: "POST",
+              body: JSON.stringify({ user_id: sel.value }),
+            });
+            showToast(`Added member to @${role.name}.`);
+            await refreshSecurity();
+          };
+          addRow.append(sel, addBtn);
+          card.appendChild(addRow);
+        }
+
+        grid.appendChild(card);
       }
     }
 
@@ -1229,11 +1328,14 @@
       const hosts = state.recording_hosts || [];
       hostSel.innerHTML = "";
       hosts.forEach((h, idx) => {
-        const opt = document.createElement("option");
-        opt.value = String(idx); opt.textContent = h.label; hostSel.appendChild(opt);
+        const opt = document.createElement("option"); opt.value = String(idx); opt.textContent = h.label; hostSel.appendChild(opt);
       });
       if (hosts[0]) colorInput.value = hosts[0].color || "#68b85b";
-      hostSel.onchange = () => { const chosen = hosts[Number(hostSel.value)]; if (chosen && chosen.color) colorInput.value = chosen.color; };
+      hostSel.onchange = () => {
+        const chosen = hosts[Number(hostSel.value)];
+        if (chosen && chosen.color) colorInput.value = chosen.color;
+        updateEmbedPreviews();
+      };
 
       const hostsList = document.getElementById("hosts-list"); hostsList.innerHTML = "";
       hosts.forEach((h, idx) => {
@@ -1391,6 +1493,23 @@
       }
     }
 
+    // Preview listeners
+    [
+      "rec-color", "rec-datetime", "rec-players", "rec-unlimited", "rec-notes",
+      "app-title", "app-desc", "app-color",
+      "char-name", "char-arc", "char-status", "char-color", "char-bio",
+    ].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener("input", updateEmbedPreviews); el.addEventListener("change", updateEmbedPreviews); }
+    });
+
+    document.getElementById("char-image-file").addEventListener("change", (e) => {
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      const file = e.target.files && e.target.files[0];
+      previewObjectUrl = file ? URL.createObjectURL(file) : null;
+      updateEmbedPreviews();
+    });
+
     document.getElementById("tabs").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-tab]");
       if (!btn) return;
@@ -1402,10 +1521,11 @@
       if (btn.dataset.tab === "backups" && state) refreshBackups();
       if (btn.dataset.tab === "applications" && state) refreshApplications();
       if (btn.dataset.tab === "info" && state) refreshCharacters();
+      updateEmbedPreviews();
       if (window.innerWidth <= 820) sidebarEl.classList.add("collapsed");
     });
 
-    document.getElementById("rec-unlimited").onchange = (e) => { document.getElementById("rec-players").disabled = e.target.checked; };
+    document.getElementById("rec-unlimited").onchange = (e) => { document.getElementById("rec-players").disabled = e.target.checked; updateEmbedPreviews(); };
     document.getElementById("poll-add-opt-btn").onclick = () => addPollOptionRow("");
     addPollOptionRow(""); addPollOptionRow("");
 
@@ -1430,24 +1550,25 @@
     document.getElementById("app-filter").onchange = refreshApplications;
     bindAction("app-refresh-btn", "Applications list", refreshApplications);
 
-    // Characters & LifeSMP
+    // Characters & LifeSMP (File Upload)
     bindAction("char-create-btn", "Character embed posted", async () => {
       const name = document.getElementById("char-name").value.trim();
       if (!name) throw new Error("Enter a character name.");
-      await apiFetch("/api/characters", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: mustSelectId("char-channel", "channel"),
-          name,
-          arc: document.getElementById("char-arc").value,
-          status: document.getElementById("char-status").value,
-          bio: document.getElementById("char-bio").value,
-          image_url: document.getElementById("char-image").value,
-          color: document.getElementById("char-color").value,
-        }),
-      });
+      const fd = new FormData();
+      fd.append("channel_id", mustSelectId("char-channel", "channel"));
+      fd.append("name", name);
+      fd.append("arc", document.getElementById("char-arc").value);
+      fd.append("status", document.getElementById("char-status").value);
+      fd.append("bio", document.getElementById("char-bio").value);
+      fd.append("color", document.getElementById("char-color").value);
+      const fileInput = document.getElementById("char-image-file");
+      if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
+
+      await apiFetch("/api/characters", { method: "POST", body: fd });
       document.getElementById("char-name").value = "";
       document.getElementById("char-bio").value = "";
+      fileInput.value = "";
+      if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
       await refreshCharacters();
     });
 
@@ -1455,14 +1576,12 @@
       if (!confirm("Switch Everfall SMP from Hardcore (1 life) to LifeSMP (3 lives for everyone)?")) return;
       charOverview = await apiFetch("/api/characters/switch-lifesmp", { method: "POST" });
       renderCharacters();
+      updateEmbedPreviews();
     });
 
     // Backups
     bindAction("backup-create-btn", "Backup snapshot", async () => {
-      await apiFetch("/api/backups/create", {
-        method: "POST",
-        body: JSON.stringify({ name: document.getElementById("backup-name").value.trim() }),
-      });
+      await apiFetch("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("backup-name").value.trim() }) });
       document.getElementById("backup-name").value = "";
       await refreshBackups();
     });
@@ -1488,20 +1607,9 @@
       });
       await refreshSecurity();
     });
-    bindAction("sec-lockdown-btn", "Panic lockdown", async () => {
-      const data = await apiFetch("/api/security/lockdown", { method: "POST" });
-      showToast(`Locked ${data.locked_channels} channel(s).`);
-      await refreshSecurity();
-    });
-    bindAction("sec-unlockdown-btn", "Lockdown lifted", async () => {
-      const data = await apiFetch("/api/security/unlockdown", { method: "POST" });
-      showToast(`Restored ${data.restored_channels} channel(s).`);
-      await refreshSecurity();
-    });
-    document.getElementById("sec-roles-config-btn").onclick = () => {
-      const box = document.getElementById("sec-role-filter-box");
-      box.style.display = box.style.display === "none" ? "block" : "none";
-    };
+    bindAction("sec-lockdown-btn", "Panic lockdown", async () => { const data = await apiFetch("/api/security/lockdown", { method: "POST" }); showToast(`Locked ${data.locked_channels} channel(s).`); await refreshSecurity(); });
+    bindAction("sec-unlockdown-btn", "Lockdown lifted", async () => { const data = await apiFetch("/api/security/unlockdown", { method: "POST" }); showToast(`Restored ${data.restored_channels} channel(s).`); await refreshSecurity(); });
+    document.getElementById("sec-roles-config-btn").onclick = () => { const box = document.getElementById("sec-role-filter-box"); box.style.display = box.style.display === "none" ? "block" : "none"; };
     bindAction("sec-roles-refresh-btn", "Role roster", refreshSecurity);
     bindAction("sec-roles-save-btn", "Role display filter", async () => {
       const selected = Array.from(document.querySelectorAll(".sec-role-toggle:checked")).map(cb => cb.value);
@@ -1556,16 +1664,8 @@
     });
 
     bindAction("host-add-btn", "Host added", async () => {
-      await apiFetch("/api/recording-hosts", {
-        method: "POST",
-        body: JSON.stringify({
-          label: document.getElementById("host-label").value,
-          user_id: document.getElementById("host-userid").value,
-          color: document.getElementById("host-color").value,
-        }),
-      });
-      document.getElementById("host-label").value = "";
-      document.getElementById("host-userid").value = "";
+      await apiFetch("/api/recording-hosts", { method: "POST", body: JSON.stringify({ label: document.getElementById("host-label").value, user_id: document.getElementById("host-userid").value, color: document.getElementById("host-color").value }) });
+      document.getElementById("host-label").value = ""; document.getElementById("host-userid").value = "";
       await refreshAll();
     });
 
@@ -1575,18 +1675,12 @@
       await apiFetch("/api/automod", {
         method: "PUT",
         body: JSON.stringify({
-          enabled: document.getElementById("am-enabled").checked,
-          block_invites: document.getElementById("am-invites").checked,
-          block_links: document.getElementById("am-links").checked,
-          log_channel_id: logCh || null,
-          max_mentions: Number(document.getElementById("am-mentions").value || 5),
-          max_lines: Number(document.getElementById("am-lines").value || 12),
-          caps_percent: Number(document.getElementById("am-caps-pct").value || 75),
-          spam_messages: Number(document.getElementById("am-spam-msgs").value || 5),
-          spam_seconds: Number(document.getElementById("am-spam-secs").value || 6),
-          warn_threshold: Number(document.getElementById("am-warn-threshold").value || 3),
-          timeout_minutes: Number(document.getElementById("am-timeout").value || 10),
-          blocked_words: words,
+          enabled: document.getElementById("am-enabled").checked, block_invites: document.getElementById("am-invites").checked,
+          block_links: document.getElementById("am-links").checked, log_channel_id: logCh || null,
+          max_mentions: Number(document.getElementById("am-mentions").value || 5), max_lines: Number(document.getElementById("am-lines").value || 12),
+          caps_percent: Number(document.getElementById("am-caps-pct").value || 75), spam_messages: Number(document.getElementById("am-spam-msgs").value || 5),
+          spam_seconds: Number(document.getElementById("am-spam-secs").value || 6), warn_threshold: Number(document.getElementById("am-warn-threshold").value || 3),
+          timeout_minutes: Number(document.getElementById("am-timeout").value || 10), blocked_words: words,
         }),
       });
       await refreshAll();
@@ -1609,6 +1703,7 @@
       await refreshAll();
     });
 
+    updateEmbedPreviews();
     if (apiUrlInput.value && apiKeyInput.value) {
       refreshAll().catch(err => { statusEl.textContent = `Error: ${err.message}`; showToast(err.message, true); });
     }
