@@ -196,6 +196,7 @@
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 7px; font-size: 0.86rem; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; background: var(--panel-3); color: #c7c3ff; }
+    .auth-err { color: #ff94a7; font-size: 0.82rem; min-height: 18px; margin-top: 8px; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(6, 8, 16, 0.76); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
     .modal-backdrop.open { display: flex; }
@@ -397,7 +398,7 @@
     </div>
   </div>
 
-  <!-- Per-User Session Modal (No raw DASHBOARD_KEY persisted for shared users) -->
+  <!-- Per-User Session Modal -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
@@ -405,16 +406,17 @@
         <button id="auth-close" type="button" class="secondary">Close</button>
       </div>
       <div class="grid">
-        <label>API URL <input id="auth-url" placeholder="https://your-bot.onrender.com" /></label>
-        <label>Staff Username <input id="auth-user" placeholder="e.g. seraphex" /></label>
-        <label>Staff Invite / Token <input id="auth-token" type="password" placeholder="Per-user session token" /></label>
+        <label>API URL <input id="auth-url" placeholder="https://discord-everfall-bot.onrender.com" value="https://discord-everfall-bot.onrender.com" /></label>
+        <label>Staff Username <input id="auth-user" placeholder="e.g. knorrie" /></label>
+        <label>Staff Invite / Token <input id="auth-token" type="password" placeholder="ef_inv_..." /></label>
       </div>
+      <div id="auth-err" class="auth-err"></div>
       <div class="row">
         <button id="auth-login" type="button" class="primary">Start User Session</button>
         <button id="auth-clear" type="button" class="danger">Revoke / Sign Out</button>
       </div>
       <p style="color:var(--muted);font-size:0.78rem;margin-top:10px;">
-        Each staff member should use their own token issued by <code>/api/auth/login</code> (or Discord OAuth) rather than your shared <code>DASHBOARD_KEY</code>.
+        Requires a valid invite issued by <code>/api/auth/invites</code>. Invalid codes are rejected and will not grant staff UI access.
       </p>
     </div>
   </div>
@@ -422,19 +424,51 @@
   <div id="toast"></div>
 
   <script>
-    const SESSION_KEY = "everfall_user_session_v2";
+    const SESSION_KEY = "everfall_user_session_v3";
     let selectedGuildId = localStorage.getItem("everfall_guild_id") || "";
     let overview = null;
 
     function getSession() {
-      try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); }
-      catch { return null; }
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        if (!s || !s.url || !s.token || !s.username || !s.role) return null;
+        return s;
+      } catch { return null; }
     }
+
     function setSession(s) {
-      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      else sessionStorage.removeItem(SESSION_KEY);
+      if (s && s.token && s.username && s.role) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
       renderSessionBadge();
     }
+
+    function setAuthError(msg = "") {
+      document.getElementById("auth-err").textContent = msg;
+    }
+
+    function resetDashboardUI(message = "Sign in with a valid invite token.") {
+      overview = null;
+      document.getElementById("bot-dot").className = "dot offline";
+      document.getElementById("bot-status").textContent = "Offline";
+      document.getElementById("pill-dot").className = "dot offline";
+      document.getElementById("pill-bot").className = "pill";
+      document.getElementById("pill-bot-text").textContent = "Disconnected";
+      document.getElementById("pill-members").textContent = "0 Members";
+      document.getElementById("kpi-members").textContent = "0";
+      document.getElementById("kpi-recs").textContent = "0";
+      document.getElementById("kpi-ops").textContent = "0";
+      document.getElementById("kpi-chars").textContent = "0";
+      document.getElementById("dash-mods").innerHTML = `<div class="list-item" style="color:var(--muted);">${message}</div>`;
+      document.getElementById("dash-bars").innerHTML = `<div class="list-item" style="color:var(--muted);">${message}</div>`;
+      document.getElementById("dash-chars").innerHTML = `<div class="list-item" style="color:var(--muted);">${message}</div>`;
+      ["chars-list","recs-list","mods-list","polls-list","rr-list","tickets-list","sec-list","backups-list"].forEach(id => {
+        document.getElementById(id).innerHTML = `<div class="list-item" style="color:var(--muted);">${message}</div>`;
+      });
+    }
+
     function renderSessionBadge() {
       const s = getSession();
       document.getElementById("user-name").textContent = s?.username || "Signed Out";
@@ -455,6 +489,7 @@
     async function api(path, opts = {}) {
       const s = getSession();
       if (!s?.url || !s?.token) {
+        setAuthError("Sign in with your staff invite token first.");
         document.getElementById("auth-modal").classList.add("open");
         throw new Error("Sign in with your staff session token first.");
       }
@@ -469,11 +504,78 @@
         },
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        setSession(null);
+        resetDashboardUI("Unauthorized — invalid or expired session.");
+        setAuthError(data.detail || `Session rejected (${res.status}).`);
+        document.getElementById("auth-modal").classList.add("open");
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       return data;
     }
 
+    function renderSubTabs(charsData) {
+      const ov = overview || {};
+      const chars = (charsData && charsData.characters) || [];
+      document.getElementById("chars-list").innerHTML = chars.length
+        ? chars.map(c => `<div class="list-item"><div><strong>${c.name}</strong> <span class="badge">${c.status || "Alive"}</span><br><span style="color:var(--muted);font-size:0.78rem;">${c.arc || ""}</span></div><span class="badge">${c.lives}/${charsData.max_lives || 1}</span></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
+
+      const recs = Object.entries(ov.recordings || {});
+      document.getElementById("recs-list").innerHTML = recs.length
+        ? recs.map(([id, r]) => `<div class="list-item"><div><strong>${r.person || id}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${r.notes || ""}</span></div><span class="badge">${r.players || 0} players</span></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No scheduled recordings.</div>`;
+
+      const mods = (ov.mod_logs || []).slice().reverse();
+      document.getElementById("mods-list").innerHTML = mods.length
+        ? mods.map(m => `<div class="list-item"><div><strong>${m.target}</strong> <span class="badge">${m.action}</span><br><span style="color:var(--muted);font-size:0.78rem;">${m.reason || ""}</span></div></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No moderation logs.</div>`;
+
+      const polls = Object.entries(ov.polls || {});
+      document.getElementById("polls-list").innerHTML = polls.length
+        ? polls.map(([id, p]) => `<div class="list-item"><strong>${p.question || id}</strong><span class="badge">${p.closed ? "Closed" : "Open"}</span></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No polls.</div>`;
+
+      const rr = Object.entries(ov.reaction_roles || {});
+      document.getElementById("rr-list").innerHTML = rr.length
+        ? rr.map(([id, r]) => `<div class="list-item"><strong>${r.title || id}</strong><span class="badge">${(r.mappings || []).length} roles</span></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No reaction role panels.</div>`;
+
+      const openTickets = Object.entries((ov.tickets || {}).open || {});
+      document.getElementById("tickets-list").innerHTML = openTickets.length
+        ? openTickets.map(([chId, t]) => `<div class="list-item"><strong>#${chId}</strong><span class="badge">${t.user_name || "Ticket"}</span></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No open tickets.</div>`;
+    }
+
+    async function loadSecondaryTabs() {
+      const [sec, bk] = await Promise.all([
+        api("/api/security").catch(() => null),
+        api("/api/backups").catch(() => null),
+      ]);
+      if (sec?.security) {
+        const s = sec.security;
+        document.getElementById("qt-raid").checked = !!s.raid_enabled;
+        document.getElementById("qt-nuke").checked = !!s.nuke_enabled;
+        document.getElementById("sec-list").innerHTML = `
+          <div class="list-item"><span>Anti-Raid</span><span class="badge">${s.raid_enabled ? "Enabled" : "Disabled"}</span></div>
+          <div class="list-item"><span>Anti-Nuke</span><span class="badge">${s.nuke_enabled ? "Enabled" : "Disabled"}</span></div>
+        `;
+      }
+      if (bk?.backups) {
+        document.getElementById("backups-list").innerHTML = bk.backups.length
+          ? bk.backups.map(b => `<div class="list-item"><strong>${b.name || b.id}</strong><span class="badge">${b.created_by || "Backup"}</span></div>`).join("")
+          : `<div class="list-item" style="color:var(--muted);">No backups saved.</div>`;
+      }
+    }
+
     async function loadDashboard() {
+      const me = await api("/api/auth/me");
+      const cur = getSession();
+      if (cur && me?.username && me?.role) {
+        setSession({ ...cur, username: me.username, role: me.role });
+      }
+
       overview = await api("/api/overview");
       document.getElementById("bot-dot").className = "dot online";
       document.getElementById("bot-status").textContent = "Online";
@@ -525,6 +627,9 @@
       document.getElementById("dash-chars").innerHTML = (chars.characters || []).slice(0, 4).map(c =>
         `<div class="list-item"><span><strong>${c.name}</strong></span><span class="badge">${c.lives}/${chars.max_lives}</span></div>`
       ).join("") || `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
+
+      renderSubTabs(chars);
+      await loadSecondaryTabs();
     }
 
     document.getElementById("nav").addEventListener("click", e => {
@@ -551,45 +656,75 @@
     };
 
     document.getElementById("mobile-btn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
-    document.getElementById("open-auth").onclick = () => document.getElementById("auth-modal").classList.add("open");
-    document.getElementById("open-auth-top").onclick = () => document.getElementById("auth-modal").classList.add("open");
+    document.getElementById("open-auth").onclick = () => { setAuthError(""); document.getElementById("auth-modal").classList.add("open"); };
+    document.getElementById("open-auth-top").onclick = () => { setAuthError(""); document.getElementById("auth-modal").classList.add("open"); };
     document.getElementById("auth-close").onclick = () => document.getElementById("auth-modal").classList.remove("open");
 
     document.getElementById("auth-login").onclick = async () => {
-      const url = document.getElementById("auth-url").value.trim();
-      const username = document.getElementById("auth-user").value.trim();
+      const url = document.getElementById("auth-url").value.trim().replace(/\/+$/, "");
+      const username = document.getElementById("auth-user").value.trim().toLowerCase();
       const token = document.getElementById("auth-token").value.trim();
-      if (!url || !username || !token) return toast("Fill URL, username, and token.", true);
+      setAuthError("");
+      if (!url || !username || !token) {
+        setAuthError("Fill URL, username, and invite token.");
+        return toast("Fill URL, username, and token.", true);
+      }
       try {
-        // If backend exposes /api/auth/login, exchange for a scoped session token; otherwise store user bearer token in sessionStorage
-        const res = await fetch(url.replace(/\/+$/, "") + "/api/auth/login", {
+        const res = await fetch(url + "/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username, token }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          setSession({ url, username: data.username || username, role: data.role || "staff", token: data.session_token || token });
-        } else {
-          setSession({ url, username, role: "staff", token });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok || !data.session_token) {
+          setSession(null);
+          resetDashboardUI("Unauthorized — invalid invite token.");
+          const msg = data.detail || `Invalid invite token (${res.status}).`;
+          setAuthError(msg);
+          return toast(msg, true);
         }
+        setSession({
+          url,
+          username: data.username || username,
+          role: data.role,
+          token: data.session_token,
+        });
         document.getElementById("auth-token").value = "";
         document.getElementById("auth-modal").classList.remove("open");
         await loadDashboard();
         toast("Session started.");
-      } catch (err) { toast(err.message, true); }
+      } catch (err) {
+        setSession(null);
+        resetDashboardUI("Could not reach backend.");
+        setAuthError(err.message || "Network error.");
+        toast(err.message, true);
+      }
     };
 
-    document.getElementById("signout-btn").onclick = () => { setSession(null); toast("Signed out."); };
+    document.getElementById("signout-btn").onclick = () => {
+      setSession(null);
+      resetDashboardUI("Signed out.");
+      toast("Signed out.");
+    };
     document.getElementById("auth-clear").onclick = async () => {
       try { await api("/api/auth/logout", { method: "POST" }); } catch {}
       setSession(null);
+      resetDashboardUI("Session cleared.");
+      setAuthError("Signed out.");
       toast("Session cleared.");
     };
 
     renderSessionBadge();
-    if (getSession()?.token) loadDashboard().catch(() => {});
-    else document.getElementById("auth-modal").classList.add("open");
+    if (getSession()?.token) {
+      loadDashboard().catch(() => {
+        setSession(null);
+        resetDashboardUI("Session expired. Sign in again.");
+        document.getElementById("auth-modal").classList.add("open");
+      });
+    } else {
+      resetDashboardUI("Sign in with a valid invite token.");
+      document.getElementById("auth-modal").classList.add("open");
+    }
   </script>
 </body>
 </html>
