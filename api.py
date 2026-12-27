@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import os
 import re
 import secrets
@@ -52,7 +53,11 @@ def create_api(
         if not isinstance(sessions, dict):
             return
         now = int(time.time())
-        expired = [tok for tok, rec in sessions.items() if (rec or {}).get("expires_at", 0) < now]
+        expired = []
+        for tok, rec in sessions.items():
+            exp = (rec or {}).get("expires_at")
+            if exp is not None and exp < now:
+                expired.append(tok)
         for tok in expired:
             sessions.pop(tok, None)
 
@@ -60,10 +65,13 @@ def create_api(
         x_dashboard_key: str | None = Header(default=None),
         authorization: str | None = Header(default=None),
     ) -> dict:
+        if not dashboard_key:
+            raise HTTPException(status_code=503, detail="DASHBOARD_KEY is not configured")
+
         bearer = authorization.replace("Bearer ", "").strip() if authorization else ""
         supplied_key = (x_dashboard_key or "").strip()
 
-        if dashboard_key and supplied_key == dashboard_key:
+        if supplied_key and hmac.compare_digest(supplied_key, dashboard_key):
             return {"username": "owner", "role": "owner", "token": None, "bootstrap": True}
 
         token = bearer or (supplied_key if supplied_key.startswith("ef_ses_") else "")
@@ -71,16 +79,14 @@ def create_api(
             _cleanup_expired_sessions()
             sessions = config.setdefault("auth_sessions", {})
             rec = sessions.get(token)
-            if rec and rec.get("expires_at", 0) >= int(time.time()):
+            exp = (rec or {}).get("expires_at")
+            if rec and (exp is None or exp >= int(time.time())):
                 return {
                     "username": rec.get("username", "staff"),
                     "role": rec.get("role", "moderator"),
                     "token": token,
                     "bootstrap": False,
                 }
-
-        if not dashboard_key:
-            return {"username": "owner", "role": "owner", "token": None, "bootstrap": True}
 
         raise HTTPException(status_code=401, detail="Unauthorized")
 
@@ -238,6 +244,7 @@ def create_api(
         username: str = Body(...),
         role: str = Body("moderator"),
         ttl_hours: int = Body(168),
+        never_expires: bool = Body(False),
     ):
         clean_role = role.strip().lower()
         if clean_role not in ("viewer", "moderator", "admin", "owner"):
@@ -247,16 +254,24 @@ def create_api(
         if not key:
             raise HTTPException(status_code=400, detail="Username is required")
         now = int(time.time())
+        expires_at = None if never_expires else now + max(1, int(ttl_hours)) * 3600
         config.setdefault("auth_invites", {})[key] = {
             "username": key,
             "role": clean_role,
             "hash": _hash_token(raw),
             "created_at": now,
-            "expires_at": now + max(1, int(ttl_hours)) * 3600,
+            "expires_at": expires_at,
+            "never_expires": bool(never_expires),
             "revoked": False,
         }
         save_config(config)
-        return {"ok": True, "username": key, "role": clean_role, "invite_token": raw}
+        return {
+            "ok": True,
+            "username": key,
+            "role": clean_role,
+            "invite_token": raw,
+            "expires_at": expires_at,
+        }
 
     @app.get("/api/auth/invites", dependencies=[Depends(verify_admin)])
     async def list_invites():
@@ -268,7 +283,8 @@ def create_api(
                     "username": key,
                     "role": rec.get("role", "moderator"),
                     "created_at": rec.get("created_at", 0),
-                    "expires_at": rec.get("expires_at", 0),
+                    "expires_at": rec.get("expires_at"),
+                    "never_expires": bool(rec.get("never_expires", False)),
                     "revoked": bool(rec.get("revoked", False)),
                 }
             )
@@ -292,29 +308,23 @@ def create_api(
     async def auth_login(username: str = Body(...), token: str = Body(...)):
         key = username.strip().lower()
         raw_token = (token or "").strip()
-        now = int(time.time())
-
-        if dashboard_key and raw_token == dashboard_key:
-            session_token = f"ef_ses_{secrets.token_urlsafe(24)}"
-            config.setdefault("auth_sessions", {})[session_token] = {
-                "username": key or "owner",
-                "role": "owner",
-                "created_at": now,
-                "expires_at": now + 86400,
-            }
-            save_config(config)
-            return {
-                "ok": True,
-                "username": key or "owner",
-                "role": "owner",
-                "session_token": session_token,
-                "expires_at": now + 86400,
-            }
+        if not key or not raw_token:
+            raise HTTPException(status_code=401, detail="Invalid or expired invite")
 
         inv = (config.get("auth_invites") or {}).get(key)
-        if not inv or inv.get("revoked") or inv.get("expires_at", 0) < now:
+        if not inv or not isinstance(inv, dict):
             raise HTTPException(status_code=401, detail="Invalid or expired invite")
-        if _hash_token(raw_token) != inv.get("hash"):
+        if inv.get("revoked"):
+            raise HTTPException(status_code=401, detail="Invite revoked")
+
+        now = int(time.time())
+        exp = inv.get("expires_at")
+        if exp is not None and exp < now:
+            raise HTTPException(status_code=401, detail="Invite expired")
+
+        expected_hash = (inv.get("hash") or "").strip()
+        actual_hash = _hash_token(raw_token)
+        if not expected_hash or not hmac.compare_digest(actual_hash, expected_hash):
             raise HTTPException(status_code=401, detail="Invalid invite token")
 
         role = inv.get("role", "moderator")
