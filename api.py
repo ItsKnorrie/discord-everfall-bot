@@ -1,11 +1,14 @@
+import hashlib
 import os
 import re
+import secrets
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import aiohttp
 import discord
-from fastapi import FastAPI, HTTPException, Header, Depends, UploadFile, File, Form
+from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -38,16 +41,67 @@ def create_api(
 
     dashboard_key = (os.getenv("DASHBOARD_KEY") or os.getenv("DASHBOARD_API_KEY") or "").strip()
 
+    def _hash_token(token: str) -> str:
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def _role_rank(role: str) -> int:
+        return {"viewer": 1, "moderator": 2, "admin": 3, "owner": 4}.get((role or "").lower(), 0)
+
+    def _cleanup_expired_sessions() -> None:
+        sessions = config.get("auth_sessions")
+        if not isinstance(sessions, dict):
+            return
+        now = int(time.time())
+        expired = [tok for tok, rec in sessions.items() if (rec or {}).get("expires_at", 0) < now]
+        for tok in expired:
+            sessions.pop(tok, None)
+
     async def verify_auth(
         x_dashboard_key: str | None = Header(default=None),
         authorization: str | None = Header(default=None),
-    ):
-        if not dashboard_key:
-            return
+    ) -> dict:
         bearer = authorization.replace("Bearer ", "").strip() if authorization else ""
-        supplied = (x_dashboard_key or bearer or "").strip()
-        if supplied != dashboard_key:
-            raise HTTPException(status_code=401, detail="Unauthorized")
+        supplied_key = (x_dashboard_key or "").strip()
+
+        if dashboard_key and supplied_key == dashboard_key:
+            return {"username": "owner", "role": "owner", "token": None, "bootstrap": True}
+
+        token = bearer or (supplied_key if supplied_key.startswith("ef_ses_") else "")
+        if token:
+            _cleanup_expired_sessions()
+            sessions = config.setdefault("auth_sessions", {})
+            rec = sessions.get(token)
+            if rec and rec.get("expires_at", 0) >= int(time.time()):
+                return {
+                    "username": rec.get("username", "staff"),
+                    "role": rec.get("role", "moderator"),
+                    "token": token,
+                    "bootstrap": False,
+                }
+
+        if not dashboard_key:
+            return {"username": "owner", "role": "owner", "token": None, "bootstrap": True}
+
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    def require_role(min_role: str):
+        min_rank = _role_rank(min_role)
+
+        async def _guard(auth: dict = Depends(verify_auth)) -> dict:
+            if _role_rank(auth.get("role", "")) < min_rank:
+                raise HTTPException(status_code=403, detail=f"Requires {min_role} role")
+            return auth
+
+        return _guard
+
+    async def verify_admin(
+        x_dashboard_key: str | None = Header(default=None),
+        authorization: str | None = Header(default=None),
+    ) -> dict:
+        auth = await verify_auth(x_dashboard_key=x_dashboard_key, authorization=authorization)
+        if _role_rank(auth.get("role", "")) < _role_rank("admin"):
+            raise HTTPException(status_code=403, detail="Admin or owner role required")
+        return auth
 
     def _get_guild(guild_id: str | None = None) -> discord.Guild:
         if not bot.guilds:
@@ -178,6 +232,120 @@ def create_api(
     class LivesDeltaPayload(BaseModel):
         delta: int
 
+    # --- Auth & Per-User Sessions ---
+    @app.post("/api/auth/invites", dependencies=[Depends(verify_admin)])
+    async def create_invite(
+        username: str = Body(...),
+        role: str = Body("moderator"),
+        ttl_hours: int = Body(168),
+    ):
+        clean_role = role.strip().lower()
+        if clean_role not in ("viewer", "moderator", "admin", "owner"):
+            raise HTTPException(status_code=400, detail="Invalid role")
+        raw = f"ef_inv_{secrets.token_urlsafe(20)}"
+        key = username.strip().lower()
+        if not key:
+            raise HTTPException(status_code=400, detail="Username is required")
+        now = int(time.time())
+        config.setdefault("auth_invites", {})[key] = {
+            "username": key,
+            "role": clean_role,
+            "hash": _hash_token(raw),
+            "created_at": now,
+            "expires_at": now + max(1, int(ttl_hours)) * 3600,
+            "revoked": False,
+        }
+        save_config(config)
+        return {"ok": True, "username": key, "role": clean_role, "invite_token": raw}
+
+    @app.get("/api/auth/invites", dependencies=[Depends(verify_admin)])
+    async def list_invites():
+        invites = config.get("auth_invites") or {}
+        out = []
+        for key, rec in invites.items():
+            out.append(
+                {
+                    "username": key,
+                    "role": rec.get("role", "moderator"),
+                    "created_at": rec.get("created_at", 0),
+                    "expires_at": rec.get("expires_at", 0),
+                    "revoked": bool(rec.get("revoked", False)),
+                }
+            )
+        return {"invites": out}
+
+    @app.post("/api/auth/invites/{username}/revoke", dependencies=[Depends(verify_admin)])
+    async def revoke_invite(username: str):
+        key = username.strip().lower()
+        invites = config.get("auth_invites") or {}
+        if key not in invites:
+            raise HTTPException(status_code=404, detail="Invite not found")
+        invites[key]["revoked"] = True
+        sessions = config.get("auth_sessions") or {}
+        to_remove = [tok for tok, s in sessions.items() if (s or {}).get("username") == key]
+        for tok in to_remove:
+            sessions.pop(tok, None)
+        save_config(config)
+        return {"ok": True, "username": key, "revoked_sessions": len(to_remove)}
+
+    @app.post("/api/auth/login")
+    async def auth_login(username: str = Body(...), token: str = Body(...)):
+        key = username.strip().lower()
+        raw_token = (token or "").strip()
+        now = int(time.time())
+
+        if dashboard_key and raw_token == dashboard_key:
+            session_token = f"ef_ses_{secrets.token_urlsafe(24)}"
+            config.setdefault("auth_sessions", {})[session_token] = {
+                "username": key or "owner",
+                "role": "owner",
+                "created_at": now,
+                "expires_at": now + 86400,
+            }
+            save_config(config)
+            return {
+                "ok": True,
+                "username": key or "owner",
+                "role": "owner",
+                "session_token": session_token,
+                "expires_at": now + 86400,
+            }
+
+        inv = (config.get("auth_invites") or {}).get(key)
+        if not inv or inv.get("revoked") or inv.get("expires_at", 0) < now:
+            raise HTTPException(status_code=401, detail="Invalid or expired invite")
+        if _hash_token(raw_token) != inv.get("hash"):
+            raise HTTPException(status_code=401, detail="Invalid invite token")
+
+        role = inv.get("role", "moderator")
+        session_token = f"ef_ses_{secrets.token_urlsafe(24)}"
+        config.setdefault("auth_sessions", {})[session_token] = {
+            "username": key,
+            "role": role,
+            "created_at": now,
+            "expires_at": now + 86400,
+        }
+        save_config(config)
+        return {
+            "ok": True,
+            "username": key,
+            "role": role,
+            "session_token": session_token,
+            "expires_at": now + 86400,
+        }
+
+    @app.post("/api/auth/logout")
+    async def auth_logout(authorization: str | None = Header(default=None)):
+        tok = (authorization or "").replace("Bearer ", "").strip()
+        if tok:
+            (config.get("auth_sessions") or {}).pop(tok, None)
+            save_config(config)
+        return {"ok": True}
+
+    @app.get("/api/auth/me", dependencies=[Depends(verify_auth)])
+    async def auth_me(auth: dict = Depends(verify_auth)):
+        return {"ok": True, "username": auth["username"], "role": auth["role"]}
+
     # --- Health & Overview ---
     @app.get("/")
     @app.get("/health")
@@ -190,7 +358,7 @@ def create_api(
         }
 
     @app.get("/api/overview", dependencies=[Depends(verify_auth)])
-    async def get_overview(guild_id: str | None = None):
+    async def get_overview(guild_id: str | None = None, auth: dict = Depends(verify_auth)):
         guild = _get_guild(guild_id)
         guild_members = await _collect_members(guild)
         guilds_list = [
@@ -229,6 +397,8 @@ def create_api(
             invite_url = f"https://discord.com/oauth2/authorize?client_id={bot.user.id}&permissions=8&scope=bot%20applications.commands"
 
         return {
+            "session_user": auth["username"],
+            "session_role": auth["role"],
             "bot_name": str(bot.user) if bot.user else "Everfall",
             "bot_id": str(bot.user.id) if bot.user else "",
             "bot_avatar": str(bot.user.display_avatar.url) if bot.user and bot.user.display_avatar else "",
@@ -255,13 +425,13 @@ def create_api(
         }
 
     # --- YouTube ---
-    @app.post("/api/youtube/channel", dependencies=[Depends(verify_auth)])
+    @app.post("/api/youtube/channel", dependencies=[Depends(require_role("moderator"))])
     async def set_youtube_channel(payload: YoutubeChannelPayload):
         config["youtube_channel_id"] = int(payload.channel_id) if payload.channel_id else None
         save_config(config)
         return {"ok": True}
 
-    @app.post("/api/youtube/add", dependencies=[Depends(verify_auth)])
+    @app.post("/api/youtube/add", dependencies=[Depends(require_role("moderator"))])
     async def add_youtuber(payload: YoutubeAddPayload):
         async with aiohttp.ClientSession() as session:
             cid, name = await resolve_youtube_channel(session, payload.query)
@@ -271,7 +441,7 @@ def create_api(
         save_config(config)
         return {"ok": True, "channel_id": cid, "name": name}
 
-    @app.delete("/api/youtube/{channel_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/youtube/{channel_id}", dependencies=[Depends(require_role("moderator"))])
     async def delete_youtuber(channel_id: str):
         youtubers = config.get("youtubers", {})
         if channel_id not in youtubers:
@@ -281,7 +451,7 @@ def create_api(
         return {"ok": True}
 
     # --- FAQs ---
-    @app.post("/api/faqs", dependencies=[Depends(verify_auth)])
+    @app.post("/api/faqs", dependencies=[Depends(require_role("moderator"))])
     async def add_faq(payload: FaqAddPayload):
         kws = [k.strip().lower() for k in payload.keywords if k.strip()]
         if not kws or not payload.answer.strip():
@@ -290,7 +460,7 @@ def create_api(
         save_config(config)
         return {"ok": True}
 
-    @app.delete("/api/faqs/{index}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/faqs/{index}", dependencies=[Depends(require_role("moderator"))])
     async def delete_faq(index: int):
         faqs = config.get("faqs", [])
         if index < 0 or index >= len(faqs):
@@ -300,14 +470,14 @@ def create_api(
         return {"ok": True}
 
     # --- Recordings ---
-    @app.post("/api/recording-hosts", dependencies=[Depends(verify_auth)])
+    @app.post("/api/recording-hosts", dependencies=[Depends(require_role("admin"))])
     async def add_recording_host(payload: RecordingHostPayload):
         hosts = config.setdefault("recording_hosts", [])
         hosts.append({"label": payload.label.strip(), "user_id": payload.user_id.strip(), "color": payload.color})
         save_config(config)
         return {"ok": True}
 
-    @app.delete("/api/recording-hosts/{index}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/recording-hosts/{index}", dependencies=[Depends(require_role("admin"))])
     async def delete_recording_host(index: int):
         hosts = config.get("recording_hosts", [])
         if index < 0 or index >= len(hosts):
@@ -316,7 +486,7 @@ def create_api(
         save_config(config)
         return {"ok": True}
 
-    @app.post("/api/recording", dependencies=[Depends(verify_auth)])
+    @app.post("/api/recording", dependencies=[Depends(require_role("moderator"))])
     async def post_recording(payload: RecordingPostPayload, guild_id: str | None = None):
         guild = _get_guild(guild_id)
         channel = guild.get_channel(int(payload.channel_id))
@@ -376,7 +546,7 @@ def create_api(
         save_config(config)
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.delete("/api/recordings/{message_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/recordings/{message_id}", dependencies=[Depends(require_role("moderator"))])
     async def delete_recording(message_id: str):
         recs = config.get("recordings", {})
         entry = recs.pop(message_id, None)
@@ -386,7 +556,7 @@ def create_api(
         return {"ok": True}
 
     # --- Tickets ---
-    @app.post("/api/tickets/settings", dependencies=[Depends(verify_auth)])
+    @app.post("/api/tickets/settings", dependencies=[Depends(require_role("admin"))])
     async def update_ticket_settings(payload: TicketSettingsPayload):
         t = config.setdefault("tickets", {})
         t["category_id"] = payload.category_id or None
@@ -395,7 +565,7 @@ def create_api(
         save_config(config)
         return {"ok": True}
 
-    @app.post("/api/tickets/panel", dependencies=[Depends(verify_auth)])
+    @app.post("/api/tickets/panel", dependencies=[Depends(require_role("admin"))])
     async def post_ticket_panel(payload: TicketPanelPayload, guild_id: str | None = None):
         if not ticket_manager:
             raise HTTPException(status_code=503, detail="Ticket manager unavailable")
@@ -406,7 +576,7 @@ def create_api(
         msg = await ticket_manager.send_panel(ch, title=payload.title, description=payload.description)
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.post("/api/tickets/{channel_id}/close", dependencies=[Depends(verify_auth)])
+    @app.post("/api/tickets/{channel_id}/close", dependencies=[Depends(require_role("moderator"))])
     async def close_ticket(channel_id: str, guild_id: str | None = None):
         guild = _get_guild(guild_id)
         ch = guild.get_channel(int(channel_id))
@@ -417,7 +587,7 @@ def create_api(
         return {"ok": True}
 
     # --- Reaction Roles ---
-    @app.post("/api/reaction-roles", dependencies=[Depends(verify_auth)])
+    @app.post("/api/reaction-roles", dependencies=[Depends(require_role("admin"))])
     async def create_reaction_role(payload: ReactionRolePayload, guild_id: str | None = None):
         if not reaction_role_manager:
             raise HTTPException(status_code=503, detail="Reaction role manager unavailable")
@@ -434,7 +604,7 @@ def create_api(
         )
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.delete("/api/reaction-roles/{message_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/reaction-roles/{message_id}", dependencies=[Depends(require_role("admin"))])
     async def delete_reaction_role(message_id: str):
         rr = config.get("reaction_roles", {})
         if message_id not in rr:
@@ -444,7 +614,7 @@ def create_api(
         return {"ok": True}
 
     # --- AutoMod ---
-    @app.put("/api/automod", dependencies=[Depends(verify_auth)])
+    @app.put("/api/automod", dependencies=[Depends(require_role("moderator"))])
     async def save_automod(payload: AutoModPayload):
         am = config.setdefault("automod", {})
         am["enabled"] = payload.enabled
@@ -463,7 +633,7 @@ def create_api(
         save_config(config)
         return {"ok": True}
 
-    @app.post("/api/automod/warnings/clear", dependencies=[Depends(verify_auth)])
+    @app.post("/api/automod/warnings/clear", dependencies=[Depends(require_role("moderator"))])
     async def clear_warnings(user_id: str | None = None):
         am = config.setdefault("automod", {})
         if user_id:
@@ -476,7 +646,7 @@ def create_api(
         return {"ok": True}
 
     # --- Polls ---
-    @app.post("/api/polls", dependencies=[Depends(verify_auth)])
+    @app.post("/api/polls", dependencies=[Depends(require_role("moderator"))])
     async def create_poll(payload: PollCreatePayload, guild_id: str | None = None):
         if not poll_manager:
             raise HTTPException(status_code=503, detail="Poll manager unavailable")
@@ -497,14 +667,14 @@ def create_api(
         )
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.post("/api/polls/{message_id}/close", dependencies=[Depends(verify_auth)])
+    @app.post("/api/polls/{message_id}/close", dependencies=[Depends(require_role("moderator"))])
     async def close_poll(message_id: str):
         if not poll_manager:
             raise HTTPException(status_code=503, detail="Poll manager unavailable")
         await poll_manager.close_poll(message_id)
         return {"ok": True}
 
-    @app.delete("/api/polls/{message_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/polls/{message_id}", dependencies=[Depends(require_role("moderator"))])
     async def delete_poll(message_id: str):
         polls = config.get("polls", {})
         if message_id not in polls:
@@ -520,7 +690,7 @@ def create_api(
         sec.pop("lockdown_snapshots", None)
         return {"security": sec}
 
-    @app.post("/api/security", dependencies=[Depends(verify_auth)])
+    @app.post("/api/security", dependencies=[Depends(require_role("admin"))])
     async def update_security(payload: SecuritySettingsPayload):
         sec = security_manager.settings if security_manager else config.setdefault("security", {})
         sec["raid_enabled"] = payload.raid_enabled
@@ -539,7 +709,7 @@ def create_api(
         clean.pop("lockdown_snapshots", None)
         return {"ok": True, "security": clean}
 
-    @app.post("/api/security/lockdown", dependencies=[Depends(verify_auth)])
+    @app.post("/api/security/lockdown", dependencies=[Depends(require_role("admin"))])
     async def trigger_lockdown(guild_id: str | None = None):
         if not security_manager:
             raise HTTPException(status_code=503, detail="Security manager unavailable")
@@ -547,7 +717,7 @@ def create_api(
         count = await security_manager.lockdown(guild, reason="Dashboard Panic Lockdown")
         return {"ok": True, "locked_channels": count, "lockdown_active": True}
 
-    @app.post("/api/security/unlockdown", dependencies=[Depends(verify_auth)])
+    @app.post("/api/security/unlockdown", dependencies=[Depends(require_role("admin"))])
     async def trigger_unlockdown(guild_id: str | None = None):
         if not security_manager:
             raise HTTPException(status_code=503, detail="Security manager unavailable")
@@ -596,14 +766,14 @@ def create_api(
         ]
         return {"roles": roles_data, "visible_role_ids": visible_ids, "members": all_members}
 
-    @app.post("/api/security/roles/visible", dependencies=[Depends(verify_auth)])
+    @app.post("/api/security/roles/visible", dependencies=[Depends(require_role("admin"))])
     async def save_visible_roles(payload: VisibleRolesPayload):
         sec = security_manager.settings if security_manager else config.setdefault("security", {})
         sec["visible_role_ids"] = [str(r).strip() for r in payload.role_ids if str(r).strip()]
         save_config(config)
         return {"ok": True, "visible_role_ids": sec["visible_role_ids"]}
 
-    @app.post("/api/security/roles/{role_id}/members", dependencies=[Depends(verify_auth)])
+    @app.post("/api/security/roles/{role_id}/members", dependencies=[Depends(require_role("admin"))])
     async def add_role_member(role_id: str, payload: RoleMemberPayload, guild_id: str | None = None):
         guild = _get_guild(guild_id)
         try:
@@ -628,7 +798,7 @@ def create_api(
             raise HTTPException(status_code=400, detail=f"Discord error: {exc}")
         return {"ok": True}
 
-    @app.delete("/api/security/roles/{role_id}/members/{user_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/security/roles/{role_id}/members/{user_id}", dependencies=[Depends(require_role("admin"))])
     async def remove_role_member(role_id: str, user_id: str, guild_id: str | None = None):
         guild = _get_guild(guild_id)
         try:
@@ -660,7 +830,7 @@ def create_api(
         items = backup_manager.list_backups(str(g.id)) if backup_manager else []
         return {"backups": items}
 
-    @app.post("/api/backups/create", dependencies=[Depends(verify_auth)])
+    @app.post("/api/backups/create", dependencies=[Depends(require_role("admin"))])
     async def create_backup_route(payload: BackupCreatePayload, guild_id: str | None = None):
         if not backup_manager:
             raise HTTPException(status_code=503, detail="Backup manager unavailable")
@@ -668,7 +838,7 @@ def create_api(
         snap = backup_manager.create_snapshot(guild, name=payload.name, created_by="Dashboard")
         return {"ok": True, "backup": snap}
 
-    @app.post("/api/backups/{backup_id}/restore", dependencies=[Depends(verify_auth)])
+    @app.post("/api/backups/{backup_id}/restore", dependencies=[Depends(require_role("owner"))])
     async def restore_backup_route(backup_id: str, payload: BackupRestorePayload, guild_id: str | None = None):
         if not backup_manager:
             raise HTTPException(status_code=503, detail="Backup manager unavailable")
@@ -685,7 +855,7 @@ def create_api(
         except KeyError:
             raise HTTPException(status_code=404, detail="Backup not found")
 
-    @app.delete("/api/backups/{backup_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/backups/{backup_id}", dependencies=[Depends(require_role("admin"))])
     async def delete_backup_route(backup_id: str):
         if not backup_manager or not backup_manager.delete_backup(backup_id):
             raise HTTPException(status_code=404, detail="Backup not found")
@@ -697,7 +867,7 @@ def create_api(
         items = app_manager.list_submissions(status=status) if app_manager else []
         return {"applications": items}
 
-    @app.post("/api/applications/panel", dependencies=[Depends(verify_auth)])
+    @app.post("/api/applications/panel", dependencies=[Depends(require_role("admin"))])
     async def post_application_panel_route(payload: ApplyPanelPayload, guild_id: str | None = None):
         if not app_manager:
             raise HTTPException(status_code=503, detail="Application manager unavailable")
@@ -710,7 +880,7 @@ def create_api(
         )
         return {"ok": True, "message_id": str(msg.id)}
 
-    @app.post("/api/applications/{app_id}/review", dependencies=[Depends(verify_auth)])
+    @app.post("/api/applications/{app_id}/review", dependencies=[Depends(require_role("moderator"))])
     async def review_application_route(app_id: str, payload: AppReviewPayload):
         if not app_manager:
             raise HTTPException(status_code=503, detail="Application manager unavailable")
@@ -722,7 +892,7 @@ def create_api(
             raise HTTPException(status_code=404, detail="Application not found")
         return {"ok": True, "application": item}
 
-    @app.delete("/api/applications/{app_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/applications/{app_id}", dependencies=[Depends(require_role("admin"))])
     async def delete_application_route(app_id: str):
         if not app_manager or not app_manager.delete_submission(app_id):
             raise HTTPException(status_code=404, detail="Application not found")
@@ -735,7 +905,7 @@ def create_api(
             return {"mode": "hardcore", "max_lives": 1, "characters": []}
         return char_manager.get_overview()
 
-    @app.post("/api/characters", dependencies=[Depends(verify_auth)])
+    @app.post("/api/characters", dependencies=[Depends(require_role("moderator"))])
     async def create_character_route(
         channel_id: str = Form(...),
         name: str = Form(...),
@@ -768,7 +938,7 @@ def create_api(
         )
         return {"ok": True, "character": char}
 
-    @app.patch("/api/characters/{char_id}", dependencies=[Depends(verify_auth)])
+    @app.patch("/api/characters/{char_id}", dependencies=[Depends(require_role("moderator"))])
     async def update_character_route(
         char_id: str,
         name: str | None = Form(default=None),
@@ -803,7 +973,7 @@ def create_api(
             raise HTTPException(status_code=404, detail="Character not found")
         return {"ok": True, "character": char}
 
-    @app.post("/api/characters/{char_id}/lives", dependencies=[Depends(verify_auth)])
+    @app.post("/api/characters/{char_id}/lives", dependencies=[Depends(require_role("moderator"))])
     async def adjust_character_lives_route(char_id: str, payload: LivesDeltaPayload):
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
@@ -812,21 +982,21 @@ def create_api(
             raise HTTPException(status_code=404, detail="Character not found")
         return {"ok": True, "character": char}
 
-    @app.post("/api/characters/switch-lifesmp", dependencies=[Depends(verify_auth)])
+    @app.post("/api/characters/switch-lifesmp", dependencies=[Depends(require_role("admin"))])
     async def switch_lifesmp_route():
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
         overview = await char_manager.switch_to_lifesmp()
         return {"ok": True, **overview}
 
-    @app.post("/api/characters/switch-hardcore", dependencies=[Depends(verify_auth)])
+    @app.post("/api/characters/switch-hardcore", dependencies=[Depends(require_role("admin"))])
     async def switch_hardcore_route():
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
         overview = await char_manager.switch_to_hardcore()
         return {"ok": True, **overview}
 
-    @app.delete("/api/characters/{char_id}", dependencies=[Depends(verify_auth)])
+    @app.delete("/api/characters/{char_id}", dependencies=[Depends(require_role("admin"))])
     async def delete_character_route(char_id: str):
         if not char_manager or not await char_manager.delete_character(char_id):
             raise HTTPException(status_code=404, detail="Character not found")
