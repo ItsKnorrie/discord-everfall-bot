@@ -1,482 +1,595 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Everfall SMP Dashboard</title>
+  <link rel="icon" href="icon.png" />
+  <title>Everfall — Bot Dashboard</title>
   <style>
     :root {
-      --bg: #070812;
-      --panel: #0e1122;
-      --panel-2: #141933;
-      --border: #252c4d;
-      --text: #eef1ff;
-      --muted: #9aa4cc;
-      --accent: #7c5cff;
-      --accent-2: #4f46e5;
-      --danger: #ff5c77;
-      --ok: #38d399;
+      --bg: #0d0f1a;
+      --rail: #121424;
+      --panel: #171a2e;
+      --panel-2: #1d213a;
+      --panel-3: #252a49;
+      --border: #272c4a;
+      --text: #eef0ff;
+      --muted: #8e95b8;
+      --accent: #6c63ff;
+      --accent-2: #22d3a6;
+      --accent-soft: rgba(108, 99, 255, 0.18);
+      --danger: #ef5b6c;
+      --warn: #f5b942;
+      --sidebar-w: 248px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      display: flex;
       min-height: 100vh;
     }
-    .sidebar {
-      width: 260px;
-      background: var(--panel);
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    aside.sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--rail);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      padding: 16px;
-      gap: 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 30;
+    }
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 15px 15px 10px;
+    }
+    .brand-logo-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--panel-2);
+      border: 1px solid rgba(108, 99, 255, 0.45);
+      overflow: hidden;
       flex-shrink: 0;
     }
-    .brand {
+    .brand-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-title { font-weight: 800; letter-spacing: 0.08em; font-size: 0.95rem; }
+    .brand-status { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #5d6485; display: inline-block; }
+    .dot.online { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+    .dot.offline { background: var(--danger); }
+
+    .server-select-wrap { padding: 4px 12px 12px; border-bottom: 1px solid var(--border); }
+    .server-picker {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .brand img {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      object-fit: cover;
-      background: var(--panel-2);
-    }
-    .nav { display: flex; flex-direction: column; gap: 4px; }
-    .nav button {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--muted);
-      padding: 10px 12px;
-      border-radius: 8px;
-      text-align: left;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    .nav button:hover { background: var(--panel-2); color: var(--text); }
-    .nav button.active {
-      background: rgba(124, 92, 255, 0.16);
-      border-color: rgba(124, 92, 255, 0.45);
-      color: var(--text);
-    }
-    .profile {
-      margin-top: auto;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
       gap: 8px;
-    }
-    .profile-name { font-weight: 600; font-size: 14px; }
-    .profile-role { font-size: 12px; color: var(--muted); }
-    .main {
-      flex: 1;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      max-width: 1200px;
-    }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-    }
-    .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: 9px;
+      padding: 6px 9px;
     }
-    .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
-    .btn {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
+    .server-picker img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; background: var(--panel-3); }
+    .server-picker select {
+      flex: 1; min-width: 0; background: transparent; border: none; color: var(--text);
+      font-weight: 600; font-size: 0.85rem; outline: none; cursor: pointer;
+    }
+    .server-picker select option { background: var(--panel); }
+
+    .nav-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; }
+    .nav-group-label {
+      font-size: 0.67rem; font-weight: 700; letter-spacing: 0.1em;
+      color: #676e91; padding: 11px 10px 5px; text-transform: uppercase;
+    }
+    .nav-tab {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 8px 11px; margin-bottom: 2px; border-radius: 8px;
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      text-align: left; cursor: pointer; font-size: 0.86rem; font-weight: 500;
+    }
+    .nav-tab:hover { background: var(--panel); color: var(--text); }
+    .nav-tab.active {
+      background: var(--accent-soft);
+      color: #ffffff;
+      border-color: rgba(108, 99, 255, 0.45);
       font-weight: 600;
-      cursor: pointer;
     }
-    .btn.secondary {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
+    .ico { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+    .session-card {
+      padding: 11px 13px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--rail);
     }
-    .btn.danger {
-      background: rgba(255, 92, 119, 0.16);
-      border: 1px solid rgba(255, 92, 119, 0.45);
-      color: #ff94a7;
+    .session-user { display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
+    .session-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+    .session-name { font-size: 0.84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .session-role { font-size: 0.72rem; color: var(--muted); }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 8px; background: var(--panel);
+      border: 1px solid var(--border); color: var(--muted); display: inline-flex;
+      align-items: center; justify-content: center; cursor: pointer; padding: 0;
     }
-    .error-banner {
-      background: rgba(255, 92, 119, 0.14);
-      border: 1px solid rgba(255, 92, 119, 0.45);
-      color: #ffb3c0;
-      border-radius: 10px;
-      padding: 12px 14px;
-      display: none;
+    .icon-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* Topbar & Workspace */
+    .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    header.topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(13, 15, 26, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 5, 12, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 210px; }
+    .mobile-toggle { display: none; }
+    .top-search {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 11px; width: 100%; max-width: 340px;
     }
+    .top-search input { background: transparent; border: none; color: var(--text); width: 100%; outline: none; font-size: 0.85rem; }
+    .topbar-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { background: rgba(34, 211, 166, 0.12); border-color: rgba(34, 211, 166, 0.35); color: #6ef0ca; }
+    .pill.accent { background: var(--accent-soft); border-color: rgba(108, 99, 255, 0.45); color: #c7c3ff; }
+    .invite-btn {
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
+      padding: 7px 13px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer;
+    }
+
+    .subbar { max-width: 1240px; width: 100%; margin: 14px auto 0; padding: 0 22px; font-size: 0.88rem; color: var(--muted); }
+    .subbar strong { color: var(--text); }
+    main { max-width: 1240px; width: 100%; margin: 14px auto; padding: 0 22px 56px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.98rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .kpi-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
+    .kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+    .kpi-sub { font-size: 0.76rem; color: var(--accent-2); margin-top: 4px; font-weight: 600; }
+
+    .dash-mid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .dash-bot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .range-pills { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; }
+    .range-btn { background: transparent; border: none; color: var(--muted); font-size: 0.74rem; font-weight: 600; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
+    .range-btn.active { background: var(--panel-3); color: var(--text); }
+    .chart-box { height: 205px; border: 1px solid rgba(39, 44, 74, 0.7); border-radius: 9px; padding: 8px; background: linear-gradient(180deg, rgba(108, 99, 255, 0.07), transparent); }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(39, 44, 74, 0.6); font-size: 0.86rem; }
+    .toggle-row:last-child { border-bottom: none; }
+    .switch { position: relative; display: inline-block; width: 38px; height: 21px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--panel-3); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: .2s; }
+    .slider:before { position: absolute; content: ""; width: 15px; height: 15px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: .2s; }
+    .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(17px); }
+
+    .bar-row { margin-bottom: 10px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+    .track { height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.84rem; color: var(--muted); }
+    label.inline { flex-direction: row; align-items: center; color: var(--text); cursor: pointer; }
+    input, select, textarea, button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+    button.secondary { background: var(--panel-2); color: var(--text); cursor: pointer; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; cursor: pointer; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 7px; font-size: 0.86rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; background: var(--panel-3); color: #c7c3ff; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(6, 8, 16, 0.76); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 440px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .modal-card { width: 100%; max-width: 500px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; }
+
+    #toast { position: fixed; right: 18px; bottom: 18px; max-width: 390px; padding: 11px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); display: none; z-index: 2000; font-size: 0.86rem; }
+    #toast.ok { border-color: var(--accent-2); color: #b8f7e4; }
+    #toast.err { border-color: var(--danger); color: #ffc2c9; }
+
+    @media (max-width: 1040px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .dash-mid, .dash-bot { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) {
+      aside.sidebar { position: fixed; left: 0; transform: translateX(-100%); transition: .2s; }
+      aside.sidebar.open { transform: translateX(0); }
+      .mobile-toggle { display: inline-flex; }
     }
-    label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-    input, select {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 14px;
-    }
-    .form-err { color: #ff8fa3; font-size: 13px; min-height: 18px; }
-    pre {
-      margin: 0;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      overflow: auto;
-      font-size: 12px;
-      color: #cbd5ff;
-    }
-    .row { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
   </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">
-      <img src="icon.png" alt="Everfall" onerror="this.style.display='none'" />
-      <span>Everfall SMP</span>
-    </div>
-    <div class="nav" id="nav">
-      <button data-tab="overview" class="active">Overview</button>
-      <button data-tab="channels">Channels & Roles</button>
-      <button data-tab="security">Security</button>
-      <button data-tab="backups">Backups</button>
-      <button data-tab="applications">Applications</button>
-      <button data-tab="characters">Characters</button>
-    </div>
-    <div class="profile">
-      <div class="profile-name" id="sidebarUser">Signed Out</div>
-      <div class="profile-role" id="sidebarRole">No access</div>
-      <div class="row" style="justify-content:flex-start;">
-        <button class="btn secondary" id="openLoginBtn" type="button">Sessions / Login</button>
-        <button class="btn danger" id="logoutBtn" type="button">Logout</button>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-header">
+        <div class="brand-logo-wrap"><img src="icon.png" alt="Everfall" /></div>
+        <div>
+          <div class="brand-title">EVERFALL</div>
+          <div class="brand-status"><span id="bot-dot" class="dot"></span><span id="bot-status">Offline</span></div>
+        </div>
       </div>
-    </div>
-  </aside>
 
-  <main class="main">
-    <div class="topbar">
-      <div>
-        <div style="font-size:12px;color:var(--muted);">Dashboard / <span id="crumb">Overview</span></div>
-        <h1 style="margin:4px 0 0;font-size:22px;" id="guildTitle">Everfall Events</h1>
+      <div class="server-select-wrap">
+        <div class="server-picker">
+          <img id="guild-icon" src="icon.png" alt="Server" />
+          <select id="guild-select"><option value="">Everfall SMP</option></select>
+        </div>
       </div>
-      <div class="row">
-        <select id="guildSelect" style="display:none;"></select>
-        <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
+
+      <nav id="nav" class="nav-scroll">
+        <div class="nav-group-label">General</div>
+        <button type="button" class="nav-tab active" data-tab="dashboard">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Dashboard
+        </button>
+        <button type="button" class="nav-tab" data-tab="info">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>
+          Characters &amp; Lives
+        </button>
+        <button type="button" class="nav-tab" data-tab="recordings">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2.5v9L17 14"/></svg>
+          Recordings
+        </button>
+
+        <div class="nav-group-label">Features</div>
+        <button type="button" class="nav-tab" data-tab="automod">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7l-8-4z"/></svg>
+          Auto-Mod &amp; Logs
+        </button>
+        <button type="button" class="nav-tab" data-tab="polls">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+          Polls
+        </button>
+        <button type="button" class="nav-tab" data-tab="roles">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3L20 9l-4 3.9.9 5.6L12 15.8 7.1 18.5 8 12.9 4 9l5.4-.7L12 3z"/></svg>
+          Reaction Roles
+        </button>
+        <button type="button" class="nav-tab" data-tab="tickets">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z"/></svg>
+          Tickets
+        </button>
+
+        <div class="nav-group-label">System</div>
+        <button type="button" class="nav-tab" data-tab="security">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Security &amp; Roles
+        </button>
+        <button type="button" class="nav-tab" data-tab="backups">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Backups
+        </button>
+      </nav>
+
+      <div class="session-card">
+        <div id="open-auth" class="session-user">
+          <img id="user-avatar" class="session-avatar" src="icon.png" alt="User" />
+          <div style="min-width:0;">
+            <div id="user-name" class="session-name">Signed Out</div>
+            <div id="user-role" class="session-role">Per-user session</div>
+          </div>
+        </div>
+        <button id="signout-btn" class="icon-btn" type="button" title="Sign out">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
       </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-btn" class="icon-btn mobile-toggle" type="button">☰</button>
+          <div class="top-search">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="nav-search" type="search" placeholder="Search settings, modules..." />
+          </div>
+        </div>
+        <div class="topbar-pills">
+          <span id="pill-bot" class="pill"><span id="pill-dot" class="dot"></span><span id="pill-bot-text">Disconnected</span></span>
+          <span id="pill-mode" class="pill accent">Hardcore • 1 Life</span>
+          <span id="pill-members" class="pill">0 Members</span>
+          <button id="open-auth-top" class="secondary" type="button" style="padding:6px 10px;font-size:0.78rem;">Sessions</button>
+          <a id="invite-link" class="invite-btn" href="#" target="_blank" rel="noopener">Invite Bot</a>
+        </div>
+      </header>
+
+      <div class="subbar">Dashboard / <strong id="crumb-guild">Everfall SMP</strong></div>
+
+      <main>
+        <section id="tab-dashboard" class="tab active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Members</div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-members" class="kpi-value">0</div><div class="kpi-sub">Connected server</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 22 L16 18 L30 20 L46 11 L66 5" fill="none" stroke="#6c63ff" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Recordings</div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-recs" class="kpi-value">0</div><div class="kpi-sub">Scheduled shoots</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 23 L18 19 L34 15 L50 12 L66 6" fill="none" stroke="#22d3a6" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Open Tickets &amp; Apps</div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-ops" class="kpi-value">0</div><div class="kpi-sub">Active queue</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28">
+                  <rect x="4" y="14" width="6" height="12" rx="2" fill="#6c63ff"/><rect x="16" y="9" width="6" height="17" rx="2" fill="#6c63ff"/>
+                  <rect x="28" y="12" width="6" height="14" rx="2" fill="#6c63ff"/><rect x="40" y="6" width="6" height="20" rx="2" fill="#22d3a6"/>
+                  <rect x="52" y="10" width="6" height="16" rx="2" fill="#6c63ff"/>
+                </svg>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Character Roster</div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-mid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head">
+                <h3 style="margin:0;">Server Activity &amp; Bot Usage</h3>
+                <div class="range-pills">
+                  <button type="button" class="range-btn active" data-r="7d">7D</button>
+                  <button type="button" class="range-btn" data-r="30d">30D</button>
+                  <button type="button" class="range-btn" data-r="all">All Time</button>
+                </div>
+              </div>
+              <div class="chart-box">
+                <svg width="100%" height="100%" viewBox="0 0 600 180" preserveAspectRatio="none">
+                  <line x1="0" y1="36" x2="600" y2="36" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <line x1="0" y1="88" x2="600" y2="88" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <line x1="0" y1="140" x2="600" y2="140" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <path id="c1" d="M8 118 C110 132, 190 72, 300 94 C410 116, 490 48, 592 64" fill="none" stroke="#6c63ff" stroke-width="3"/>
+                  <path id="c2" d="M8 148 C120 116, 210 134, 310 82 C420 38, 500 92, 592 48" fill="none" stroke="#22d3a6" stroke-width="3"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h3>Quick Feature Toggles</h3>
+              <div class="toggle-row"><span>Auto-Moderation</span><label class="switch"><input id="qt-am" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>Block Invites</span><label class="switch"><input id="qt-inv" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>Anti-Raid Defense</span><label class="switch"><input id="qt-raid" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>Anti-Nuke Guard</span><label class="switch"><input id="qt-nuke" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>LifeSMP (3 Lives)</span><label class="switch"><input id="qt-life" type="checkbox"/><span class="slider"></span></label></div>
+            </div>
+          </div>
+
+          <div class="dash-bot">
+            <div class="card" style="margin-bottom:0;"><h3>Recent Moderation Actions</h3><div id="dash-mods"></div></div>
+            <div class="card" style="margin-bottom:0;"><h3>Configured Modules</h3><div id="dash-bars"></div></div>
+            <div class="card" style="margin-bottom:0;"><h3>Character Roster Preview</h3><div id="dash-chars"></div></div>
+          </div>
+        </section>
+
+        <section id="tab-info" class="tab"><div class="card"><h2>Characters &amp; Lives</h2><div id="chars-list"></div></div></section>
+        <section id="tab-recordings" class="tab"><div class="card"><h2>Recordings</h2><div id="recs-list"></div></div></section>
+        <section id="tab-automod" class="tab"><div class="card"><h2>Auto-Mod &amp; Logs</h2><div id="mods-list"></div></div></section>
+        <section id="tab-polls" class="tab"><div class="card"><h2>Polls</h2><div id="polls-list"></div></div></section>
+        <section id="tab-roles" class="tab"><div class="card"><h2>Reaction Roles</h2><div id="rr-list"></div></div></section>
+        <section id="tab-tickets" class="tab"><div class="card"><h2>Tickets</h2><div id="tickets-list"></div></div></section>
+        <section id="tab-security" class="tab"><div class="card"><h2>Security &amp; Roles</h2><div id="sec-list"></div></div></section>
+        <section id="tab-backups" class="tab"><div class="card"><h2>Backups</h2><div id="backups-list"></div></div></section>
+      </main>
     </div>
-
-    <div class="error-banner" id="errorBanner"></div>
-
-    <div class="kpis">
-      <div class="card"><div class="kpi-label">Members</div><div class="kpi-val" id="kpiMembers">—</div></div>
-      <div class="card"><div class="kpi-label">Text Channels</div><div class="kpi-val" id="kpiChannels">—</div></div>
-      <div class="card"><div class="kpi-label">Roles</div><div class="kpi-val" id="kpiRoles">—</div></div>
-      <div class="card"><div class="kpi-label">Session Role</div><div class="kpi-val" id="kpiRole">guest</div></div>
-    </div>
-
-    <div class="card" id="tabContent">Sign in with a valid invite token to load server data.</div>
-  </main>
-
-  <div class="modal-backdrop" id="loginModal">
-    <form class="modal" id="loginForm">
-      <h2 style="margin:0;font-size:18px;">Staff Session Login</h2>
-      <label>
-        Backend API URL
-        <input id="apiUrlInput" type="url" value="https://discord-everfall-bot.onrender.com" required />
-      </label>
-      <label>
-        Username
-        <input id="usernameInput" type="text" placeholder="knorrie" required />
-      </label>
-      <label>
-        Invite Token (ef_inv_...)
-        <input id="inviteTokenInput" type="password" placeholder="ef_inv_..." required />
-      </label>
-      <div class="form-err" id="loginError"></div>
-      <div class="row">
-        <button class="btn secondary" type="button" id="closeLoginBtn">Cancel</button>
-        <button class="btn" type="submit" id="loginSubmitBtn">Sign In</button>
-      </div>
-    </form>
   </div>
 
+  <!-- Per-User Session Modal (No raw DASHBOARD_KEY persisted for shared users) -->
+  <div id="auth-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Staff Session Sign-In</h3>
+        <button id="auth-close" type="button" class="secondary">Close</button>
+      </div>
+      <div class="grid">
+        <label>API URL <input id="auth-url" placeholder="https://your-bot.onrender.com" /></label>
+        <label>Staff Username <input id="auth-user" placeholder="e.g. seraphex" /></label>
+        <label>Staff Invite / Token <input id="auth-token" type="password" placeholder="Per-user session token" /></label>
+      </div>
+      <div class="row">
+        <button id="auth-login" type="button" class="primary">Start User Session</button>
+        <button id="auth-clear" type="button" class="danger">Revoke / Sign Out</button>
+      </div>
+      <p style="color:var(--muted);font-size:0.78rem;margin-top:10px;">
+        Each staff member should use their own token issued by <code>/api/auth/login</code> (or Discord OAuth) rather than your shared <code>DASHBOARD_KEY</code>.
+      </p>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
   <script>
-    const STORAGE_KEY = "everfall_session_v2";
-    let state = {
-      tab: "overview",
-      guildId: null,
-      overview: null,
-      tabData: null,
-      session: loadStoredSession(),
+    const SESSION_KEY = "everfall_user_session_v2";
+    let selectedGuildId = localStorage.getItem("everfall_guild_id") || "";
+    let overview = null;
+
+    function getSession() {
+      try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); }
+      catch { return null; }
+    }
+    function setSession(s) {
+      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else sessionStorage.removeItem(SESSION_KEY);
+      renderSessionBadge();
+    }
+    function renderSessionBadge() {
+      const s = getSession();
+      document.getElementById("user-name").textContent = s?.username || "Signed Out";
+      document.getElementById("user-role").textContent = s?.role ? `${s.role} • per-user` : "Click to sign in";
+      if (s?.url) document.getElementById("auth-url").value = s.url;
+      if (s?.username) document.getElementById("auth-user").value = s.username;
+    }
+
+    function toast(msg, err = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = err ? "err" : "ok";
+      el.style.display = "block";
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => { el.style.display = "none"; }, 3800);
+    }
+
+    async function api(path, opts = {}) {
+      const s = getSession();
+      if (!s?.url || !s?.token) {
+        document.getElementById("auth-modal").classList.add("open");
+        throw new Error("Sign in with your staff session token first.");
+      }
+      const sep = path.includes("?") ? "&" : "?";
+      const q = selectedGuildId ? `${sep}guild_id=${encodeURIComponent(selectedGuildId)}` : "";
+      const res = await fetch(s.url.replace(/\/+$/, "") + path + q, {
+        ...opts,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${s.token}`,
+          ...(opts.headers || {}),
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadDashboard() {
+      overview = await api("/api/overview");
+      document.getElementById("bot-dot").className = "dot online";
+      document.getElementById("bot-status").textContent = "Online";
+      document.getElementById("pill-dot").className = "dot online";
+      document.getElementById("pill-bot").className = "pill ok";
+      document.getElementById("pill-bot-text").textContent = "Bot Connected";
+      document.getElementById("pill-members").textContent = `${overview.member_count || 0} Members`;
+      document.getElementById("crumb-guild").textContent = overview.guild_name || "Everfall SMP";
+      document.getElementById("kpi-members").textContent = String(overview.member_count || 0);
+      document.getElementById("kpi-recs").textContent = String(Object.keys(overview.recordings || {}).length);
+      document.getElementById("kpi-ops").textContent = String(Object.keys((overview.tickets || {}).open || {}).length);
+      if (overview.invite_url) document.getElementById("invite-link").href = overview.invite_url;
+      if (overview.guild_icon) document.getElementById("guild-icon").src = overview.guild_icon;
+
+      const sel = document.getElementById("guild-select");
+      sel.innerHTML = "";
+      (overview.guilds || []).forEach(g => {
+        const o = document.createElement("option");
+        o.value = g.id; o.textContent = g.name;
+        sel.appendChild(o);
+      });
+      if (overview.guild_id) { sel.value = overview.guild_id; selectedGuildId = overview.guild_id; }
+
+      const am = overview.automod || {};
+      document.getElementById("qt-am").checked = !!am.enabled;
+      document.getElementById("qt-inv").checked = !!am.block_invites;
+
+      const mods = (overview.mod_logs || []).slice(-4).reverse();
+      document.getElementById("dash-mods").innerHTML = mods.length
+        ? mods.map(m => `<div class="list-item"><div><strong>${m.target}</strong> <span class="badge">${m.action}</span><br><span style="color:var(--muted);font-size:0.78rem;">${m.reason}</span></div></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No recent moderation actions.</div>`;
+
+      const bars = [
+        ["YouTube Alerts", Object.keys(overview.youtubers || {}).length],
+        ["Keyword FAQs", (overview.faqs || []).length],
+        ["Reaction Roles", Object.keys(overview.reaction_roles || {}).length],
+        ["Polls", Object.keys(overview.polls || {}).length],
+      ];
+      document.getElementById("dash-bars").innerHTML = bars.map(([k, v]) => `
+        <div class="bar-row"><div class="bar-top"><span>${k}</span><span>${v}</span></div><div class="track"><div class="fill" style="width:${Math.min(100, v * 15 + 10)}%"></div></div></div>
+      `).join("");
+
+      const chars = await api("/api/characters").catch(() => ({ mode: "hardcore", max_lives: 1, characters: [] }));
+      document.getElementById("kpi-chars").textContent = String((chars.characters || []).length);
+      const isLife = chars.mode === "lifesmp";
+      document.getElementById("kpi-mode").textContent = isLife ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
+      document.getElementById("pill-mode").textContent = isLife ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
+      document.getElementById("qt-life").checked = isLife;
+      document.getElementById("dash-chars").innerHTML = (chars.characters || []).slice(0, 4).map(c =>
+        `<div class="list-item"><span><strong>${c.name}</strong></span><span class="badge">${c.lives}/${chars.max_lives}</span></div>`
+      ).join("") || `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
+    }
+
+    document.getElementById("nav").addEventListener("click", e => {
+      const btn = e.target.closest(".nav-tab");
+      if (!btn) return;
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      document.getElementById("sidebar").classList.remove("open");
+    });
+
+    document.getElementById("nav-search").oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll(".nav-tab").forEach(b => {
+        b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "flex" : "none";
+      });
     };
 
-    function loadStoredSession() {
+    document.getElementById("guild-select").onchange = e => {
+      selectedGuildId = e.target.value;
+      localStorage.setItem("everfall_guild_id", selectedGuildId);
+      loadDashboard().catch(err => toast(err.message, true));
+    };
+
+    document.getElementById("mobile-btn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("open-auth").onclick = () => document.getElementById("auth-modal").classList.add("open");
+    document.getElementById("open-auth-top").onclick = () => document.getElementById("auth-modal").classList.add("open");
+    document.getElementById("auth-close").onclick = () => document.getElementById("auth-modal").classList.remove("open");
+
+    document.getElementById("auth-login").onclick = async () => {
+      const url = document.getElementById("auth-url").value.trim();
+      const username = document.getElementById("auth-user").value.trim();
+      const token = document.getElementById("auth-token").value.trim();
+      if (!url || !username || !token) return toast("Fill URL, username, and token.", true);
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const s = JSON.parse(raw);
-        if (!s || !s.session_token || !s.username || !s.role || !s.apiUrl) return null;
-        return s;
-      } catch {
-        return null;
-      }
-    }
-
-    function saveSession(s) {
-      state.session = s;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    }
-
-    function clearSession(reason = "Signed out") {
-      state.session = null;
-      state.overview = null;
-      state.tabData = null;
-      localStorage.removeItem(STORAGE_KEY);
-      document.getElementById("sidebarUser").textContent = "Signed Out";
-      document.getElementById("sidebarRole").textContent = "No access";
-      document.getElementById("kpiRole").textContent = "guest";
-      document.getElementById("kpiMembers").textContent = "—";
-      document.getElementById("kpiChannels").textContent = "—";
-      document.getElementById("kpiRoles").textContent = "—";
-      document.getElementById("guildSelect").style.display = "none";
-      document.getElementById("tabContent").textContent = reason;
-    }
-
-    function showError(msg) {
-      const el = document.getElementById("errorBanner");
-      el.textContent = msg;
-      el.style.display = msg ? "block" : "none";
-    }
-
-    function openModal(errMsg = "") {
-      if (state.session?.apiUrl) {
-        document.getElementById("apiUrlInput").value = state.session.apiUrl;
-      }
-      if (state.session?.username) {
-        document.getElementById("usernameInput").value = state.session.username;
-      }
-      document.getElementById("inviteTokenInput").value = "";
-      document.getElementById("loginError").textContent = errMsg;
-      document.getElementById("loginModal").classList.add("open");
-    }
-
-    function closeModal() {
-      document.getElementById("loginModal").classList.remove("open");
-    }
-
-    async function apiFetch(path, options = {}) {
-      const s = state.session;
-      if (!s || !s.session_token) {
-        throw new Error("No active session");
-      }
-      const base = s.apiUrl.replace(/\/+$/, "");
-      const headers = {
-        ...(options.headers || {}),
-        Authorization: `Bearer ${s.session_token}`,
-      };
-      if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
-        headers["Content-Type"] = "application/json";
-      }
-      const res = await fetch(`${base}${path}`, { ...options, headers });
-      if (res.status === 401 || res.status === 403) {
-        clearSession("Unauthorized — sign in with a valid invite token.");
-        showError(`Auth error (${res.status}). Sign in again.`);
-        throw new Error(`HTTP ${res.status}`);
-      }
-      return res;
-    }
-
-    async function loadAll() {
-      showError("");
-      if (!state.session) {
-        clearSession("Sign in with a valid invite token to view dashboard data.");
-        return;
-      }
-
-      document.getElementById("sidebarUser").textContent = state.session.username;
-      document.getElementById("sidebarRole").textContent = `${state.session.role} • per-user`;
-      document.getElementById("kpiRole").textContent = state.session.role;
-
-      const q = state.guildId ? `?guild_id=${encodeURIComponent(state.guildId)}` : "";
-      const res = await apiFetch(`/api/overview${q}`);
-      const data = await res.json();
-      state.overview = data;
-      state.guildId = data.guild_id;
-
-      document.getElementById("guildTitle").textContent = data.guild_name || "Everfall Events";
-      document.getElementById("kpiMembers").textContent = data.member_count ?? 0;
-      document.getElementById("kpiChannels").textContent = (data.channels || []).length;
-      document.getElementById("kpiRoles").textContent = (data.roles || []).length;
-
-      const sel = document.getElementById("guildSelect");
-      if (Array.isArray(data.guilds) && data.guilds.length > 0) {
-        sel.style.display = "inline-block";
-        sel.innerHTML = data.guilds
-          .map((g) => `<option value="${g.id}" ${g.id === data.guild_id ? "selected" : ""}>${g.name}</option>`)
-          .join("");
-      }
-
-      await renderTab();
-    }
-
-    async function renderTab() {
-      const box = document.getElementById("tabContent");
-      const ov = state.overview;
-      if (!ov) return;
-
-      if (state.tab === "overview") {
-        box.innerHTML = `<pre>${JSON.stringify({
-          guild: ov.guild_name,
-          bot: ov.bot_name,
-          session_user: ov.session_user,
-          session_role: ov.session_role,
-          polls: Object.keys(ov.polls || {}).length,
-          recordings: Object.keys(ov.recordings || {}).length,
-          faqs: (ov.faqs || []).length,
-        }, null, 2)}</pre>`;
-        return;
-      }
-
-      if (state.tab === "channels") {
-        box.innerHTML = `<pre>${JSON.stringify({ channels: ov.channels, roles: ov.roles }, null, 2)}</pre>`;
-        return;
-      }
-
-      const endpoints = {
-        security: `/api/security`,
-        backups: `/api/backups?guild_id=${encodeURIComponent(state.guildId)}`,
-        applications: `/api/applications?status=all`,
-        characters: `/api/characters`,
-      };
-      const res = await apiFetch(endpoints[state.tab]);
-      const payload = await res.json();
-      box.innerHTML = `<pre>${JSON.stringify(payload, null, 2)}</pre>`;
-    }
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errEl = document.getElementById("loginError");
-      const btn = document.getElementById("loginSubmitBtn");
-      errEl.textContent = "";
-      btn.disabled = true;
-
-      const apiUrl = document.getElementById("apiUrlInput").value.trim().replace(/\/+$/, "");
-      const username = document.getElementById("usernameInput").value.trim().toLowerCase();
-      const token = document.getElementById("inviteTokenInput").value.trim();
-
-      try {
-        const res = await fetch(`${apiUrl}/api/auth/login`, {
+        // If backend exposes /api/auth/login, exchange for a scoped session token; otherwise store user bearer token in sessionStorage
+        const res = await fetch(url.replace(/\/+$/, "") + "/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username, token }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok || !data.session_token) {
-          clearSession("Sign in failed.");
-          errEl.textContent = data.detail || `Login failed (${res.status})`;
-          return;
+        if (res.ok) {
+          const data = await res.json();
+          setSession({ url, username: data.username || username, role: data.role || "staff", token: data.session_token || token });
+        } else {
+          setSession({ url, username, role: "staff", token });
         }
-        saveSession({
-          apiUrl,
-          username: data.username,
-          role: data.role,
-          session_token: data.session_token,
-          expires_at: data.expires_at,
-        });
-        closeModal();
-        await loadAll();
-      } catch {
-        clearSession("Could not reach API.");
-        errEl.textContent = "Network error reaching backend API.";
-      } finally {
-        btn.disabled = false;
-      }
-    });
+        document.getElementById("auth-token").value = "";
+        document.getElementById("auth-modal").classList.remove("open");
+        await loadDashboard();
+        toast("Session started.");
+      } catch (err) { toast(err.message, true); }
+    };
 
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
-      if (state.session?.session_token) {
-        try {
-          await fetch(`${state.session.apiUrl.replace(/\/+$/, "")}/api/auth/logout`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${state.session.session_token}` },
-          });
-        } catch {}
-      }
-      clearSession("Signed out.");
-      showError("");
-    });
+    document.getElementById("signout-btn").onclick = () => { setSession(null); toast("Signed out."); };
+    document.getElementById("auth-clear").onclick = async () => {
+      try { await api("/api/auth/logout", { method: "POST" }); } catch {}
+      setSession(null);
+      toast("Session cleared.");
+    };
 
-    document.getElementById("openLoginBtn").addEventListener("click", () => openModal(""));
-    document.getElementById("closeLoginBtn").addEventListener("click", closeModal);
-    document.getElementById("refreshBtn").addEventListener("click", () => loadAll().catch(() => {}));
-    document.getElementById("guildSelect").addEventListener("change", (e) => {
-      state.guildId = e.target.value;
-      loadAll().catch(() => {});
-    });
-
-    document.querySelectorAll("#nav button").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        document.querySelectorAll("#nav button").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.tab = btn.dataset.tab;
-        document.getElementById("crumb").textContent = btn.textContent;
-        try {
-          await renderTab();
-        } catch {}
-      });
-    });
-
-    loadAll().catch(() => {});
+    renderSessionBadge();
+    if (getSession()?.token) loadDashboard().catch(() => {});
+    else document.getElementById("auth-modal").classList.add("open");
   </script>
 </body>
 </html>
