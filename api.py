@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 import discord
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header, Depends, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -136,6 +136,9 @@ def create_api(
     class VisibleRolesPayload(BaseModel):
         role_ids: list[str]
 
+    class RoleMemberPayload(BaseModel):
+        user_id: str
+
     class BackupCreatePayload(BaseModel):
         name: str = ""
 
@@ -154,24 +157,6 @@ def create_api(
     class AppReviewPayload(BaseModel):
         status: str
         note: str = ""
-
-    class CharacterCreatePayload(BaseModel):
-        channel_id: str
-        name: str
-        arc: str = "Arc I"
-        status: str = "Alive"
-        bio: str = ""
-        image_url: str = ""
-        color: str = "#68b85b"
-
-    class CharacterUpdatePayload(BaseModel):
-        name: str | None = None
-        arc: str | None = None
-        status: str | None = None
-        bio: str | None = None
-        image_url: str | None = None
-        color: str | None = None
-        lives: int | None = None
 
     class LivesDeltaPayload(BaseModel):
         delta: int
@@ -573,6 +558,42 @@ def create_api(
         save_config(config)
         return {"ok": True, "visible_role_ids": sec["visible_role_ids"]}
 
+    @app.post("/api/security/roles/{role_id}/members", dependencies=[Depends(verify_auth)])
+    async def add_role_member(role_id: str, payload: RoleMemberPayload):
+        guild = _get_guild()
+        role = guild.get_role(int(role_id))
+        if not role or role.is_default() or role.managed:
+            raise HTTPException(status_code=400, detail="Role cannot be assigned")
+        member = guild.get_member(int(payload.user_id))
+        if not member:
+            try:
+                member = await guild.fetch_member(int(payload.user_id))
+            except Exception:
+                raise HTTPException(status_code=404, detail="Member not found")
+        try:
+            await member.add_roles(role, reason="Updated via Everfall Dashboard")
+        except discord.Forbidden:
+            raise HTTPException(status_code=403, detail="Bot lacks permissions or role hierarchy to assign this role")
+        return {"ok": True}
+
+    @app.delete("/api/security/roles/{role_id}/members/{user_id}", dependencies=[Depends(verify_auth)])
+    async def remove_role_member(role_id: str, user_id: str):
+        guild = _get_guild()
+        role = guild.get_role(int(role_id))
+        if not role or role.is_default() or role.managed:
+            raise HTTPException(status_code=400, detail="Role cannot be modified")
+        member = guild.get_member(int(user_id))
+        if not member:
+            try:
+                member = await guild.fetch_member(int(user_id))
+            except Exception:
+                raise HTTPException(status_code=404, detail="Member not found")
+        try:
+            await member.remove_roles(role, reason="Updated via Everfall Dashboard")
+        except discord.Forbidden:
+            raise HTTPException(status_code=403, detail="Bot lacks permissions or role hierarchy to remove this role")
+        return {"ok": True}
+
     # --- Backups ---
     @app.get("/api/backups", dependencies=[Depends(verify_auth)])
     async def list_backups_route():
@@ -656,29 +677,68 @@ def create_api(
         return char_manager.get_overview()
 
     @app.post("/api/characters", dependencies=[Depends(verify_auth)])
-    async def create_character_route(payload: CharacterCreatePayload):
+    async def create_character_route(
+        channel_id: str = Form(...),
+        name: str = Form(...),
+        arc: str = Form("Arc I"),
+        status: str = Form("Alive"),
+        bio: str = Form(""),
+        color: str = Form("#68b85b"),
+        image: UploadFile | None = File(default=None),
+    ):
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
         guild = _get_guild()
-        ch = guild.get_channel(int(payload.channel_id))
+        ch = guild.get_channel(int(channel_id))
         if not isinstance(ch, discord.TextChannel):
             raise HTTPException(status_code=404, detail="Channel not found")
+
+        image_bytes = await image.read() if image is not None else None
+        image_filename = image.filename if image is not None else None
+
         char = await char_manager.create_character(
             channel=ch,
-            name=payload.name,
-            arc=payload.arc,
-            status=payload.status,
-            bio=payload.bio,
-            image_url=payload.image_url,
-            color=payload.color,
+            name=name,
+            arc=arc,
+            status=status,
+            bio=bio,
+            image_bytes=image_bytes if image_bytes else None,
+            image_filename=image_filename,
+            color=color,
         )
         return {"ok": True, "character": char}
 
     @app.patch("/api/characters/{char_id}", dependencies=[Depends(verify_auth)])
-    async def update_character_route(char_id: str, payload: CharacterUpdatePayload):
+    async def update_character_route(
+        char_id: str,
+        name: str | None = Form(default=None),
+        arc: str | None = Form(default=None),
+        status: str | None = Form(default=None),
+        bio: str | None = Form(default=None),
+        color: str | None = Form(default=None),
+        lives: int | None = Form(default=None),
+        image: UploadFile | None = File(default=None),
+    ):
         if not char_manager:
             raise HTTPException(status_code=503, detail="Character manager unavailable")
-        char = await char_manager.update_character(char_id, payload.model_dump(exclude_none=True))
+        patch = {
+            "name": name,
+            "arc": arc,
+            "status": status,
+            "bio": bio,
+            "color": color,
+            "lives": lives,
+        }
+        clean_patch = {k: v for k, v in patch.items() if v is not None}
+        image_bytes = await image.read() if image is not None else None
+        image_filename = image.filename if image is not None else None
+
+        char = await char_manager.update_character(
+            char_id,
+            clean_patch,
+            image_bytes=image_bytes if image_bytes else None,
+            image_filename=image_filename,
+        )
         if not char:
             raise HTTPException(status_code=404, detail="Character not found")
         return {"ok": True, "character": char}
