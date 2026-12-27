@@ -4,36 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="icon.png" />
-  <title>Everfall Control — SMP Dashboard</title>
+  <title>Everfall — Bot Dashboard</title>
   <style>
     :root {
-      --bg: #0c120d;
-      --rail: #111913;
-      --panel: #162118;
-      --panel-2: #1d2b20;
-      --panel-3: #243628;
-      --border: #2a3e2e;
-      --text: #edf6ee;
-      --muted: #8fa994;
-      --accent: #68b85b;
-      --accent-2: #48d18a;
-      --accent-soft: rgba(104, 184, 91, 0.16);
-      --accent-glow: rgba(104, 184, 91, 0.28);
-      --danger: #e05a54;
-      --warn: #e5a93c;
-      --sidebar-w: 256px;
+      --bg: #0d0f1a;
+      --rail: #121424;
+      --panel: #171a2e;
+      --panel-2: #1d213a;
+      --panel-3: #252a49;
+      --border: #272c4a;
+      --text: #eef0ff;
+      --muted: #8e95b8;
+      --accent: #6c63ff;
+      --accent-2: #22d3a6;
+      --accent-soft: rgba(108, 99, 255, 0.18);
+      --danger: #ef5b6c;
+      --warn: #f5b942;
+      --sidebar-w: 248px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
     .app-shell { display: flex; min-height: 100vh; }
 
-    /* Left Sidebar (Reference Layout in Everfall Green/Dark) */
+    /* Sidebar */
     aside.sidebar {
       width: var(--sidebar-w);
       flex-shrink: 0;
@@ -45,2621 +44,552 @@
       top: 0;
       height: 100vh;
       z-index: 30;
-      transition: transform 0.2s ease, width 0.2s ease;
     }
     .brand-header {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 16px 16px 12px;
+      gap: 11px;
+      padding: 15px 15px 10px;
     }
     .brand-logo-wrap {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       background: var(--panel-2);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      border: 1px solid rgba(108, 99, 255, 0.45);
       overflow: hidden;
       flex-shrink: 0;
-      box-shadow: 0 0 18px var(--accent-soft);
     }
     .brand-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .brand-meta { min-width: 0; }
-    .brand-title {
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      font-size: 0.98rem;
-      color: var(--text);
-      line-height: 1.15;
-    }
-    .brand-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #6b7d6f;
-      display: inline-block;
-    }
+    .brand-title { font-weight: 800; letter-spacing: 0.08em; font-size: 0.95rem; }
+    .brand-status { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #5d6485; display: inline-block; }
     .dot.online { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
     .dot.offline { background: var(--danger); }
 
-    /* Server Selector Dropdown */
-    .server-select-wrap {
-      padding: 4px 14px 14px;
-      border-bottom: 1px solid var(--border);
-    }
+    .server-select-wrap { padding: 4px 12px 12px; border-bottom: 1px solid var(--border); }
     .server-picker {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 10px;
+      border-radius: 9px;
+      padding: 6px 9px;
     }
-    .server-picker img {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      object-fit: cover;
-      flex-shrink: 0;
-      background: var(--panel-3);
-    }
+    .server-picker img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; background: var(--panel-3); }
     .server-picker select {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-weight: 600;
-      font-size: 0.88rem;
-      padding: 2px 0;
-      outline: none;
-      cursor: pointer;
+      flex: 1; min-width: 0; background: transparent; border: none; color: var(--text);
+      font-weight: 600; font-size: 0.85rem; outline: none; cursor: pointer;
     }
-    .server-picker select option { background: var(--panel); color: var(--text); }
+    .server-picker select option { background: var(--panel); }
 
-    /* Grouped Sidebar Nav */
-    .nav-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px 10px 14px;
-    }
+    .nav-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; }
     .nav-group-label {
-      font-size: 0.69rem;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      color: var(--muted);
-      padding: 10px 10px 5px;
-      text-transform: uppercase;
+      font-size: 0.67rem; font-weight: 700; letter-spacing: 0.1em;
+      color: #676e91; padding: 11px 10px 5px; text-transform: uppercase;
     }
     .nav-tab {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 12px;
-      margin-bottom: 2px;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      text-align: left;
-      cursor: pointer;
-      font-weight: 500;
-      font-size: 0.88rem;
-      transition: all 0.14s ease;
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 8px 11px; margin-bottom: 2px; border-radius: 8px;
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      text-align: left; cursor: pointer; font-size: 0.86rem; font-weight: 500;
     }
     .nav-tab:hover { background: var(--panel); color: var(--text); }
     .nav-tab.active {
-      background: linear-gradient(90deg, var(--accent-soft), rgba(104, 184, 91, 0.06));
-      color: #d6f8d1;
-      border-color: rgba(104, 184, 91, 0.42);
+      background: var(--accent-soft);
+      color: #ffffff;
+      border-color: rgba(108, 99, 255, 0.45);
       font-weight: 600;
     }
-    .nav-icon { width: 18px; text-align: center; font-size: 0.95rem; }
+    .ico { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
 
-    /* Bottom-Left Session / User Card */
     .session-card {
-      padding: 12px 14px;
-      border-top: 1px solid var(--border);
-      background: rgba(17, 25, 19, 0.95);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      padding: 11px 13px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--rail);
     }
-    .session-user {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      cursor: pointer;
+    .session-user { display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
+    .session-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+    .session-name { font-size: 0.84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .session-role { font-size: 0.72rem; color: var(--muted); }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 8px; background: var(--panel);
+      border: 1px solid var(--border); color: var(--muted); display: inline-flex;
+      align-items: center; justify-content: center; cursor: pointer; padding: 0;
     }
-    .session-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--panel-3);
-      border: 1px solid var(--border);
-      object-fit: cover;
-      flex-shrink: 0;
-    }
-    .session-info { min-width: 0; }
-    .session-name {
-      font-size: 0.86rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .session-role { font-size: 0.75rem; color: var(--muted); }
-    .session-action-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      flex-shrink: 0;
-    }
-    .session-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .icon-btn:hover { color: var(--text); border-color: var(--accent); }
 
-    /* Main Workspace & Top Header */
+    /* Topbar & Workspace */
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     header.topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(12, 18, 13, 0.9);
-      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(13, 15, 26, 0.88); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
+      padding: 11px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .topbar-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; }
-    .mobile-toggle {
-      display: none;
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      cursor: pointer;
-    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 210px; }
+    .mobile-toggle { display: none; }
     .top-search {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 12px;
-      width: 100%;
-      max-width: 340px;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 11px; width: 100%; max-width: 340px;
     }
-    .top-search input {
-      width: 100%;
-      background: transparent;
-      border: none;
-      padding: 0;
-      color: var(--text);
-      font-size: 0.86rem;
-      outline: none;
-    }
-    .topbar-pills {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .top-search input { background: transparent; border: none; color: var(--text); width: 100%; outline: none; font-size: 0.85rem; }
+    .topbar-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
     }
-    .pill.green {
-      background: rgba(72, 209, 138, 0.12);
-      border-color: rgba(72, 209, 138, 0.35);
-      color: #8bf0b8;
-    }
-    .pill.accent {
-      background: var(--accent-soft);
-      border-color: rgba(104, 184, 91, 0.4);
-      color: #c9f5c2;
-    }
+    .pill.ok { background: rgba(34, 211, 166, 0.12); border-color: rgba(34, 211, 166, 0.35); color: #6ef0ca; }
+    .pill.accent { background: var(--accent-soft); border-color: rgba(108, 99, 255, 0.45); color: #c7c3ff; }
     .invite-btn {
-      background: var(--accent);
-      color: #0b120b;
-      font-weight: 700;
-      font-size: 0.82rem;
-      padding: 7px 14px;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
+      padding: 7px 13px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer;
     }
-    .invite-btn:hover { filter: brightness(1.07); }
 
-    /* Breadcrumb Bar */
-    .subbar {
-      padding: 14px 24px 0;
-      max-width: 1240px;
-      width: 100%;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .breadcrumb { font-size: 0.92rem; color: var(--muted); }
-    .breadcrumb strong { color: var(--text); font-weight: 600; }
-
-    main { max-width: 1240px; width: 100%; margin: 16px auto; padding: 0 24px 60px; }
+    .subbar { max-width: 1240px; width: 100%; margin: 14px auto 0; padding: 0 22px; font-size: 0.88rem; color: var(--muted); }
+    .subbar strong { color: var(--text); }
+    main { max-width: 1240px; width: 100%; margin: 14px auto; padding: 0 22px 56px; }
     .tab { display: none; }
     .tab.active { display: block; }
 
-    /* Cards & Grids */
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .card h2, .card h3 { margin-top: 0; font-size: 1.02rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.98rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .kpi-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
+    .kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+    .kpi-sub { font-size: 0.76rem; color: var(--accent-2); margin-top: 4px; font-weight: 600; }
 
-    /* Overview KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .kpi-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 114px;
-    }
-    .kpi-label {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .kpi-bottom {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .kpi-value { font-size: 1.65rem; font-weight: 800; line-height: 1.1; }
-    .kpi-sub { font-size: 0.78rem; color: var(--accent-2); margin-top: 4px; font-weight: 600; }
-
-    /* Overview Middle Split (Chart + Quick Toggles) */
-    .dash-mid-grid {
-      display: grid;
-      grid-template-columns: 1.65fr 1fr;
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .card-head-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .card-head-row h3 { margin: 0; font-size: 0.98rem; }
-    .range-pills {
-      display: inline-flex;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 2px;
-    }
-    .range-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
+    .dash-mid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .dash-bot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .range-pills { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; }
+    .range-btn { background: transparent; border: none; color: var(--muted); font-size: 0.74rem; font-weight: 600; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
     .range-btn.active { background: var(--panel-3); color: var(--text); }
-    .chart-box {
-      width: 100%;
-      height: 210px;
-      background: linear-gradient(180deg, rgba(104, 184, 91, 0.05), transparent);
-      border: 1px solid rgba(42, 62, 46, 0.65);
-      border-radius: 10px;
-      padding: 10px;
-    }
+    .chart-box { height: 205px; border: 1px solid rgba(39, 44, 74, 0.7); border-radius: 9px; padding: 8px; background: linear-gradient(180deg, rgba(108, 99, 255, 0.07), transparent); }
 
-    /* Quick Feature Toggle Switches */
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 4px;
-      border-bottom: 1px solid rgba(42, 62, 46, 0.55);
-      font-size: 0.88rem;
-    }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(39, 44, 74, 0.6); font-size: 0.86rem; }
     .toggle-row:last-child { border-bottom: none; }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 40px;
-      height: 22px;
-      flex-shrink: 0;
-    }
+    .switch { position: relative; display: inline-block; width: 38px; height: 21px; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background: var(--panel-3);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      transition: 0.2s;
-    }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 16px;
-      width: 16px;
-      left: 2px;
-      bottom: 2px;
-      background: #dbe8dd;
-      border-radius: 50%;
-      transition: 0.2s;
-    }
+    .slider { position: absolute; inset: 0; background: var(--panel-3); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: .2s; }
+    .slider:before { position: absolute; content: ""; width: 15px; height: 15px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: .2s; }
     .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
-    .switch input:checked + .slider:before { transform: translateX(18px); background: #0c120d; }
+    .switch input:checked + .slider:before { transform: translateX(17px); }
 
-    /* Overview Bottom 3 Columns */
-    .dash-bot-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .activity-bar-row { margin-bottom: 11px; }
-    .activity-bar-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.84rem;
-      margin-bottom: 5px;
-    }
-    .progress-track {
-      height: 7px;
-      border-radius: 999px;
-      background: var(--bg);
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    }
+    .bar-row { margin-bottom: 10px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+    .track { height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 
-    /* Form Controls */
-    input, select, textarea, button {
-      font: inherit;
-      color: var(--text);
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    input[type="color"] { padding: 2px; width: 44px; height: 36px; cursor: pointer; }
-    input[type="checkbox"]:not(.switch input) { width: 16px; height: 16px; accent-color: var(--accent); }
-    button.primary,
-    button:not(.nav-tab):not(.secondary):not(.danger):not(.clickable-user):not(.session-action-btn):not(.mobile-toggle):not(.range-btn) {
-      background: var(--accent);
-      color: #0b120b;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-    }
-    button:hover { filter: brightness(1.06); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; }
-    button.danger { background: var(--danger); color: #fff; border: none; cursor: pointer; }
-
-    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.84rem; color: var(--muted); }
     label.inline { flex-direction: row; align-items: center; color: var(--text); cursor: pointer; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
-    .list-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 9px; margin-top: 8px;
-    }
-    .clickable-user {
-      background: none; border: none; padding: 0; color: var(--text);
-      font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
-    }
-    .clickable-user:hover { color: var(--accent); }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.78rem; background: var(--panel-3); color: #b7efb0;
-    }
+    input, select, textarea, button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+    button.secondary { background: var(--panel-2); color: var(--text); cursor: pointer; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; cursor: pointer; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 7px; font-size: 0.86rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; background: var(--panel-3); color: #c7c3ff; }
 
-    /* Role Roster */
-    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
-    .role-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .role-card-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
-    .role-member-list { max-height: 220px; overflow-y: auto; }
-    .role-member-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.86rem; }
-    .role-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; font-size: 0.82rem; color: var(--text); cursor: pointer; }
-    .role-edit-row { display: flex; gap: 6px; margin-top: 8px; }
-    .role-edit-row select { flex: 1; min-width: 0; padding: 6px 8px; font-size: 0.84rem; }
-    .role-remove-btn { padding: 2px 7px; font-size: 0.78rem; border-radius: 6px; }
-
-    .char-card {
-      display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
-      padding: 14px; background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 12px; margin-top: 10px;
-    }
-
-    /* Discord Embed Preview */
-    .embed-preview {
-      display: flex; justify-content: space-between; gap: 16px;
-      background: #111812; border: 1px solid var(--border);
-      border-left: 4px solid #68b85b; border-radius: 10px;
-      padding: 14px 16px; margin-top: 12px;
-    }
-    .embed-preview-body { flex: 1; min-width: 0; }
-    .embed-preview-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
-    .embed-preview-desc { color: var(--muted); font-size: 0.9rem; white-space: pre-wrap; }
-    .embed-preview-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; font-size: 0.86rem; }
-    .embed-preview-field-label { color: var(--muted); font-size: 0.76rem; font-weight: 700; margin-bottom: 2px; }
-    .embed-preview-footer { color: var(--muted); font-size: 0.78rem; margin-top: 10px; }
-    .embed-preview-thumb { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; display: none; }
-
-    /* Modals & Toast */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.74);
-      display: none; align-items: center; justify-content: center; z-index: 10000; padding: 16px;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(6, 8, 16, 0.76); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-    .modal-card {
-      width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
-    }
+    .modal-card { width: 100%; max-width: 500px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-head h3 { margin: 0; }
-    .warn-entry { padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
 
-    #toast {
-      position: fixed; right: 20px; bottom: 20px; max-width: 420px;
-      padding: 12px 16px; border-radius: 10px; background: var(--panel-2);
-      border: 1px solid var(--border); color: var(--text); display: none; z-index: 11000;
-    }
-    #toast.err { border-color: var(--danger); color: #ffb4b2; }
-    #toast.ok { border-color: var(--accent); color: #c8f3c2; }
+    #toast { position: fixed; right: 18px; bottom: 18px; max-width: 390px; padding: 11px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); display: none; z-index: 2000; font-size: 0.86rem; }
+    #toast.ok { border-color: var(--accent-2); color: #b8f7e4; }
+    #toast.err { border-color: var(--danger); color: #ffc2c9; }
 
-    @media (max-width: 1060px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .dash-mid-grid, .dash-bot-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 1040px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .dash-mid, .dash-bot { grid-template-columns: 1fr; } }
     @media (max-width: 820px) {
-      aside.sidebar { position: fixed; left: 0; transform: translateX(-100%); }
+      aside.sidebar { position: fixed; left: 0; transform: translateX(-100%); transition: .2s; }
       aside.sidebar.open { transform: translateX(0); }
-      .mobile-toggle { display: inline-flex; align-items: center; justify-content: center; }
-      .embed-preview-fields { grid-template-columns: 1fr; }
+      .mobile-toggle { display: inline-flex; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar -->
     <aside id="sidebar" class="sidebar">
       <div class="brand-header">
-        <div class="brand-logo-wrap">
-          <img src="icon.png" alt="Everfall" onerror="this.style.display='none'" />
-        </div>
-        <div class="brand-meta">
+        <div class="brand-logo-wrap"><img src="icon.png" alt="Everfall" /></div>
+        <div>
           <div class="brand-title">EVERFALL</div>
-          <div class="brand-status">
-            <span id="bot-dot" class="dot"></span>
-            <span id="bot-status-text">Offline</span>
-          </div>
+          <div class="brand-status"><span id="bot-dot" class="dot"></span><span id="bot-status">Offline</span></div>
         </div>
       </div>
 
-      <!-- Server Selector -->
       <div class="server-select-wrap">
         <div class="server-picker">
-          <img id="server-icon" src="icon.png" alt="Server" />
-          <select id="server-select" title="Select Discord Server">
-            <option value="">Everfall SMP</option>
-          </select>
+          <img id="guild-icon" src="icon.png" alt="Server" />
+          <select id="guild-select"><option value="">Everfall SMP</option></select>
         </div>
       </div>
 
-      <nav id="tabs" class="nav-scroll">
+      <nav id="nav" class="nav-scroll">
         <div class="nav-group-label">General</div>
-        <button type="button" class="nav-tab active" data-tab="dashboard"><span class="nav-icon">⊞</span>Dashboard</button>
-        <button type="button" class="nav-tab" data-tab="info"><span class="nav-icon">📜</span>Info &amp; Characters</button>
-        <button type="button" class="nav-tab" data-tab="recordings"><span class="nav-icon">🎬</span>Recording Embeds</button>
+        <button type="button" class="nav-tab active" data-tab="dashboard">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Dashboard
+        </button>
+        <button type="button" class="nav-tab" data-tab="info">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>
+          Characters &amp; Lives
+        </button>
+        <button type="button" class="nav-tab" data-tab="recordings">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2.5v9L17 14"/></svg>
+          Recordings
+        </button>
 
         <div class="nav-group-label">Features</div>
-        <button type="button" class="nav-tab" data-tab="automod"><span class="nav-icon">🛡️</span>Auto-Mod &amp; Logs</button>
-        <button type="button" class="nav-tab" data-tab="polls"><span class="nav-icon">📊</span>Polls</button>
-        <button type="button" class="nav-tab" data-tab="roles"><span class="nav-icon">🎭</span>Reaction Roles</button>
-        <button type="button" class="nav-tab" data-tab="youtube"><span class="nav-icon">📢</span>YouTube Alerts</button>
-        <button type="button" class="nav-tab" data-tab="faqs"><span class="nav-icon">💬</span>Keyword FAQs</button>
-        <button type="button" class="nav-tab" data-tab="tickets"><span class="nav-icon">🎫</span>Tickets</button>
+        <button type="button" class="nav-tab" data-tab="automod">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7l-8-4z"/></svg>
+          Auto-Mod &amp; Logs
+        </button>
+        <button type="button" class="nav-tab" data-tab="polls">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+          Polls
+        </button>
+        <button type="button" class="nav-tab" data-tab="roles">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3L20 9l-4 3.9.9 5.6L12 15.8 7.1 18.5 8 12.9 4 9l5.4-.7L12 3z"/></svg>
+          Reaction Roles
+        </button>
+        <button type="button" class="nav-tab" data-tab="tickets">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z"/></svg>
+          Tickets
+        </button>
 
         <div class="nav-group-label">System</div>
-        <button type="button" class="nav-tab" data-tab="applications"><span class="nav-icon">📝</span>Applications</button>
-        <button type="button" class="nav-tab" data-tab="security"><span class="nav-icon">🔒</span>Security &amp; Roles</button>
-        <button type="button" class="nav-tab" data-tab="backups"><span class="nav-icon">💾</span>Backups</button>
+        <button type="button" class="nav-tab" data-tab="security">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Security &amp; Roles
+        </button>
+        <button type="button" class="nav-tab" data-tab="backups">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Backups
+        </button>
       </nav>
 
-      <!-- Bottom-Left Login Session Card -->
       <div class="session-card">
-        <div id="open-session-modal" class="session-user" title="Manage Login Sessions">
-          <img id="session-avatar" class="session-avatar" src="icon.png" alt="Session" />
-          <div class="session-info">
-            <div id="session-user-name" class="session-name">Not Logged In</div>
-            <div id="session-user-role" class="session-role">Click to connect</div>
+        <div id="open-auth" class="session-user">
+          <img id="user-avatar" class="session-avatar" src="icon.png" alt="User" />
+          <div style="min-width:0;">
+            <div id="user-name" class="session-name">Signed Out</div>
+            <div id="user-role" class="session-role">Per-user session</div>
           </div>
         </div>
-        <button id="session-logout-btn" class="session-action-btn" type="button" title="Switch / Sign Out">↪</button>
+        <button id="signout-btn" class="icon-btn" type="button" title="Sign out">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="mobile-menu-btn" class="mobile-toggle" type="button">☰</button>
+          <button id="mobile-btn" class="icon-btn mobile-toggle" type="button">☰</button>
           <div class="top-search">
-            <span>🔍</span>
-            <input id="global-search" type="search" placeholder="Search settings, commands, tabs..." autocomplete="off" />
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="nav-search" type="search" placeholder="Search settings, modules..." />
           </div>
         </div>
-
         <div class="topbar-pills">
-          <span id="pill-conn" class="pill"><span id="pill-conn-dot" class="dot"></span><span id="pill-conn-text">Disconnected</span></span>
-          <span id="pill-mode" class="pill accent">★ Hardcore (1 Life)</span>
-          <span id="pill-members" class="pill">👥 0 Members</span>
-          <button id="open-session-btn" class="secondary" type="button" style="padding:6px 11px; font-size:0.8rem;">🔑 Session</button>
-          <a id="invite-bot-link" class="invite-btn" href="#" target="_blank" rel="noopener">Invite Bot</a>
+          <span id="pill-bot" class="pill"><span id="pill-dot" class="dot"></span><span id="pill-bot-text">Disconnected</span></span>
+          <span id="pill-mode" class="pill accent">Hardcore • 1 Life</span>
+          <span id="pill-members" class="pill">0 Members</span>
+          <button id="open-auth-top" class="secondary" type="button" style="padding:6px 10px;font-size:0.78rem;">Sessions</button>
+          <a id="invite-link" class="invite-btn" href="#" target="_blank" rel="noopener">Invite Bot</a>
         </div>
       </header>
 
-      <div class="subbar">
-        <div class="breadcrumb">
-          <span id="crumb-tab">Dashboard</span> / <strong id="crumb-server">Everfall SMP</strong>
-        </div>
-      </div>
+      <div class="subbar">Dashboard / <strong id="crumb-guild">Everfall SMP</strong></div>
 
       <main>
-        <!-- DASHBOARD OVERVIEW (Matching Reference Layout) -->
         <section id="tab-dashboard" class="tab active">
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="kpi-label">👥 Total Members</div>
+              <div class="kpi-label">Total Members</div>
               <div class="kpi-bottom">
-                <div>
-                  <div id="kpi-members" class="kpi-value">0</div>
-                  <div id="kpi-members-sub" class="kpi-sub">Connected guild</div>
-                </div>
-                <svg width="74" height="32" viewBox="0 0 74 32">
-                  <path d="M2 26 Q18 22 28 24 T52 14 T72 6" fill="none" stroke="#68b85b" stroke-width="2.5" stroke-linecap="round"/>
+                <div><div id="kpi-members" class="kpi-value">0</div><div class="kpi-sub">Connected server</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 22 L16 18 L30 20 L46 11 L66 5" fill="none" stroke="#6c63ff" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Recordings</div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-recs" class="kpi-value">0</div><div class="kpi-sub">Scheduled shoots</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28"><path d="M2 23 L18 19 L34 15 L50 12 L66 6" fill="none" stroke="#22d3a6" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Open Tickets &amp; Apps</div>
+              <div class="kpi-bottom">
+                <div><div id="kpi-ops" class="kpi-value">0</div><div class="kpi-sub">Active queue</div></div>
+                <svg width="68" height="28" viewBox="0 0 68 28">
+                  <rect x="4" y="14" width="6" height="12" rx="2" fill="#6c63ff"/><rect x="16" y="9" width="6" height="17" rx="2" fill="#6c63ff"/>
+                  <rect x="28" y="12" width="6" height="14" rx="2" fill="#6c63ff"/><rect x="40" y="6" width="6" height="20" rx="2" fill="#22d3a6"/>
+                  <rect x="52" y="10" width="6" height="16" rx="2" fill="#6c63ff"/>
                 </svg>
               </div>
             </div>
-
             <div class="kpi-card">
-              <div class="kpi-label">🎬 Active Recordings</div>
+              <div class="kpi-label">Character Roster</div>
               <div class="kpi-bottom">
-                <div>
-                  <div id="kpi-recordings" class="kpi-value">0</div>
-                  <div id="kpi-recordings-sub" class="kpi-sub">Scheduled shoots</div>
-                </div>
-                <svg width="74" height="32" viewBox="0 0 74 32">
-                  <path d="M2 24 Q20 26 36 18 T72 8" fill="none" stroke="#48d18a" stroke-width="2.5" stroke-linecap="round"/>
-                </svg>
-              </div>
-            </div>
-
-            <div class="kpi-card">
-              <div class="kpi-label">❤️ Characters &amp; Mode</div>
-              <div class="kpi-bottom">
-                <div>
-                  <div id="kpi-chars" class="kpi-value">0</div>
-                  <div id="kpi-mode-sub" class="kpi-sub">Hardcore • 1 Life</div>
-                </div>
-                <svg width="74" height="32" viewBox="0 0 74 32">
-                  <rect x="4" y="18" width="5" height="12" rx="2" fill="#68b85b"/>
-                  <rect x="14" y="12" width="5" height="18" rx="2" fill="#68b85b"/>
-                  <rect x="24" y="15" width="5" height="15" rx="2" fill="#68b85b"/>
-                  <rect x="34" y="8" width="5" height="22" rx="2" fill="#48d18a"/>
-                  <rect x="44" y="11" width="5" height="19" rx="2" fill="#68b85b"/>
-                  <rect x="54" y="5" width="5" height="25" rx="2" fill="#48d18a"/>
-                  <rect x="64" y="9" width="5" height="21" rx="2" fill="#68b85b"/>
-                </svg>
-              </div>
-            </div>
-
-            <div class="kpi-card">
-              <div class="kpi-label">🎫 Tickets &amp; Apps</div>
-              <div class="kpi-bottom">
-                <div>
-                  <div id="kpi-ops" class="kpi-value">0</div>
-                  <div id="kpi-ops-sub" class="kpi-sub">Open items</div>
-                </div>
+                <div><div id="kpi-chars" class="kpi-value">0</div><div id="kpi-mode" class="kpi-sub">Hardcore • 1 Life</div></div>
               </div>
             </div>
           </div>
 
-          <!-- Middle Row: Activity Graph + Quick Feature Toggles -->
-          <div class="dash-mid-grid">
+          <div class="dash-mid">
             <div class="card" style="margin-bottom:0;">
-              <div class="card-head-row">
-                <h3>📈 Server Activity &amp; Bot Overview</h3>
+              <div class="card-head">
+                <h3 style="margin:0;">Server Activity &amp; Bot Usage</h3>
                 <div class="range-pills">
-                  <button type="button" class="range-btn active" data-range="7d">7D</button>
-                  <button type="button" class="range-btn" data-range="30d">30D</button>
-                  <button type="button" class="range-btn" data-range="all">All Time</button>
+                  <button type="button" class="range-btn active" data-r="7d">7D</button>
+                  <button type="button" class="range-btn" data-r="30d">30D</button>
+                  <button type="button" class="range-btn" data-r="all">All Time</button>
                 </div>
               </div>
               <div class="chart-box">
-                <svg id="activity-svg" width="100%" height="100%" viewBox="0 0 600 185" preserveAspectRatio="none">
-                  <line x1="0" y1="35" x2="600" y2="35" stroke="#243628" stroke-dasharray="4 4"/>
-                  <line x1="0" y1="85" x2="600" y2="85" stroke="#243628" stroke-dasharray="4 4"/>
-                  <line x1="0" y1="135" x2="600" y2="135" stroke="#243628" stroke-dasharray="4 4"/>
-                  <path id="chart-line-1" d="M10 110 C110 130, 180 70, 280 95 C380 120, 470 45, 590 65" fill="none" stroke="#68b85b" stroke-width="3"/>
-                  <path id="chart-line-2" d="M10 145 C110 115, 200 135, 300 85 C400 40, 490 95, 590 50" fill="none" stroke="#48d18a" stroke-width="3"/>
+                <svg width="100%" height="100%" viewBox="0 0 600 180" preserveAspectRatio="none">
+                  <line x1="0" y1="36" x2="600" y2="36" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <line x1="0" y1="88" x2="600" y2="88" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <line x1="0" y1="140" x2="600" y2="140" stroke="#252a49" stroke-dasharray="4 4"/>
+                  <path id="c1" d="M8 118 C110 132, 190 72, 300 94 C410 116, 490 48, 592 64" fill="none" stroke="#6c63ff" stroke-width="3"/>
+                  <path id="c2" d="M8 148 C120 116, 210 134, 310 82 C420 38, 500 92, 592 48" fill="none" stroke="#22d3a6" stroke-width="3"/>
                 </svg>
               </div>
-              <div style="display:flex; justify-content:space-between; color:var(--muted); font-size:0.75rem; margin-top:8px;">
-                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-              </div>
             </div>
 
             <div class="card" style="margin-bottom:0;">
-              <div class="card-head-row">
-                <h3>⚡ Quick Feature Toggles</h3>
-              </div>
-              <div class="toggle-row">
-                <span>🛡️ Auto-Moderation</span>
-                <label class="switch"><input type="checkbox" id="qt-automod" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <span>🔗 Block Discord Invites</span>
-                <label class="switch"><input type="checkbox" id="qt-invites" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <span>🌐 Block External Links</span>
-                <label class="switch"><input type="checkbox" id="qt-links" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <span>🚨 Anti-Raid Defense</span>
-                <label class="switch"><input type="checkbox" id="qt-raid" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <span>⚔️ Anti-Nuke Guard</span>
-                <label class="switch"><input type="checkbox" id="qt-nuke" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <span>❤️ LifeSMP (3 Lives Mode)</span>
-                <label class="switch"><input type="checkbox" id="qt-lifesmp" /><span class="slider"></span></label>
-              </div>
+              <h3>Quick Feature Toggles</h3>
+              <div class="toggle-row"><span>Auto-Moderation</span><label class="switch"><input id="qt-am" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>Block Invites</span><label class="switch"><input id="qt-inv" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>Anti-Raid Defense</span><label class="switch"><input id="qt-raid" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>Anti-Nuke Guard</span><label class="switch"><input id="qt-nuke" type="checkbox"/><span class="slider"></span></label></div>
+              <div class="toggle-row"><span>LifeSMP (3 Lives)</span><label class="switch"><input id="qt-life" type="checkbox"/><span class="slider"></span></label></div>
             </div>
           </div>
 
-          <!-- Bottom 3 Cards -->
-          <div class="dash-bot-grid">
-            <div class="card" style="margin-bottom:0;">
-              <h3>🛡️ Recent Moderation Actions</h3>
-              <div id="dash-recent-mods"></div>
-            </div>
-
-            <div class="card" style="margin-bottom:0;">
-              <h3>📡 Active Server Modules</h3>
-              <div id="dash-active-channels"></div>
-            </div>
-
-            <div class="card" style="margin-bottom:0;">
-              <h3>📜 Character Lives Preview</h3>
-              <div id="dash-char-preview"></div>
-              <div class="row" style="margin-top:12px;">
-                <button type="button" class="secondary" style="width:100%;" onclick="switchToTab('info')">Manage Characters</button>
-              </div>
-            </div>
+          <div class="dash-bot">
+            <div class="card" style="margin-bottom:0;"><h3>Recent Moderation Actions</h3><div id="dash-mods"></div></div>
+            <div class="card" style="margin-bottom:0;"><h3>Configured Modules</h3><div id="dash-bars"></div></div>
+            <div class="card" style="margin-bottom:0;"><h3>Character Roster Preview</h3><div id="dash-chars"></div></div>
           </div>
         </section>
 
-        <!-- RECORDINGS -->
-        <section id="tab-recordings" class="tab">
-          <div class="card">
-            <h2>Post Recording Signup Embed</h2>
-            <div class="grid">
-              <label>Channel <select id="rec-channel"></select></label>
-              <label>Host (Allowed Hosts) <select id="rec-host"></select></label>
-              <label>Embed Color <input type="color" id="rec-color" value="#68b85b" /></label>
-              <label>Recording Date &amp; Time <input type="datetime-local" id="rec-datetime" /></label>
-              <label>Reminder Date &amp; Time (optional) <input type="datetime-local" id="rec-reminder-datetime" /></label>
-              <label>Players Needed <input type="number" id="rec-players" min="0" max="50" value="4" /></label>
-              <label>Ping Role (optional) <select id="rec-role"><option value="">None</option></select></label>
-            </div>
-            <div class="row">
-              <label class="inline"><input type="checkbox" id="rec-unlimited" /> As much as possible (unlimited players)</label>
-            </div>
-            <label style="margin-top: 12px;">
-              Notes / Details
-              <textarea id="rec-notes" rows="2" placeholder="Bring armor, meeting at spawn..."></textarea>
-            </label>
-            <div class="row"><button id="rec-post-btn" type="button">Post Recording Embed</button></div>
-
-            <div id="rec-preview" class="embed-preview">
-              <div class="embed-preview-body">
-                <div id="rec-preview-title" class="embed-preview-title">🎬 Recording Session — Knorrie</div>
-                <div id="rec-preview-desc" class="embed-preview-desc">Click below to claim a spot for this recording!</div>
-                <div class="embed-preview-fields">
-                  <div>
-                    <div class="embed-preview-field-label">🕒 When</div>
-                    <div id="rec-preview-when">Not set</div>
-                  </div>
-                  <div>
-                    <div class="embed-preview-field-label">👥 Roster</div>
-                    <div id="rec-preview-roster">0/4</div>
-                  </div>
-                  <div>
-                    <div class="embed-preview-field-label">🪑 Backup</div>
-                    <div>0</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Allowed Recording Hosts &amp; Colors</h3>
-            <div class="grid">
-              <label>Display Label <input id="host-label" placeholder="e.g. Knorrie" /></label>
-              <label>Discord User ID (optional, for ping) <input id="host-userid" placeholder="123456789012345678" /></label>
-              <label>Default Color <input type="color" id="host-color" value="#68b85b" /></label>
-            </div>
-            <div class="row"><button id="host-add-btn" type="button">Add Host</button></div>
-            <div id="hosts-list"></div>
-          </div>
-
-          <div class="card">
-            <h3>Active Tracked Recordings</h3>
-            <div id="recordings-list"></div>
-          </div>
-        </section>
-
-        <!-- POLLS -->
-        <section id="tab-polls" class="tab">
-          <div class="card">
-            <h2>Create Interactive Poll</h2>
-            <div class="grid">
-              <label>Channel <select id="poll-channel"></select></label>
-              <label>Duration in Minutes (0 = manual close) <input type="number" id="poll-duration" min="0" max="10080" value="0" /></label>
-            </div>
-            <label style="margin-top: 12px;">
-              Question
-              <input id="poll-question" placeholder="When should we do the next Everfall event?" />
-            </label>
-            <div class="row">
-              <label class="inline"><input type="checkbox" id="poll-multi" /> Allow multiple choices per voter</label>
-            </div>
-            <div id="poll-options-wrap" style="margin-top: 12px;"></div>
-            <div class="row">
-              <button id="poll-add-opt-btn" type="button" class="secondary">+ Add Option</button>
-              <button id="poll-post-btn" type="button">Post Poll</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Tracked Polls</h3>
-            <div id="polls-list"></div>
-          </div>
-        </section>
-
-        <!-- AUTOMOD & MOD LOGS -->
-        <section id="tab-automod" class="tab">
-          <div class="card">
-            <h2>AutoMod Controls</h2>
-            <div class="row">
-              <label class="inline"><input type="checkbox" id="am-enabled" /> Enable AutoMod</label>
-              <label class="inline"><input type="checkbox" id="am-invites" /> Block Discord Invites</label>
-              <label class="inline"><input type="checkbox" id="am-links" /> Block External Links</label>
-            </div>
-            <div class="grid" style="margin-top: 12px;">
-              <label>Log Channel <select id="am-log-channel"><option value="">None</option></select></label>
-              <label>Max Mentions <input type="number" id="am-mentions" min="1" max="25" value="5" /></label>
-              <label>Max Lines <input type="number" id="am-lines" min="2" max="50" value="12" /></label>
-              <label>Caps Percent Threshold (%) <input type="number" id="am-caps-pct" min="30" max="100" value="75" /></label>
-              <label>Spam Messages Limit <input type="number" id="am-spam-msgs" min="2" max="20" value="5" /></label>
-              <label>Spam Window (seconds) <input type="number" id="am-spam-secs" min="2" max="30" value="6" /></label>
-              <label>Warnings Before Timeout <input type="number" id="am-warn-threshold" min="1" max="10" value="3" /></label>
-              <label>Timeout Duration (minutes) <input type="number" id="am-timeout" min="0" max="1440" value="10" /></label>
-            </div>
-            <label style="margin-top: 12px;">
-              Blocked Words (comma-separated)
-              <input id="am-words" placeholder="word1, word2" />
-            </label>
-            <div class="row">
-              <button id="am-save-btn" type="button">Save AutoMod Settings</button>
-              <button id="am-clear-all-btn" type="button" class="danger">Clear All Warnings</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>User Warnings <span style="color:var(--muted);font-size:0.85rem;font-weight:400;">(click a user to view reasons)</span></h3>
-            <div id="am-warnings-list"></div>
-          </div>
-
-          <div class="card">
-            <h3>Recent Moderation Logs</h3>
-            <div id="mod-logs-list"></div>
-          </div>
-        </section>
-
-        <!-- SECURITY & ROLE ROSTER -->
-        <section id="tab-security" class="tab">
-          <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-            <div>
-              <h2 style="margin-bottom:4px;">🔒 Panic Lockdown &amp; Server Defense</h2>
-              <div id="sec-lockdown-status" style="color:var(--muted); font-size:0.9rem;">Connect to check lockdown status</div>
-            </div>
-            <div class="row" style="margin-top:0;">
-              <button id="sec-lockdown-btn" type="button" class="danger">🔒 Panic Lockdown</button>
-              <button id="sec-unlockdown-btn" type="button">🔓 Lift Lockdown</button>
-            </div>
-          </div>
-
-          <div class="grid">
-            <div class="card">
-              <h3>🚨 Anti-Raid Protection</h3>
-              <label class="inline"><input type="checkbox" id="sec-raid-enabled" /> Enable Anti-Raid</label>
-              <label style="margin-top:10px;">Join Burst Threshold (joins) <input type="number" id="sec-raid-joins" min="2" max="100" value="8" /></label>
-              <label style="margin-top:10px;">Time Window (seconds) <input type="number" id="sec-raid-window" min="1" max="300" value="15" /></label>
-              <label style="margin-top:10px;">Min Account Age (days) <input type="number" id="sec-raid-age" min="0" max="365" value="3" /></label>
-              <label style="margin-top:10px;">
-                Action on Raid
-                <select id="sec-raid-action">
-                  <option value="lockdown">Auto-Lockdown Channels</option>
-                  <option value="alert_only">Alert Only</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="card">
-              <h3>⚔️ Anti-Nuke &amp; Whitelist</h3>
-              <label class="inline"><input type="checkbox" id="sec-nuke-enabled" /> Enable Anti-Nuke</label>
-              <label class="inline" style="margin-top:8px;"><input type="checkbox" id="sec-nuke-strip" /> Auto-Strip Roles on Trigger</label>
-              <label style="margin-top:10px;">Destructive Actions Threshold <input type="number" id="sec-nuke-threshold" min="1" max="50" value="3" /></label>
-              <label style="margin-top:10px;">Window (seconds) <input type="number" id="sec-nuke-window" min="5" max="600" value="60" /></label>
-              <label style="margin-top:10px;">Security Alert Channel <select id="sec-alert-channel"><option value="">Use AutoMod Log Channel</option></select></label>
-              <label style="margin-top:10px;">Whitelisted User IDs (comma-separated) <input id="sec-whitelist" placeholder="123456789012345678, ..." /></label>
-            </div>
-          </div>
-
-          <div class="row" style="margin-bottom:18px; margin-top:0;">
-            <button id="sec-save-btn" type="button">💾 Save Security Settings</button>
-          </div>
-
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div>
-                <h3 style="margin-bottom:2px;">🎭 Role Roster</h3>
-                <span style="color:var(--muted); font-size:0.85rem;">Add or remove members on each role</span>
-              </div>
-              <div class="row" style="margin-top:0;">
-                <button id="sec-roles-refresh-btn" type="button" class="secondary">↻ Refresh</button>
-                <button id="sec-roles-config-btn" type="button" class="secondary">⚙️ Configure Roles</button>
-              </div>
-            </div>
-
-            <div id="sec-role-filter-box" style="display:none; background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:12px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                <strong style="font-size:0.88rem;">Select which roles to display (none checked = show all):</strong>
-                <button id="sec-roles-save-btn" type="button">Save Selection</button>
-              </div>
-              <div id="sec-role-checkboxes" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
-            </div>
-
-            <div id="sec-roles-grid" class="role-grid"></div>
-          </div>
-        </section>
-
-        <!-- BACKUPS -->
-        <section id="tab-backups" class="tab">
-          <div class="card">
-            <h2>💾 Server Layout Backup &amp; Restore</h2>
-            <p style="color:var(--muted); margin-top:0;">Snapshots roles, categories, channels, and permission overwrites to Firestore/config.</p>
-            <div class="grid">
-              <label>Snapshot Name (optional) <input id="backup-name" placeholder="e.g. Pre-Event Everfall Backup" /></label>
-            </div>
-            <div class="row">
-              <label class="inline"><input type="checkbox" id="bk-opt-roles" checked /> Restore Roles</label>
-              <label class="inline"><input type="checkbox" id="bk-opt-channels" checked /> Restore Channels &amp; Categories</label>
-              <label class="inline"><input type="checkbox" id="bk-opt-overwrites" checked /> Restore Overwrites</label>
-            </div>
-            <div class="row">
-              <button id="backup-create-btn" type="button">📸 Create Snapshot Now</button>
-              <button id="backup-refresh-btn" type="button" class="secondary">↻ Refresh List</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Saved Snapshots</h3>
-            <div id="backups-list"></div>
-          </div>
-        </section>
-
-        <!-- APPLICATIONS -->
-        <section id="tab-applications" class="tab">
-          <div class="card">
-            <h2>📝 Post Staff Application Embed</h2>
-            <div class="grid">
-              <label>Channel <select id="app-channel"></select></label>
-              <label>Title <input id="app-title" value="📝 Apply for Everfall Staff" /></label>
-              <label>Embed Color <input type="color" id="app-color" value="#68b85b" /></label>
-            </div>
-            <label style="margin-top:12px;">
-              Description
-              <textarea id="app-desc" rows="2">Click **Apply for Staff** below to fill out the application form.</textarea>
-            </label>
-            <div class="row"><button id="app-post-btn" type="button">Post Apply Embed</button></div>
-
-            <div id="app-preview" class="embed-preview">
-              <div class="embed-preview-body">
-                <div id="app-preview-title" class="embed-preview-title">📝 Apply for Everfall Staff</div>
-                <div id="app-preview-desc" class="embed-preview-desc">Click **Apply for Staff** below to fill out the application form.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <h3 style="margin:0;">Submissions</h3>
-              <div class="row" style="margin-top:0;">
-                <select id="app-filter">
-                  <option value="all">All</option>
-                  <option value="pending" selected>Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="denied">Denied</option>
-                </select>
-                <button id="app-refresh-btn" type="button" class="secondary">↻ Refresh</button>
-              </div>
-            </div>
-            <div id="applications-list"></div>
-          </div>
-        </section>
-
-        <!-- INFO & CHARACTERS -->
-        <section id="tab-info" class="tab">
-          <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-            <div>
-              <h2 style="margin-bottom:4px;">📜 Server Info &amp; Character Roster</h2>
-              <div id="char-mode-banner" style="color:var(--muted);">Mode: <strong>Hardcore (1 Life)</strong></div>
-            </div>
-            <div class="row" style="margin-top:0;">
-              <button id="char-upgrade-lifesmp-btn" type="button">❤️ Switch to LifeSMP (3 Lives)</button>
-              <button id="char-downgrade-hardcore-btn" type="button" class="secondary">💀 Switch to Hardcore (1 Life)</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Add Character Embed</h3>
-            <div class="grid">
-              <label>Channel <select id="char-channel"></select></label>
-              <label>Character Name <input id="char-name" placeholder="e.g. Knorrie" /></label>
-              <label>Current Arc <input id="char-arc" placeholder="e.g. The Hollow — Act I" /></label>
-              <label>Status <input id="char-status" value="Alive" /></label>
-              <label>Image File (right thumbnail) <input id="char-image-file" type="file" accept="image/*" /></label>
-              <label>Embed Color <input type="color" id="char-color" value="#68b85b" /></label>
-            </div>
-            <label style="margin-top:12px;">
-              Bio / Notes
-              <textarea id="char-bio" rows="2" placeholder="Short lore snippet..."></textarea>
-            </label>
-            <div class="row"><button id="char-create-btn" type="button">Post Character Embed</button></div>
-
-            <div id="char-preview" class="embed-preview">
-              <div class="embed-preview-body">
-                <div id="char-preview-title" class="embed-preview-title">Character</div>
-                <div id="char-preview-desc" class="embed-preview-desc">Short lore snippet...</div>
-                <div class="embed-preview-fields">
-                  <div>
-                    <div class="embed-preview-field-label">Lives</div>
-                    <div id="char-preview-lives">❤️ (1/1)</div>
-                  </div>
-                  <div>
-                    <div class="embed-preview-field-label">Current Arc</div>
-                    <div id="char-preview-arc">Arc I</div>
-                  </div>
-                  <div>
-                    <div class="embed-preview-field-label">Status</div>
-                    <div id="char-preview-status">Alive</div>
-                  </div>
-                </div>
-                <div id="char-preview-footer" class="embed-preview-footer">Everfall SMP • Hardcore (1 Life)</div>
-              </div>
-              <img id="char-preview-thumb" class="embed-preview-thumb" alt="Character preview" />
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Live Characters</h3>
-            <div id="characters-list"></div>
-          </div>
-        </section>
-
-        <!-- YOUTUBE -->
-        <section id="tab-youtube" class="tab">
-          <div class="card">
-            <h2>YouTube Upload Alerts</h2>
-            <div class="row">
-              <select id="yt-alert-channel"></select>
-              <button id="yt-save-channel-btn" type="button">Save Alert Channel</button>
-            </div>
-            <div class="row">
-              <input id="yt-query" placeholder="@handle, channel URL, or UC... ID" size="34" />
-              <button id="yt-add-btn" type="button">Track YouTuber</button>
-            </div>
-            <div id="yt-list"></div>
-          </div>
-        </section>
-
-        <!-- FAQS -->
-        <section id="tab-faqs" class="tab">
-          <div class="card">
-            <h2>Keyword Auto-Replies</h2>
-            <div class="grid">
-              <label>Keywords (comma-separated) <input id="faq-keywords" placeholder="ip, server ip, join" /></label>
-              <label>Reply Message <input id="faq-answer" placeholder="Check #info for the IP!" /></label>
-            </div>
-            <div class="row"><button id="faq-add-btn" type="button">Add FAQ</button></div>
-            <div id="faq-list"></div>
-          </div>
-        </section>
-
-        <!-- TICKETS -->
-        <section id="tab-tickets" class="tab">
-          <div class="card">
-            <h2>Ticket Settings</h2>
-            <div class="grid">
-              <label>Ticket Category <select id="tk-category"><option value="">None</option></select></label>
-              <label>Staff Role <select id="tk-staff"><option value="">None</option></select></label>
-              <label>Transcript Channel <select id="tk-transcript"><option value="">None</option></select></label>
-            </div>
-            <div class="row"><button id="tk-save-btn" type="button">Save Ticket Settings</button></div>
-          </div>
-
-          <div class="card">
-            <h3>Post Ticket Panel</h3>
-            <div class="grid">
-              <label>Channel <select id="tk-panel-channel"></select></label>
-              <label>Title <input id="tk-panel-title" value="🎫 Support Tickets" /></label>
-            </div>
-            <label style="margin-top: 12px;">
-              Description
-              <textarea id="tk-panel-desc" rows="2">Click below to open a private support ticket.</textarea>
-            </label>
-            <div class="row"><button id="tk-post-panel-btn" type="button">Post Panel</button></div>
-          </div>
-
-          <div class="card">
-            <h3>Open Tickets</h3>
-            <div id="tk-open-list"></div>
-          </div>
-        </section>
-
-        <!-- REACTION ROLES -->
-        <section id="tab-roles" class="tab">
-          <div class="card">
-            <h2>Create Reaction Role Panel</h2>
-            <div class="grid">
-              <label>Channel <select id="rr-channel"></select></label>
-              <label>Panel Title <input id="rr-title" value="🎭 Self-Assignable Roles" /></label>
-            </div>
-            <label style="margin-top: 12px;">
-              Description
-              <textarea id="rr-desc" rows="2">React below to grab or remove your roles!</textarea>
-            </label>
-            <div id="rr-mappings" style="margin-top: 12px;"></div>
-            <div class="row">
-              <button id="rr-add-row-btn" type="button" class="secondary">+ Add Emoji/Role Row</button>
-              <button id="rr-create-btn" type="button">Post Reaction Role Panel</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Active Reaction Role Panels</h3>
-            <div id="rr-list"></div>
-          </div>
-        </section>
+        <section id="tab-info" class="tab"><div class="card"><h2>Characters &amp; Lives</h2><div id="chars-list"></div></div></section>
+        <section id="tab-recordings" class="tab"><div class="card"><h2>Recordings</h2><div id="recs-list"></div></div></section>
+        <section id="tab-automod" class="tab"><div class="card"><h2>Auto-Mod &amp; Logs</h2><div id="mods-list"></div></div></section>
+        <section id="tab-polls" class="tab"><div class="card"><h2>Polls</h2><div id="polls-list"></div></div></section>
+        <section id="tab-roles" class="tab"><div class="card"><h2>Reaction Roles</h2><div id="rr-list"></div></div></section>
+        <section id="tab-tickets" class="tab"><div class="card"><h2>Tickets</h2><div id="tickets-list"></div></div></section>
+        <section id="tab-security" class="tab"><div class="card"><h2>Security &amp; Roles</h2><div id="sec-list"></div></div></section>
+        <section id="tab-backups" class="tab"><div class="card"><h2>Backups</h2><div id="backups-list"></div></div></section>
       </main>
     </div>
   </div>
 
-  <!-- Warnings Modal -->
-  <div id="modal-backdrop" class="modal-backdrop">
+  <!-- Per-User Session Modal (No raw DASHBOARD_KEY persisted for shared users) -->
+  <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="modal-title">Warnings</h3>
-        <button id="modal-close" type="button" class="secondary">Close</button>
+        <h3>Staff Session Sign-In</h3>
+        <button id="auth-close" type="button" class="secondary">Close</button>
       </div>
-      <div id="modal-body"></div>
-    </div>
-  </div>
-
-  <!-- Login Sessions Modal -->
-  <div id="session-modal-backdrop" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>🔑 Login Sessions</h3>
-        <button id="session-modal-close" type="button" class="secondary">Close</button>
-      </div>
-
       <div class="grid">
-        <label>Display Name <input id="sess-label" placeholder="e.g. Knorrie" /></label>
-        <label>Role Tag <input id="sess-role" placeholder="e.g. Owner" /></label>
-      </div>
-      <div class="grid" style="margin-top:10px;">
-        <label>Bot API URL <input id="api-url" placeholder="https://your-bot.onrender.com" /></label>
-        <label>Dashboard Key <input id="api-key" type="password" placeholder="DASHBOARD_KEY" /></label>
+        <label>API URL <input id="auth-url" placeholder="https://your-bot.onrender.com" /></label>
+        <label>Staff Username <input id="auth-user" placeholder="e.g. seraphex" /></label>
+        <label>Staff Invite / Token <input id="auth-token" type="password" placeholder="Per-user session token" /></label>
       </div>
       <div class="row">
-        <button id="connect-btn" type="button">Connect &amp; Save Session</button>
-        <button id="clear-active-session-btn" type="button" class="danger">Sign Out</button>
+        <button id="auth-login" type="button" class="primary">Start User Session</button>
+        <button id="auth-clear" type="button" class="danger">Revoke / Sign Out</button>
       </div>
-
-      <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:12px;">
-        <strong style="font-size:0.88rem; color:var(--muted);">Saved Sessions (1-Click Switch)</strong>
-        <div id="saved-sessions-list"></div>
-      </div>
+      <p style="color:var(--muted);font-size:0.78rem;margin-top:10px;">
+        Each staff member should use their own token issued by <code>/api/auth/login</code> (or Discord OAuth) rather than your shared <code>DASHBOARD_KEY</code>.
+      </p>
     </div>
   </div>
 
   <div id="toast"></div>
 
   <script>
-    let state = null;
-    let securityState = null;
-    let allServerRoles = [];
-    let visibleRoleIds = [];
-    let allServerMembers = [];
-    let backupsList = [];
-    let applicationsList = [];
-    let charOverview = { mode: "hardcore", max_lives: 1, characters: [] };
-    let previewObjectUrl = null;
-    let selectedGuildId = localStorage.getItem("everfall_selected_guild") || "";
+    const SESSION_KEY = "everfall_user_session_v2";
+    let selectedGuildId = localStorage.getItem("everfall_guild_id") || "";
+    let overview = null;
 
-    const sidebarEl = document.getElementById("sidebar");
-    const serverSelectEl = document.getElementById("server-select");
-    const apiUrlInput = document.getElementById("api-url");
-    const apiKeyInput = document.getElementById("api-key");
-    const sessLabelInput = document.getElementById("sess-label");
-    const sessRoleInput = document.getElementById("sess-role");
-    const toastEl = document.getElementById("toast");
-    const modalBackdrop = document.getElementById("modal-backdrop");
-    const sessionModalBackdrop = document.getElementById("session-modal-backdrop");
-    let toastTimer = null;
+    function getSession() {
+      try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); }
+      catch { return null; }
+    }
+    function setSession(s) {
+      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else sessionStorage.removeItem(SESSION_KEY);
+      renderSessionBadge();
+    }
+    function renderSessionBadge() {
+      const s = getSession();
+      document.getElementById("user-name").textContent = s?.username || "Signed Out";
+      document.getElementById("user-role").textContent = s?.role ? `${s.role} • per-user` : "Click to sign in";
+      if (s?.url) document.getElementById("auth-url").value = s.url;
+      if (s?.username) document.getElementById("auth-user").value = s.username;
+    }
 
-    // --- Login Sessions Storage ---
-    function loadSessions() {
-      try {
-        return JSON.parse(localStorage.getItem("everfall_sessions") || "[]");
-      } catch {
-        return [];
+    function toast(msg, err = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = err ? "err" : "ok";
+      el.style.display = "block";
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => { el.style.display = "none"; }, 3800);
+    }
+
+    async function api(path, opts = {}) {
+      const s = getSession();
+      if (!s?.url || !s?.token) {
+        document.getElementById("auth-modal").classList.add("open");
+        throw new Error("Sign in with your staff session token first.");
       }
-    }
-    function saveSessions(list) {
-      localStorage.setItem("everfall_sessions", JSON.stringify(list));
-    }
-    function getActiveSession() {
-      const idx = Number(localStorage.getItem("everfall_active_session") || "0");
-      const list = loadSessions();
-      if (list[idx]) return { session: list[idx], index: idx };
-      const url = localStorage.getItem("everfall_api_url") || "";
-      const key = localStorage.getItem("everfall_api_key") || "";
-      if (url && key) {
-        return { session: { label: "Knorrie", role: "Owner", url, key, lastUsed: Date.now() }, index: -1 };
-      }
-      return { session: null, index: -1 };
-    }
-
-    function renderSessionUI() {
-      const { session, index } = getActiveSession();
-      const nameEl = document.getElementById("session-user-name");
-      const roleEl = document.getElementById("session-user-role");
-      const avatarEl = document.getElementById("session-avatar");
-
-      if (session) {
-        nameEl.textContent = session.label || "Knorrie";
-        roleEl.textContent = session.role || "Owner";
-        apiUrlInput.value = session.url || "";
-        apiKeyInput.value = session.key || "";
-        sessLabelInput.value = session.label || "Knorrie";
-        sessRoleInput.value = session.role || "Owner";
-      } else {
-        nameEl.textContent = "Not Logged In";
-        roleEl.textContent = "Click to connect";
-        sessLabelInput.value = "Knorrie";
-        sessRoleInput.value = "Owner";
-      }
-      if (state?.bot_avatar) avatarEl.src = state.bot_avatar;
-
-      const listWrap = document.getElementById("saved-sessions-list");
-      listWrap.innerHTML = "";
-      const sessions = loadSessions();
-      if (!sessions.length) {
-        listWrap.innerHTML = "<p style='color:var(--muted);font-size:0.85rem;'>No saved sessions yet.</p>";
-        return;
-      }
-      sessions.forEach((s, i) => {
-        const div = document.createElement("div");
-        div.className = "list-item";
-        const host = s.url.replace(/^https?:\/\//, "").slice(0, 28);
-        div.innerHTML = `<div><strong>${s.label}</strong> <span class="badge">${s.role || "Admin"}</span>${i === index ? ' <span class="badge">Active</span>' : ""}<br><span style="color:var(--muted);font-size:0.8rem;">${host}</span></div>`;
-        const btns = document.createElement("div");
-        btns.style.display = "flex"; btns.style.gap = "6px";
-
-        const useBtn = document.createElement("button");
-        useBtn.type = "button"; useBtn.className = "secondary"; useBtn.textContent = "Switch";
-        useBtn.onclick = async () => {
-          localStorage.setItem("everfall_active_session", String(i));
-          localStorage.setItem("everfall_api_url", s.url);
-          localStorage.setItem("everfall_api_key", s.key);
-          renderSessionUI();
-          sessionModalBackdrop.classList.remove("open");
-          try { await refreshAll(); showToast(`Switched to ${s.label}.`); }
-          catch (err) { showToast(err.message, true); }
-        };
-
-        const rmBtn = document.createElement("button");
-        rmBtn.type = "button"; rmBtn.className = "danger"; rmBtn.textContent = "Remove";
-        rmBtn.onclick = () => {
-          const updated = loadSessions().filter((_, idx) => idx !== i);
-          saveSessions(updated);
-          localStorage.setItem("everfall_active_session", "0");
-          renderSessionUI();
-        };
-
-        btns.append(useBtn, rmBtn);
-        div.appendChild(btns);
-        listWrap.appendChild(div);
-      });
-    }
-
-    document.getElementById("open-session-modal").onclick = () => { renderSessionUI(); sessionModalBackdrop.classList.add("open"); };
-    document.getElementById("open-session-btn").onclick = () => { renderSessionUI(); sessionModalBackdrop.classList.add("open"); };
-    document.getElementById("session-modal-close").onclick = () => sessionModalBackdrop.classList.remove("open");
-    sessionModalBackdrop.onclick = (e) => { if (e.target === sessionModalBackdrop) sessionModalBackdrop.classList.remove("open"); };
-
-    document.getElementById("session-logout-btn").onclick = () => {
-      renderSessionUI();
-      sessionModalBackdrop.classList.add("open");
-    };
-    document.getElementById("clear-active-session-btn").onclick = () => {
-      localStorage.removeItem("everfall_api_url");
-      localStorage.removeItem("everfall_api_key");
-      apiUrlInput.value = "";
-      apiKeyInput.value = "";
-      state = null;
-      setConnectionVisuals(false);
-      renderSessionUI();
-      showToast("Signed out of active session.");
-    };
-
-    // Mobile Sidebar
-    document.getElementById("mobile-menu-btn").onclick = () => sidebarEl.classList.toggle("open");
-
-    // Global Search Filter (Tabs & Dashboard items)
-    document.getElementById("global-search").oninput = (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      document.querySelectorAll("#tabs .nav-tab").forEach(btn => {
-        btn.style.display = !q || btn.textContent.toLowerCase().includes(q) ? "flex" : "none";
-      });
-    };
-
-    // Modals & Toasts
-    function closeModal() { modalBackdrop.classList.remove("open"); }
-    document.getElementById("modal-close").onclick = closeModal;
-    modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) closeModal(); };
-
-    function openWarningsModal(uid, label, count) {
-      document.getElementById("modal-title").textContent = `Warnings — ${label}`;
-      const body = document.getElementById("modal-body");
-      body.innerHTML = "";
-      const history = (state?.automod?.warning_history || {})[String(uid)] || [];
-      if (!history.length) {
-        body.innerHTML = `<p style="color:var(--muted);">Total warnings: <strong>${count}</strong>. No detailed reasons were recorded.</p>`;
-      } else {
-        history.forEach((item, i) => {
-          const when = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString() : "Unknown time";
-          const div = document.createElement("div");
-          div.className = "warn-entry";
-          div.innerHTML = `<strong>#${i + 1} — ${item.reason || "Rule violation"}</strong><br><span style="color:var(--muted);font-size:0.85rem;">${when} • #${item.channel || "server"}</span>`;
-          body.appendChild(div);
-        });
-      }
-      modalBackdrop.classList.add("open");
-    }
-
-    function showToast(msg, isError = false) {
-      toastEl.textContent = msg;
-      toastEl.className = isError ? "err" : "ok";
-      toastEl.style.display = "block";
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 4500);
-    }
-
-    function withGuildQuery(path) {
-      if (!selectedGuildId) return path;
       const sep = path.includes("?") ? "&" : "?";
-      return `${path}${sep}guild_id=${encodeURIComponent(selectedGuildId)}`;
+      const q = selectedGuildId ? `${sep}guild_id=${encodeURIComponent(selectedGuildId)}` : "";
+      const res = await fetch(s.url.replace(/\/+$/, "") + path + q, {
+        ...opts,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${s.token}`,
+          ...(opts.headers || {}),
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
     }
 
-    async function apiFetch(path, options = {}) {
-      const base = apiUrlInput.value.trim().replace(/\/+$/, "");
-      const key = apiKeyInput.value.trim();
-      if (!base || !key) {
-        sessionModalBackdrop.classList.add("open");
-        throw new Error("Enter Bot API URL and Dashboard Key first.");
-      }
+    async function loadDashboard() {
+      overview = await api("/api/overview");
+      document.getElementById("bot-dot").className = "dot online";
+      document.getElementById("bot-status").textContent = "Online";
+      document.getElementById("pill-dot").className = "dot online";
+      document.getElementById("pill-bot").className = "pill ok";
+      document.getElementById("pill-bot-text").textContent = "Bot Connected";
+      document.getElementById("pill-members").textContent = `${overview.member_count || 0} Members`;
+      document.getElementById("crumb-guild").textContent = overview.guild_name || "Everfall SMP";
+      document.getElementById("kpi-members").textContent = String(overview.member_count || 0);
+      document.getElementById("kpi-recs").textContent = String(Object.keys(overview.recordings || {}).length);
+      document.getElementById("kpi-ops").textContent = String(Object.keys((overview.tickets || {}).open || {}).length);
+      if (overview.invite_url) document.getElementById("invite-link").href = overview.invite_url;
+      if (overview.guild_icon) document.getElementById("guild-icon").src = overview.guild_icon;
 
-      const isFormData = options.body instanceof FormData;
-      const headers = {
-        "X-Dashboard-Key": key,
-        "Authorization": `Bearer ${key}`,
-        ...(options.headers || {}),
-      };
-      if (!isFormData) headers["Content-Type"] = "application/json";
+      const sel = document.getElementById("guild-select");
+      sel.innerHTML = "";
+      (overview.guilds || []).forEach(g => {
+        const o = document.createElement("option");
+        o.value = g.id; o.textContent = g.name;
+        sel.appendChild(o);
+      });
+      if (overview.guild_id) { sel.value = overview.guild_id; selectedGuildId = overview.guild_id; }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
-      try {
-        const res = await fetch(base + withGuildQuery(path), {
-          ...options,
-          signal: controller.signal,
-          headers,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        return data;
-      } catch (err) {
-        if (err.name === "AbortError") throw new Error("Request timed out (Render free tier may be waking up).");
-        throw err;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
+      const am = overview.automod || {};
+      document.getElementById("qt-am").checked = !!am.enabled;
+      document.getElementById("qt-inv").checked = !!am.block_invites;
 
-    function bindAction(id, label, fn) {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      btn.onclick = async () => {
-        const oldText = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = "Working...";
-        try {
-          await fn();
-          showToast(`${label} saved.`);
-        } catch (err) {
-          console.error(err);
-          showToast(err.message, true);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = oldText;
-        }
-      };
-    }
+      const mods = (overview.mod_logs || []).slice(-4).reverse();
+      document.getElementById("dash-mods").innerHTML = mods.length
+        ? mods.map(m => `<div class="list-item"><div><strong>${m.target}</strong> <span class="badge">${m.action}</span><br><span style="color:var(--muted);font-size:0.78rem;">${m.reason}</span></div></div>`).join("")
+        : `<div class="list-item" style="color:var(--muted);">No recent moderation actions.</div>`;
 
-    function setConnectionVisuals(connected) {
-      const botDot = document.getElementById("bot-dot");
-      const botText = document.getElementById("bot-status-text");
-      const pillConn = document.getElementById("pill-conn");
-      const pillDot = document.getElementById("pill-conn-dot");
-      const pillText = document.getElementById("pill-conn-text");
-
-      if (connected && state) {
-        botDot.className = "dot online";
-        botText.textContent = "Online";
-        pillConn.className = "pill green";
-        pillDot.className = "dot online";
-        pillText.textContent = "Bot Connected";
-        document.getElementById("pill-members").textContent = `👥 ${(state.member_count || 0).toLocaleString()} Members`;
-        document.getElementById("crumb-server").textContent = state.guild_name || "Everfall SMP";
-        if (state.invite_url) document.getElementById("invite-bot-link").href = state.invite_url;
-        if (state.guild_icon) document.getElementById("server-icon").src = state.guild_icon;
-      } else {
-        botDot.className = "dot offline";
-        botText.textContent = "Offline";
-        pillConn.className = "pill";
-        pillDot.className = "dot offline";
-        pillText.textContent = "Disconnected";
-      }
-    }
-
-    function fillSelect(selectEl, items, includeEmpty = false, emptyLabel = "None") {
-      const prev = selectEl.value;
-      selectEl.innerHTML = includeEmpty ? `<option value="">${emptyLabel}</option>` : "";
-      for (const item of items) {
-        const opt = document.createElement("option");
-        opt.value = String(item.id);
-        opt.textContent = item.name;
-        selectEl.appendChild(opt);
-      }
-      if (prev && Array.from(selectEl.options).some(o => o.value === prev)) selectEl.value = prev;
-    }
-
-    function setSelectReadable(selectEl, value, fallbackCollection, prefix = "") {
-      const target = value ? String(value) : "";
-      if (!target) { selectEl.value = ""; return; }
-      if (Array.from(selectEl.options).some(o => o.value === target)) { selectEl.value = target; return; }
-      const match = (fallbackCollection || []).find(x => String(x.id) === target);
-      const opt = document.createElement("option");
-      opt.value = target;
-      opt.textContent = match ? `${prefix}${match.name}` : `${prefix}Configured`;
-      selectEl.appendChild(opt);
-      selectEl.value = target;
-    }
-
-    function mustSelectId(id, label) {
-      const val = document.getElementById(id).value;
-      if (!val) throw new Error(`Select a ${label} first.`);
-      return String(val);
-    }
-
-    function switchToTab(tabKey) {
-      const btn = document.querySelector(`#tabs .nav-tab[data-tab="${tabKey}"]`);
-      if (btn) btn.click();
-    }
-
-    function addPollOptionRow(defaultVal = "") {
-      const wrap = document.getElementById("poll-options-wrap");
-      if (wrap.children.length >= 10) return;
-      const row = document.createElement("div");
-      row.className = "row";
-      const inp = document.createElement("input");
-      inp.placeholder = `Option ${wrap.children.length + 1}`;
-      inp.value = defaultVal;
-      inp.style.flex = "1";
-      const rem = document.createElement("button");
-      rem.type = "button"; rem.className = "danger"; rem.textContent = "X";
-      rem.onclick = () => row.remove();
-      row.append(inp, rem); wrap.appendChild(row);
-    }
-
-    function renderDashboardOverview() {
-      if (!state) return;
-      const recsCount = Object.keys(state.recordings || {}).length;
-      const chars = charOverview.characters || [];
-      const openTickets = Object.keys((state.tickets || {}).open || {}).length;
-      const pendingApps = (applicationsList || []).filter(a => a.status === "pending").length;
-      const isLifeSmp = charOverview.mode === "lifesmp";
-
-      document.getElementById("kpi-members").textContent = (state.member_count || 0).toLocaleString();
-      document.getElementById("kpi-members-sub").textContent = `${(state.channels || []).length} text channels`;
-      document.getElementById("kpi-recordings").textContent = String(recsCount);
-      document.getElementById("kpi-recordings-sub").textContent = `${(state.recording_hosts || []).length} allowed hosts`;
-      document.getElementById("kpi-chars").textContent = String(chars.length);
-      document.getElementById("kpi-mode-sub").textContent = isLifeSmp ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
-      document.getElementById("kpi-ops").textContent = String(openTickets + pendingApps);
-      document.getElementById("kpi-ops-sub").textContent = `${openTickets} tickets • ${pendingApps} apps`;
-
-      const modePill = document.getElementById("pill-mode");
-      modePill.textContent = isLifeSmp ? "❤️ LifeSMP (3 Lives)" : "💀 Hardcore (1 Life)";
-
-      // Quick Feature Toggles sync
-      const am = state.automod || {};
-      const sec = securityState || {};
-      document.getElementById("qt-automod").checked = !!am.enabled;
-      document.getElementById("qt-invites").checked = !!am.block_invites;
-      document.getElementById("qt-links").checked = !!am.block_links;
-      document.getElementById("qt-raid").checked = !!sec.raid_enabled;
-      document.getElementById("qt-nuke").checked = !!sec.nuke_enabled;
-      document.getElementById("qt-lifesmp").checked = isLifeSmp;
-
-      // Recent Mod Actions
-      const modWrap = document.getElementById("dash-recent-mods");
-      modWrap.innerHTML = "";
-      const logs = (state.mod_logs || []).slice().reverse().slice(0, 4);
-      if (!logs.length) {
-        modWrap.innerHTML = "<p style='color:var(--muted);font-size:0.86rem;'>No moderation actions logged yet.</p>";
-      } else {
-        logs.forEach(l => {
-          const item = document.createElement("div");
-          item.className = "list-item";
-          item.innerHTML = `<div><strong>${l.target}</strong> <span class="badge">${l.action}</span><br><span style="color:var(--muted);font-size:0.8rem;">${l.reason}</span></div>`;
-          modWrap.appendChild(item);
-        });
-      }
-
-      // Active Modules Progress Bars
-      const modBars = document.getElementById("dash-active-channels");
-      const items = [
-        { label: "Tracked YouTubers", count: Object.keys(state.youtubers || {}).length, max: 10 },
-        { label: "Keyword FAQs", count: (state.faqs || []).length, max: 20 },
-        { label: "Reaction Role Panels", count: Object.keys(state.reaction_roles || {}).length, max: 10 },
-        { label: "Active Polls", count: Object.keys(state.polls || {}).length, max: 10 },
+      const bars = [
+        ["YouTube Alerts", Object.keys(overview.youtubers || {}).length],
+        ["Keyword FAQs", (overview.faqs || []).length],
+        ["Reaction Roles", Object.keys(overview.reaction_roles || {}).length],
+        ["Polls", Object.keys(overview.polls || {}).length],
       ];
-      modBars.innerHTML = items.map(it => {
-        const pct = Math.min(100, Math.max(10, Math.round((it.count / it.max) * 100)));
-        return `
-          <div class="activity-bar-row">
-            <div class="activity-bar-top"><span>${it.label}</span><span style="color:var(--muted)">${it.count}</span></div>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-          </div>
-        `;
-      }).join("");
+      document.getElementById("dash-bars").innerHTML = bars.map(([k, v]) => `
+        <div class="bar-row"><div class="bar-top"><span>${k}</span><span>${v}</span></div><div class="track"><div class="fill" style="width:${Math.min(100, v * 15 + 10)}%"></div></div></div>
+      `).join("");
 
-      // Character Lives Preview
-      const charWrap = document.getElementById("dash-char-preview");
-      charWrap.innerHTML = "";
-      if (!chars.length) {
-        charWrap.innerHTML = "<p style='color:var(--muted);font-size:0.86rem;'>No characters added yet.</p>";
-      } else {
-        chars.slice(0, 4).forEach((c, idx) => {
-          const hearts = "❤️".repeat(Math.max(0, c.lives || 0)) + "🖤".repeat(Math.max(0, (charOverview.max_lives || 1) - (c.lives || 0)));
-          const row = document.createElement("div");
-          row.className = "list-item";
-          row.innerHTML = `<span><strong>#${idx + 1} ${c.name}</strong> <span style="color:var(--muted);font-size:0.8rem;">• ${c.arc || "Arc I"}</span></span><span class="badge">${hearts}</span>`;
-          charWrap.appendChild(row);
-        });
-      }
+      const chars = await api("/api/characters").catch(() => ({ mode: "hardcore", max_lives: 1, characters: [] }));
+      document.getElementById("kpi-chars").textContent = String((chars.characters || []).length);
+      const isLife = chars.mode === "lifesmp";
+      document.getElementById("kpi-mode").textContent = isLife ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
+      document.getElementById("pill-mode").textContent = isLife ? "LifeSMP • 3 Lives" : "Hardcore • 1 Life";
+      document.getElementById("qt-life").checked = isLife;
+      document.getElementById("dash-chars").innerHTML = (chars.characters || []).slice(0, 4).map(c =>
+        `<div class="list-item"><span><strong>${c.name}</strong></span><span class="badge">${c.lives}/${chars.max_lives}</span></div>`
+      ).join("") || `<div class="list-item" style="color:var(--muted);">No characters yet.</div>`;
     }
 
-    function updateEmbedPreviews() {
-      const hosts = state?.recording_hosts || [];
-      const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie" };
-      const recColor = document.getElementById("rec-color").value || "#68b85b";
-      const recDt = document.getElementById("rec-datetime").value;
-      const recPlayers = Number(document.getElementById("rec-players").value || 0);
-      const recUnlimited = document.getElementById("rec-unlimited").checked;
-      const recNotes = document.getElementById("rec-notes").value.trim();
-
-      const recPreview = document.getElementById("rec-preview");
-      recPreview.style.borderLeftColor = recColor;
-      document.getElementById("rec-preview-title").textContent = `🎬 Recording Session — ${host.label}`;
-      document.getElementById("rec-preview-desc").textContent = recNotes || "Click below to claim a spot for this recording!";
-      document.getElementById("rec-preview-when").textContent = recDt ? recDt.replace("T", " ") : "Not set";
-      document.getElementById("rec-preview-roster").textContent = (recUnlimited || recPlayers <= 0) ? "0 / Unlimited" : `0/${recPlayers}`;
-
-      const appPreview = document.getElementById("app-preview");
-      appPreview.style.borderLeftColor = document.getElementById("app-color").value || "#68b85b";
-      document.getElementById("app-preview-title").textContent = document.getElementById("app-title").value || "📝 Apply for Everfall Staff";
-      document.getElementById("app-preview-desc").textContent = document.getElementById("app-desc").value || "";
-
-      const maxLives = charOverview.max_lives || 1;
-      const charColor = document.getElementById("char-color").value || "#68b85b";
-      const charPreview = document.getElementById("char-preview");
-      charPreview.style.borderLeftColor = charColor;
-      document.getElementById("char-preview-title").textContent = document.getElementById("char-name").value.trim() || "Character";
-      document.getElementById("char-preview-desc").textContent = document.getElementById("char-bio").value.trim() || "*No description set.*";
-      document.getElementById("char-preview-lives").textContent = `${"❤️".repeat(maxLives)} (${maxLives}/${maxLives})`;
-      document.getElementById("char-preview-arc").textContent = document.getElementById("char-arc").value.trim() || "Arc I";
-      document.getElementById("char-preview-status").textContent = document.getElementById("char-status").value.trim() || "Alive";
-      document.getElementById("char-preview-footer").textContent =
-        charOverview.mode === "lifesmp" ? "Everfall SMP • LifeSMP (3 Lives)" : "Everfall SMP • Hardcore (1 Life)";
-
-      const thumb = document.getElementById("char-preview-thumb");
-      if (previewObjectUrl) {
-        thumb.src = previewObjectUrl;
-        thumb.style.display = "block";
-      } else {
-        thumb.removeAttribute("src");
-        thumb.style.display = "none";
-      }
-    }
-
-    async function refreshAll() {
-      state = await apiFetch("/api/overview");
-      allServerMembers = state.members || [];
-      selectedGuildId = String(state.guild_id || "");
-      localStorage.setItem("everfall_selected_guild", selectedGuildId);
-
-      // Populate Server Selector
-      const guilds = state.guilds || [];
-      serverSelectEl.innerHTML = "";
-      guilds.forEach(g => {
-        const opt = document.createElement("option");
-        opt.value = String(g.id);
-        opt.textContent = g.name;
-        serverSelectEl.appendChild(opt);
-      });
-      if (selectedGuildId) serverSelectEl.value = selectedGuildId;
-
-      setConnectionVisuals(true);
-      renderSessionUI();
-
-      const ch = (state.channels || []).map(c => ({ id: String(c.id), name: `#${c.name}` }));
-      const roles = (state.roles || []).map(r => ({ id: String(r.id), name: `@${r.name}` }));
-      const cats = (state.categories || []).map(c => ({ id: String(c.id), name: c.name }));
-
-      fillSelect(document.getElementById("rec-channel"), ch);
-      fillSelect(document.getElementById("rec-role"), roles, true, "None");
-      fillSelect(document.getElementById("poll-channel"), ch);
-      fillSelect(document.getElementById("am-log-channel"), ch, true, "None");
-      fillSelect(document.getElementById("sec-alert-channel"), ch, true, "Use AutoMod Log Channel");
-      fillSelect(document.getElementById("app-channel"), ch);
-      fillSelect(document.getElementById("char-channel"), ch);
-      fillSelect(document.getElementById("yt-alert-channel"), ch);
-      fillSelect(document.getElementById("tk-category"), cats, true, "None");
-      fillSelect(document.getElementById("tk-staff"), roles, true, "None");
-      fillSelect(document.getElementById("tk-transcript"), ch, true, "None");
-      fillSelect(document.getElementById("tk-panel-channel"), ch);
-      fillSelect(document.getElementById("rr-channel"), ch);
-
-      renderRecordings();
-      renderPolls();
-      renderAutoMod();
-      renderYouTube();
-      renderFaqs();
-      renderTickets();
-      renderReactionRoles();
-
-      await Promise.all([refreshSecurity(), refreshBackups(), refreshApplications(), refreshCharacters()]);
-      renderDashboardOverview();
-      updateEmbedPreviews();
-    }
-
-    serverSelectEl.onchange = async () => {
-      selectedGuildId = serverSelectEl.value;
-      localStorage.setItem("everfall_selected_guild", selectedGuildId);
-      try {
-        await refreshAll();
-        showToast(`Switched server to ${state.guild_name}.`);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
-    // Quick Feature Toggles on Dashboard
-    async function saveQuickAutoMod() {
-      const am = state?.automod || {};
-      await apiFetch("/api/automod", {
-        method: "PUT",
-        body: JSON.stringify({
-          enabled: document.getElementById("qt-automod").checked,
-          block_invites: document.getElementById("qt-invites").checked,
-          block_links: document.getElementById("qt-links").checked,
-          log_channel_id: am.log_channel_id || null,
-          max_mentions: am.max_mentions ?? 5,
-          max_lines: am.max_lines ?? 12,
-          caps_percent: am.caps_percent ?? 75,
-          spam_messages: am.spam_messages ?? 5,
-          spam_seconds: am.spam_seconds ?? 6,
-          warn_threshold: am.warn_threshold ?? 3,
-          timeout_minutes: am.timeout_minutes ?? 10,
-          blocked_words: am.blocked_words || [],
-        }),
-      });
-      await refreshAll();
-      showToast("AutoMod toggle updated.");
-    }
-    ["qt-automod", "qt-invites", "qt-links"].forEach(id => {
-      document.getElementById(id).onchange = () => saveQuickAutoMod().catch(e => showToast(e.message, true));
-    });
-
-    async function saveQuickSecurity() {
-      const s = securityState || {};
-      await apiFetch("/api/security", {
-        method: "POST",
-        body: JSON.stringify({
-          raid_enabled: document.getElementById("qt-raid").checked,
-          raid_joins_threshold: s.raid_joins_threshold ?? 8,
-          raid_window_seconds: s.raid_window_seconds ?? 15,
-          raid_min_account_days: s.raid_min_account_days ?? 3,
-          raid_action: s.raid_action || "lockdown",
-          nuke_enabled: document.getElementById("qt-nuke").checked,
-          nuke_strip_roles: s.nuke_strip_roles !== false,
-          nuke_threshold: s.nuke_threshold ?? 3,
-          nuke_window_seconds: s.nuke_window_seconds ?? 60,
-          alert_channel_id: s.alert_channel_id || null,
-          whitelist_user_ids: s.whitelist_user_ids || [],
-        }),
-      });
-      await refreshSecurity();
-      showToast("Security toggle updated.");
-    }
-    ["qt-raid", "qt-nuke"].forEach(id => {
-      document.getElementById(id).onchange = () => saveQuickSecurity().catch(e => showToast(e.message, true));
-    });
-
-    document.getElementById("qt-lifesmp").onchange = async (e) => {
-      const toLife = e.target.checked;
-      try {
-        charOverview = await apiFetch(toLife ? "/api/characters/switch-lifesmp" : "/api/characters/switch-hardcore", { method: "POST" });
-        renderCharacters();
-        renderDashboardOverview();
-        updateEmbedPreviews();
-        showToast(toLife ? "Switched to LifeSMP (3 Lives)." : "Switched to Hardcore (1 Life).");
-      } catch (err) {
-        e.target.checked = !toLife;
-        showToast(err.message, true);
-      }
-    };
-
-    // Range buttons visual toggle
-    document.querySelectorAll(".range-btn").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const r = btn.dataset.range;
-        const l1 = document.getElementById("chart-line-1");
-        const l2 = document.getElementById("chart-line-2");
-        if (r === "7d") {
-          l1.setAttribute("d", "M10 110 C110 130, 180 70, 280 95 C380 120, 470 45, 590 65");
-          l2.setAttribute("d", "M10 145 C110 115, 200 135, 300 85 C400 40, 490 95, 590 50");
-        } else if (r === "30d") {
-          l1.setAttribute("d", "M10 135 C120 95, 220 120, 320 65 C430 35, 510 75, 590 30");
-          l2.setAttribute("d", "M10 155 C130 140, 240 90, 340 105 C450 85, 520 40, 590 25");
-        } else {
-          l1.setAttribute("d", "M10 160 C140 135, 260 110, 380 75 C480 45, 540 30, 590 18");
-          l2.setAttribute("d", "M10 165 C150 150, 270 125, 390 95 C490 65, 550 45, 590 32");
-        }
-      };
-    });
-
-    async function refreshApplications() {
-      try {
-        const st = document.getElementById("app-filter").value || "all";
-        const res = await apiFetch(`/api/applications?status=${encodeURIComponent(st)}`);
-        applicationsList = res.applications || [];
-        renderApplications();
-      } catch (err) { console.warn("Applications endpoint error:", err); }
-    }
-
-    function renderApplications() {
-      const wrap = document.getElementById("applications-list");
-      wrap.innerHTML = "";
-      if (!applicationsList.length) { wrap.innerHTML = "<p style='color:var(--muted)'>No applications found.</p>"; return; }
-      for (const a of applicationsList) {
-        const when = a.created_at ? new Date(a.created_at * 1000).toLocaleString() : "";
-        const ans = a.answers || {};
-        const div = document.createElement("div");
-        div.className = "char-card";
-        div.innerHTML = `
-          <div style="flex:1; min-width:0;">
-            <strong>${a.display_name || a.username}</strong> <span style="color:var(--muted)">(@${a.username})</span>
-            <span class="badge" style="margin-left:8px;">${a.status}</span>
-            <div style="color:var(--muted);font-size:0.82rem;margin-top:2px;">${when} • ID: <code>${a.id}</code></div>
-            <div style="margin-top:8px;font-size:0.9rem;">
-              <div><strong>Age &amp; TZ:</strong> ${ans.age_tz || ""}</div>
-              <div><strong>Availability:</strong> ${ans.availability || ""}</div>
-              <div><strong>Experience:</strong> ${ans.experience || ""}</div>
-              <div><strong>Why Everfall:</strong> ${ans.why_everfall || ""}</div>
-            </div>
-            <div class="row">
-              <input class="app-note-input" placeholder="Optional review note..." value="${a.reviewer_note || ""}" style="flex:1;min-width:200px;" />
-            </div>
-          </div>
-        `;
-        const actions = document.createElement("div");
-        actions.style.display = "flex"; actions.style.flexDirection = "column"; actions.style.gap = "6px";
-        const noteInp = div.querySelector(".app-note-input");
-
-        const approveBtn = document.createElement("button"); approveBtn.type = "button"; approveBtn.textContent = "Approve";
-        approveBtn.onclick = async () => {
-          try {
-            await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "approved", note: noteInp.value }) });
-            showToast("Application approved."); await refreshApplications(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-        const denyBtn = document.createElement("button"); denyBtn.type = "button"; denyBtn.className = "danger"; denyBtn.textContent = "Deny";
-        denyBtn.onclick = async () => {
-          try {
-            await apiFetch(`/api/applications/${a.id}/review`, { method: "POST", body: JSON.stringify({ status: "denied", note: noteInp.value }) });
-            showToast("Application denied."); await refreshApplications(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-        const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "secondary"; delBtn.textContent = "Delete";
-        delBtn.onclick = async () => {
-          try {
-            await apiFetch(`/api/applications/${a.id}`, { method: "DELETE" });
-            showToast("Application deleted."); await refreshApplications(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-        actions.append(approveBtn, denyBtn, delBtn);
-        div.appendChild(actions); wrap.appendChild(div);
-      }
-    }
-
-    async function refreshCharacters() {
-      try {
-        charOverview = await apiFetch("/api/characters");
-        renderCharacters();
-        updateEmbedPreviews();
-      } catch (err) { console.warn("Characters endpoint error:", err); }
-    }
-
-    function renderCharacters() {
-      const banner = document.getElementById("char-mode-banner");
-      const lifesmpBtn = document.getElementById("char-upgrade-lifesmp-btn");
-      const hardcoreBtn = document.getElementById("char-downgrade-hardcore-btn");
-      const isLifeSmp = charOverview.mode === "lifesmp";
-      banner.innerHTML = isLifeSmp
-        ? `Mode: <span class="badge">LifeSMP (3 Lives)</span>`
-        : `Mode: <span class="badge">Hardcore (1 Life)</span>`;
-      lifesmpBtn.disabled = isLifeSmp;
-      hardcoreBtn.disabled = !isLifeSmp;
-      lifesmpBtn.textContent = isLifeSmp ? "❤️ LifeSMP Active (3 Lives)" : "❤️ Switch to LifeSMP (3 Lives)";
-      hardcoreBtn.textContent = !isLifeSmp ? "💀 Hardcore Active (1 Life)" : "💀 Switch to Hardcore (1 Life)";
-
-      const wrap = document.getElementById("characters-list");
-      wrap.innerHTML = "";
-      const chars = charOverview.characters || [];
-      if (!chars.length) { wrap.innerHTML = "<p style='color:var(--muted)'>No character embeds posted yet.</p>"; return; }
-
-      for (const c of chars) {
-        const div = document.createElement("div"); div.className = "char-card";
-        const hearts = "❤️".repeat(Math.max(0, c.lives || 0)) + "🖤".repeat(Math.max(0, (charOverview.max_lives || 1) - (c.lives || 0)));
-
-        const left = document.createElement("div"); left.style.flex = "1"; left.style.minWidth = "0";
-        left.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>${c.name}</strong>
-            <span class="badge">${hearts} (${c.lives}/${charOverview.max_lives})</span>
-            <span class="badge">${c.status || "Alive"}</span>
-          </div>
-          <div class="grid" style="margin-top:10px;">
-            <label>Name <input class="c-name" value="${c.name || ""}" /></label>
-            <label>Arc <input class="c-arc" value="${c.arc || ""}" /></label>
-            <label>Status <input class="c-status" value="${c.status || "Alive"}" /></label>
-            <label>Replace Image File <input class="c-file" type="file" accept="image/*" /></label>
-          </div>
-          <div class="row">
-            <button type="button" class="secondary c-minus">-1 ❤️ (Take Life)</button>
-            <button type="button" class="secondary c-plus">+1 ❤️ (Give Life)</button>
-            <button type="button" class="c-save">Save &amp; Sync Embed</button>
-            <button type="button" class="danger c-del">Delete</button>
-          </div>
-        `;
-
-        left.querySelector(".c-minus").onclick = async () => {
-          try {
-            await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: -1 }) });
-            showToast(`Took 1 life from ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-        left.querySelector(".c-plus").onclick = async () => {
-          try {
-            await apiFetch(`/api/characters/${c.id}/lives`, { method: "POST", body: JSON.stringify({ delta: 1 }) });
-            showToast(`Gave 1 life to ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-        left.querySelector(".c-save").onclick = async () => {
-          try {
-            const fd = new FormData();
-            fd.append("name", left.querySelector(".c-name").value);
-            fd.append("arc", left.querySelector(".c-arc").value);
-            fd.append("status", left.querySelector(".c-status").value);
-            const fileInput = left.querySelector(".c-file");
-            if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
-            await apiFetch(`/api/characters/${c.id}`, { method: "PATCH", body: fd });
-            showToast(`Updated ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-        left.querySelector(".c-del").onclick = async () => {
-          try {
-            await apiFetch(`/api/characters/${c.id}`, { method: "DELETE" });
-            showToast(`Deleted ${c.name}.`); await refreshCharacters(); renderDashboardOverview();
-          } catch (err) { showToast(err.message, true); }
-        };
-
-        div.appendChild(left);
-        wrap.appendChild(div);
-      }
-    }
-
-    async function refreshBackups() {
-      try {
-        const res = await apiFetch("/api/backups");
-        backupsList = res.backups || [];
-        renderBackups();
-      } catch (err) { console.warn("Backups endpoint error:", err); }
-    }
-
-    function renderBackups() {
-      const wrap = document.getElementById("backups-list"); wrap.innerHTML = "";
-      if (!backupsList.length) { wrap.innerHTML = "<p style='color:var(--muted)'>No snapshots saved yet.</p>"; return; }
-      for (const b of backupsList) {
-        const when = b.created_at ? new Date(b.created_at * 1000).toLocaleString() : "";
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<div><strong>${b.name}</strong> <span class="badge">${b.role_count}R • ${b.category_count}Cat • ${b.channel_count}Ch</span><br><span style="color:var(--muted);font-size:0.84rem;">ID: <code>${b.id}</code> • ${when} • by ${b.created_by}</span></div>`;
-        const actions = document.createElement("div"); actions.style.display = "flex"; actions.style.gap = "8px";
-
-        const dryBtn = document.createElement("button"); dryBtn.type = "button"; dryBtn.className = "secondary"; dryBtn.textContent = "Preview";
-        dryBtn.onclick = async () => {
-          try {
-            const r = await apiFetch(`/api/backups/${b.id}/restore`, {
-              method: "POST",
-              body: JSON.stringify({
-                restore_roles: document.getElementById("bk-opt-roles").checked,
-                restore_channels: document.getElementById("bk-opt-channels").checked,
-                restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
-                dry_run: true,
-              }),
-            });
-            showToast(`Preview: +${r.created_roles} roles, +${r.created_categories} cats, +${r.created_channels} ch, ${r.updated_overwrites} overwrites.`);
-          } catch (err) { showToast(err.message, true); }
-        };
-
-        const restoreBtn = document.createElement("button"); restoreBtn.type = "button"; restoreBtn.textContent = "Restore";
-        restoreBtn.onclick = async () => {
-          if (!confirm(`Restore snapshot "${b.name}" into ${state?.guild_name || "this server"}?`)) return;
-          try {
-            const r = await apiFetch(`/api/backups/${b.id}/restore`, {
-              method: "POST",
-              body: JSON.stringify({
-                restore_roles: document.getElementById("bk-opt-roles").checked,
-                restore_channels: document.getElementById("bk-opt-channels").checked,
-                restore_overwrites: document.getElementById("bk-opt-overwrites").checked,
-                dry_run: false,
-              }),
-            });
-            showToast(`Restored: +${r.created_roles} roles, +${r.created_channels} channels, ${r.updated_overwrites} overwrites.`);
-            await refreshAll();
-          } catch (err) { showToast(err.message, true); }
-        };
-
-        const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "Delete";
-        delBtn.onclick = async () => {
-          try {
-            await apiFetch(`/api/backups/${b.id}`, { method: "DELETE" });
-            showToast("Snapshot deleted."); await refreshBackups();
-          } catch (err) { showToast(err.message, true); }
-        };
-
-        actions.append(dryBtn, restoreBtn, delBtn); div.appendChild(actions); wrap.appendChild(div);
-      }
-    }
-
-    async function refreshSecurity() {
-      try {
-        const secRes = await apiFetch("/api/security");
-        securityState = secRes.security || {};
-        renderSecurity();
-      } catch (err) { console.warn("Security endpoint error:", err); }
-
-      try {
-        const rolesRes = await apiFetch("/api/security/roles");
-        allServerRoles = rolesRes.roles || [];
-        visibleRoleIds = rolesRes.visible_role_ids || [];
-        if (rolesRes.members && rolesRes.members.length) {
-          allServerMembers = rolesRes.members;
-        }
-        renderSecurityRoleCheckboxes();
-        renderSecurityRoles();
-      } catch (err) { console.warn("Security roles endpoint error:", err); }
-    }
-
-    function renderSecurity() {
-      const s = securityState || {};
-      document.getElementById("sec-raid-enabled").checked = !!s.raid_enabled;
-      document.getElementById("sec-raid-joins").value = s.raid_joins_threshold ?? 8;
-      document.getElementById("sec-raid-window").value = s.raid_window_seconds ?? 15;
-      document.getElementById("sec-raid-age").value = s.raid_min_account_days ?? 3;
-      document.getElementById("sec-raid-action").value = s.raid_action || "lockdown";
-
-      document.getElementById("sec-nuke-enabled").checked = !!s.nuke_enabled;
-      document.getElementById("sec-nuke-strip").checked = s.nuke_strip_roles !== false;
-      document.getElementById("sec-nuke-threshold").value = s.nuke_threshold ?? 3;
-      document.getElementById("sec-nuke-window").value = s.nuke_window_seconds ?? 60;
-      setSelectReadable(document.getElementById("sec-alert-channel"), s.alert_channel_id, state?.channels, "#");
-      document.getElementById("sec-whitelist").value = (s.whitelist_user_ids || []).join(", ");
-
-      const statusLine = document.getElementById("sec-lockdown-status");
-      if (s.lockdown_active) {
-        statusLine.innerHTML = `<span style="color:#ffb4b2; font-weight:700;">🔴 LOCKDOWN ACTIVE</span>${s.raid_active ? " • Raid Mode Triggered" : ""}`;
-      } else {
-        statusLine.innerHTML = `<span style="color:#c8f3c2; font-weight:600;">🟢 Normal — Server Open</span>`;
-      }
-    }
-
-    function renderSecurityRoleCheckboxes() {
-      const container = document.getElementById("sec-role-checkboxes"); container.innerHTML = "";
-      if (!allServerRoles.length) { container.innerHTML = "<span style='color:var(--muted);font-size:0.85rem;'>No roles found.</span>"; return; }
-      for (const role of allServerRoles) {
-        const lbl = document.createElement("label"); lbl.className = "role-chip";
-        const cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "sec-role-toggle"; cb.value = String(role.id);
-        cb.checked = visibleRoleIds.includes(String(role.id));
-        const dot = document.createElement("span"); dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${role.color || "#68b85b"};display:inline-block;`;
-        lbl.append(cb, dot, document.createTextNode(`${role.name} (${role.member_count})`));
-        container.appendChild(lbl);
-      }
-    }
-
-    function renderSecurityRoles() {
-      const grid = document.getElementById("sec-roles-grid"); grid.innerHTML = "";
-      const filtered = visibleRoleIds.length > 0
-        ? allServerRoles.filter(r => visibleRoleIds.includes(String(r.id)))
-        : allServerRoles;
-      if (!filtered.length) { grid.innerHTML = "<p style='color:var(--muted);'>No roles to display.</p>"; return; }
-
-      for (const role of filtered) {
-        const card = document.createElement("div"); card.className = "role-card";
-        const head = document.createElement("div"); head.className = "role-card-head";
-        head.innerHTML = `<strong style="color:${role.color || "#68b85b"};">@${role.name}</strong><span class="badge">${role.member_count}</span>`;
-
-        const list = document.createElement("div"); list.className = "role-member-list";
-        if (!role.members || !role.members.length) {
-          list.innerHTML = "<div style='color:var(--muted);font-size:0.84rem;padding:6px 0;'>No members hold this role.</div>";
-        } else {
-          for (const m of role.members) {
-            const row = document.createElement("div"); row.className = "role-member-row";
-            const info = document.createElement("div");
-            info.style.display = "flex"; info.style.alignItems = "center"; info.style.gap = "6px";
-            info.innerHTML = `
-              ${m.avatar ? `<img src="${m.avatar}" style="width:22px;height:22px;border-radius:50%;" />` : ""}
-              <span>${m.name}</span>
-              <span style="color:var(--muted);font-size:0.78rem;">@${m.username}</span>
-            `;
-            row.appendChild(info);
-
-            if (!role.managed) {
-              const rmBtn = document.createElement("button");
-              rmBtn.type = "button"; rmBtn.className = "danger role-remove-btn"; rmBtn.textContent = "Remove";
-              rmBtn.onclick = async () => {
-                rmBtn.disabled = true;
-                try {
-                  await apiFetch(`/api/security/roles/${role.id}/members/${m.id}`, { method: "DELETE" });
-                  showToast(`Removed @${role.name} from ${m.name}.`);
-                  await refreshSecurity();
-                } catch (err) {
-                  showToast(err.message, true);
-                  rmBtn.disabled = false;
-                }
-              };
-              row.appendChild(rmBtn);
-            }
-            list.appendChild(row);
-          }
-        }
-
-        card.append(head, list);
-
-        if (!role.managed) {
-          const existingIds = new Set((role.members || []).map(x => String(x.id)));
-          const candidates = allServerMembers.filter(m => !existingIds.has(String(m.id)));
-          const addRow = document.createElement("div"); addRow.className = "role-edit-row";
-          const sel = document.createElement("select");
-          if (!candidates.length) {
-            const opt = document.createElement("option");
-            opt.value = ""; opt.textContent = "No available members";
-            sel.appendChild(opt);
-          } else {
-            candidates.forEach(m => {
-              const opt = document.createElement("option");
-              opt.value = String(m.id); opt.textContent = `${m.name} (@${m.username})`;
-              sel.appendChild(opt);
-            });
-          }
-          const addBtn = document.createElement("button"); addBtn.type = "button"; addBtn.textContent = "Add";
-          addBtn.disabled = !candidates.length;
-          addBtn.onclick = async () => {
-            if (!sel.value) return;
-            addBtn.disabled = true;
-            try {
-              await apiFetch(`/api/security/roles/${role.id}/members`, {
-                method: "POST",
-                body: JSON.stringify({ user_id: sel.value }),
-              });
-              showToast(`Added member to @${role.name}.`);
-              await refreshSecurity();
-            } catch (err) {
-              showToast(err.message, true);
-              addBtn.disabled = false;
-            }
-          };
-          addRow.append(sel, addBtn);
-          card.appendChild(addRow);
-        }
-
-        grid.appendChild(card);
-      }
-    }
-
-    function renderRecordings() {
-      const hostSel = document.getElementById("rec-host");
-      const colorInput = document.getElementById("rec-color");
-      const hosts = state.recording_hosts || [];
-      hostSel.innerHTML = "";
-      hosts.forEach((h, idx) => {
-        const opt = document.createElement("option"); opt.value = String(idx); opt.textContent = h.label; hostSel.appendChild(opt);
-      });
-      if (hosts[0]) colorInput.value = hosts[0].color || "#68b85b";
-      hostSel.onchange = () => {
-        const chosen = hosts[Number(hostSel.value)];
-        if (chosen && chosen.color) colorInput.value = chosen.color;
-        updateEmbedPreviews();
-      };
-
-      const hostsList = document.getElementById("hosts-list"); hostsList.innerHTML = "";
-      hosts.forEach((h, idx) => {
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<span><span class="badge" style="color:${h.color}">${h.color}</span> <strong>${h.label}</strong></span>`;
-        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Remove";
-        del.onclick = async () => {
-          try { await apiFetch(`/api/recording-hosts/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("Host removed."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        div.appendChild(del); hostsList.appendChild(div);
-      });
-
-      const recsList = document.getElementById("recordings-list"); recsList.innerHTML = "";
-      const entries = Object.entries(state.recordings || {});
-      if (!entries.length) { recsList.innerHTML = "<p style='color:var(--muted)'>No tracked recordings yet.</p>"; return; }
-      for (const [mid, r] of entries) {
-        const when = r.unix_ts ? new Date(r.unix_ts * 1000).toLocaleString() : "";
-        const rem = r.reminder_ts ? ` • Reminder: ${new Date(r.reminder_ts * 1000).toLocaleString()}${r.reminded ? " (sent)" : ""}` : "";
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<div><strong>${r.title_person || r.person}</strong> — ${when}${rem}<br><span style="color:var(--muted);font-size:0.85rem;">Joined: ${(r.joined || []).length} • Backup: ${(r.backups || []).length}</span></div>`;
-        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Forget";
-        del.onclick = async () => {
-          try { await apiFetch(`/api/recordings/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Recording removed."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        div.appendChild(del); recsList.appendChild(div);
-      }
-    }
-
-    function renderPolls() {
-      const list = document.getElementById("polls-list"); list.innerHTML = "";
-      const entries = Object.entries(state.polls || {});
-      if (!entries.length) { list.innerHTML = "<p style='color:var(--muted)'>No polls created yet.</p>"; return; }
-      for (const [mid, p] of entries) {
-        const votes = Object.keys(p.votes || {}).length;
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<div><strong>${p.question}</strong> <span class="badge">${p.closed ? "Ended" : "Open"} • ${votes} voter(s)</span><br><span style="color:var(--muted);font-size:0.85rem;">${(p.options || []).join(" • ")}</span></div>`;
-        const actions = document.createElement("div"); actions.style.display = "flex"; actions.style.gap = "8px";
-        if (!p.closed) {
-          const endBtn = document.createElement("button"); endBtn.type = "button"; endBtn.className = "secondary"; endBtn.textContent = "End";
-          endBtn.onclick = async () => {
-            try { await apiFetch(`/api/polls/${mid}/close`, { method: "POST" }); await refreshAll(); showToast("Poll ended."); }
-            catch (err) { showToast(err.message, true); }
-          };
-          actions.appendChild(endBtn);
-        }
-        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
-        del.onclick = async () => {
-          try { await apiFetch(`/api/polls/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Poll deleted."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        actions.appendChild(del); div.appendChild(actions); list.appendChild(div);
-      }
-    }
-
-    function renderAutoMod() {
-      const am = state.automod || {};
-      document.getElementById("am-enabled").checked = !!am.enabled;
-      document.getElementById("am-invites").checked = !!am.block_invites;
-      document.getElementById("am-links").checked = !!am.block_links;
-      setSelectReadable(document.getElementById("am-log-channel"), am.log_channel_id, state.channels, "#");
-      document.getElementById("am-mentions").value = am.max_mentions ?? 5;
-      document.getElementById("am-lines").value = am.max_lines ?? 12;
-      document.getElementById("am-caps-pct").value = am.caps_percent ?? 75;
-      document.getElementById("am-spam-msgs").value = am.spam_messages ?? 5;
-      document.getElementById("am-spam-secs").value = am.spam_seconds ?? 6;
-      document.getElementById("am-warn-threshold").value = am.warn_threshold ?? 3;
-      document.getElementById("am-timeout").value = am.timeout_minutes ?? 10;
-      document.getElementById("am-words").value = (am.blocked_words || []).join(", ");
-
-      const warnList = document.getElementById("am-warnings-list"); warnList.innerHTML = "";
-      const warns = Object.entries(am.warnings || {});
-      if (!warns.length) {
-        warnList.innerHTML = "<p style='color:var(--muted)'>No active warnings.</p>";
-      } else {
-        for (const [uid, count] of warns) {
-          const m = allServerMembers.find(x => String(x.id) === String(uid));
-          const label = m ? `${m.name} (@${m.username})` : `Member ${uid}`;
-          const div = document.createElement("div"); div.className = "list-item";
-          const left = document.createElement("div");
-          const nameBtn = document.createElement("button"); nameBtn.type = "button"; nameBtn.className = "clickable-user"; nameBtn.textContent = label;
-          nameBtn.onclick = () => openWarningsModal(uid, label, count);
-          const badge = document.createElement("span"); badge.className = "badge"; badge.style.marginLeft = "8px"; badge.textContent = `${count} warning(s)`;
-          left.append(nameBtn, badge);
-          const clr = document.createElement("button"); clr.type = "button"; clr.className = "secondary"; clr.textContent = "Clear";
-          clr.onclick = async () => {
-            try { await apiFetch(`/api/automod/warnings/clear?user_id=${encodeURIComponent(uid)}`, { method: "POST" }); await refreshAll(); showToast("Warning cleared."); }
-            catch (err) { showToast(err.message, true); }
-          };
-          div.append(left, clr); warnList.appendChild(div);
-        }
-      }
-
-      const logsList = document.getElementById("mod-logs-list"); logsList.innerHTML = "";
-      const logs = (state.mod_logs || []).slice().reverse();
-      if (!logs.length) { logsList.innerHTML = "<p style='color:var(--muted)'>No moderation actions logged yet.</p>"; return; }
-      for (const entry of logs) {
-        const when = entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : "";
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<div><span class="badge">#${String(entry.case).padStart(4, "0")} • ${entry.action}</span> <strong>${entry.target}</strong><br><span style="color:var(--muted);font-size:0.85rem;">${entry.reason} • by ${entry.moderator} (${when})</span></div>`;
-        logsList.appendChild(div);
-      }
-    }
-
-    function renderYouTube() {
-      setSelectReadable(document.getElementById("yt-alert-channel"), state.youtube_channel_id, state.channels, "#");
-      const list = document.getElementById("yt-list"); list.innerHTML = "";
-      for (const [cid, info] of Object.entries(state.youtubers || {})) {
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<span><strong>${info.name}</strong></span>`;
-        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Remove";
-        del.onclick = async () => {
-          try { await apiFetch(`/api/youtube/${cid}`, { method: "DELETE" }); await refreshAll(); showToast("YouTuber removed."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        div.appendChild(del); list.appendChild(div);
-      }
-    }
-
-    function renderFaqs() {
-      const list = document.getElementById("faq-list"); list.innerHTML = "";
-      (state.faqs || []).forEach((f, idx) => {
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<div><strong>${f.keywords.join(", ")}</strong><br><span style="color:var(--muted)">${f.answer}</span></div>`;
-        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
-        del.onclick = async () => {
-          try { await apiFetch(`/api/faqs/${idx}`, { method: "DELETE" }); await refreshAll(); showToast("FAQ deleted."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        div.appendChild(del); list.appendChild(div);
-      });
-    }
-
-    function renderTickets() {
-      const t = state.tickets || {};
-      setSelectReadable(document.getElementById("tk-category"), t.category_id, state.categories, "");
-      setSelectReadable(document.getElementById("tk-staff"), t.staff_role_id, state.roles, "@");
-      setSelectReadable(document.getElementById("tk-transcript"), t.transcript_channel_id, state.channels, "#");
-      const list = document.getElementById("tk-open-list"); list.innerHTML = "";
-      const open = Object.entries(t.open || {});
-      if (!open.length) { list.innerHTML = "<p style='color:var(--muted)'>No open tickets.</p>"; return; }
-      for (const [chId, info] of open) {
-        const member = allServerMembers.find(m => String(m.id) === String(info.user_id));
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<span><strong>#${info.name || "ticket"}</strong> • Owner: ${member ? member.name : "Member"}</span>`;
-        const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "danger"; closeBtn.textContent = "Close Ticket";
-        closeBtn.onclick = async () => {
-          try { await apiFetch(`/api/tickets/${chId}/close`, { method: "POST" }); await refreshAll(); showToast("Ticket closed."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        div.appendChild(closeBtn); list.appendChild(div);
-      }
-    }
-
-    function addRrRow() {
-      const wrap = document.getElementById("rr-mappings");
-      const row = document.createElement("div"); row.className = "row";
-      const emoji = document.createElement("input"); emoji.placeholder = "Emoji (e.g. 🎮)"; emoji.size = 14;
-      const roleSel = document.createElement("select");
-      if (state) fillSelect(roleSel, (state.roles || []).map(r => ({ id: String(r.id), name: `@${r.name}` })));
-      const rem = document.createElement("button"); rem.type = "button"; rem.className = "danger"; rem.textContent = "X"; rem.onclick = () => row.remove();
-      row.append(emoji, roleSel, rem); wrap.appendChild(row);
-    }
-
-    function renderReactionRoles() {
-      const list = document.getElementById("rr-list"); list.innerHTML = "";
-      for (const [mid, panel] of Object.entries(state.reaction_roles || {})) {
-        const rows = panel.mappings || panel.roles || panel.entries || [];
-        const roleLabels = rows.map(r => {
-          const found = (state.roles || []).find(x => String(x.id) === String(r.role_id));
-          return `${r.emoji} @${found ? found.name : "role"}`;
-        }).join(", ");
-        const div = document.createElement("div"); div.className = "list-item";
-        div.innerHTML = `<div><strong>${panel.title || "Roles Panel"}</strong> <span class="badge">${rows.length} role(s)</span><br><span style="color:var(--muted);font-size:0.85rem;">${roleLabels || "No roles mapped"}</span></div>`;
-        const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
-        del.onclick = async () => {
-          try { await apiFetch(`/api/reaction-roles/${mid}`, { method: "DELETE" }); await refreshAll(); showToast("Panel deleted."); }
-          catch (err) { showToast(err.message, true); }
-        };
-        div.appendChild(del); list.appendChild(div);
-      }
-    }
-
-    // Preview listeners
-    [
-      "rec-color", "rec-datetime", "rec-players", "rec-unlimited", "rec-notes",
-      "app-title", "app-desc", "app-color",
-      "char-name", "char-arc", "char-status", "char-color", "char-bio",
-    ].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) { el.addEventListener("input", updateEmbedPreviews); el.addEventListener("change", updateEmbedPreviews); }
-    });
-
-    document.getElementById("char-image-file").addEventListener("change", (e) => {
-      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-      const file = e.target.files && e.target.files[0];
-      previewObjectUrl = file ? URL.createObjectURL(file) : null;
-      updateEmbedPreviews();
-    });
-
-    document.getElementById("tabs").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-tab]");
+    document.getElementById("nav").addEventListener("click", e => {
+      const btn = e.target.closest(".nav-tab");
       if (!btn) return;
-      document.querySelectorAll("#tabs .nav-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-      document.getElementById("crumb-tab").textContent = btn.textContent.trim();
-      if (btn.dataset.tab === "security" && state) refreshSecurity();
-      if (btn.dataset.tab === "backups" && state) refreshBackups();
-      if (btn.dataset.tab === "applications" && state) refreshApplications();
-      if (btn.dataset.tab === "info" && state) refreshCharacters();
-      if (btn.dataset.tab === "dashboard" && state) renderDashboardOverview();
-      updateEmbedPreviews();
-      sidebarEl.classList.remove("open");
+      document.getElementById("sidebar").classList.remove("open");
     });
 
-    document.getElementById("rec-unlimited").onchange = (e) => { document.getElementById("rec-players").disabled = e.target.checked; updateEmbedPreviews(); };
-    document.getElementById("poll-add-opt-btn").onclick = () => addPollOptionRow("");
-    addPollOptionRow(""); addPollOptionRow("");
-
-    // Connect & Save Login Session
-    bindAction("connect-btn", "Session connected", async () => {
-      const url = apiUrlInput.value.trim();
-      const key = apiKeyInput.value.trim();
-      const label = sessLabelInput.value.trim() || "Knorrie";
-      const role = sessRoleInput.value.trim() || "Owner";
-      if (!url || !key) throw new Error("Enter both Bot API URL and Dashboard Key.");
-
-      localStorage.setItem("everfall_api_url", url);
-      localStorage.setItem("everfall_api_key", key);
-
-      const sessions = loadSessions();
-      const existingIdx = sessions.findIndex(s => s.url === url && s.key === key);
-      const record = { label, role, url, key, lastUsed: Date.now() };
-      let activeIdx = existingIdx;
-      if (existingIdx >= 0) {
-        sessions[existingIdx] = record;
-      } else {
-        sessions.unshift(record);
-        activeIdx = 0;
-      }
-      saveSessions(sessions);
-      localStorage.setItem("everfall_active_session", String(activeIdx));
-
-      await refreshAll();
-      sessionModalBackdrop.classList.remove("open");
-    });
-
-    // Applications
-    bindAction("app-post-btn", "Application embed posted", async () => {
-      await apiFetch("/api/applications/panel", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: mustSelectId("app-channel", "channel"),
-          title: document.getElementById("app-title").value,
-          description: document.getElementById("app-desc").value,
-          color: document.getElementById("app-color").value,
-        }),
+    document.getElementById("nav-search").oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll(".nav-tab").forEach(b => {
+        b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "flex" : "none";
       });
-    });
-    document.getElementById("app-filter").onchange = refreshApplications;
-    bindAction("app-refresh-btn", "Applications list", refreshApplications);
+    };
 
-    // Characters & LifeSMP / Hardcore Toggle
-    bindAction("char-create-btn", "Character embed posted", async () => {
-      const name = document.getElementById("char-name").value.trim();
-      if (!name) throw new Error("Enter a character name.");
-      const fd = new FormData();
-      fd.append("channel_id", mustSelectId("char-channel", "channel"));
-      fd.append("name", name);
-      fd.append("arc", document.getElementById("char-arc").value);
-      fd.append("status", document.getElementById("char-status").value);
-      fd.append("bio", document.getElementById("char-bio").value);
-      fd.append("color", document.getElementById("char-color").value);
-      const fileInput = document.getElementById("char-image-file");
-      if (fileInput.files && fileInput.files[0]) fd.append("image", fileInput.files[0]);
+    document.getElementById("guild-select").onchange = e => {
+      selectedGuildId = e.target.value;
+      localStorage.setItem("everfall_guild_id", selectedGuildId);
+      loadDashboard().catch(err => toast(err.message, true));
+    };
 
-      await apiFetch("/api/characters", { method: "POST", body: fd });
-      document.getElementById("char-name").value = "";
-      document.getElementById("char-bio").value = "";
-      fileInput.value = "";
-      if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
-      await refreshCharacters();
-      renderDashboardOverview();
-    });
+    document.getElementById("mobile-btn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("open-auth").onclick = () => document.getElementById("auth-modal").classList.add("open");
+    document.getElementById("open-auth-top").onclick = () => document.getElementById("auth-modal").classList.add("open");
+    document.getElementById("auth-close").onclick = () => document.getElementById("auth-modal").classList.remove("open");
 
-    bindAction("char-upgrade-lifesmp-btn", "Switched to LifeSMP", async () => {
-      if (!confirm("Switch Everfall SMP from Hardcore (1 life) to LifeSMP (3 lives for everyone)?")) return;
-      charOverview = await apiFetch("/api/characters/switch-lifesmp", { method: "POST" });
-      renderCharacters();
-      renderDashboardOverview();
-      updateEmbedPreviews();
-    });
+    document.getElementById("auth-login").onclick = async () => {
+      const url = document.getElementById("auth-url").value.trim();
+      const username = document.getElementById("auth-user").value.trim();
+      const token = document.getElementById("auth-token").value.trim();
+      if (!url || !username || !token) return toast("Fill URL, username, and token.", true);
+      try {
+        // If backend exposes /api/auth/login, exchange for a scoped session token; otherwise store user bearer token in sessionStorage
+        const res = await fetch(url.replace(/\/+$/, "") + "/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, token }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSession({ url, username: data.username || username, role: data.role || "staff", token: data.session_token || token });
+        } else {
+          setSession({ url, username, role: "staff", token });
+        }
+        document.getElementById("auth-token").value = "";
+        document.getElementById("auth-modal").classList.remove("open");
+        await loadDashboard();
+        toast("Session started.");
+      } catch (err) { toast(err.message, true); }
+    };
 
-    bindAction("char-downgrade-hardcore-btn", "Switched to Hardcore", async () => {
-      if (!confirm("Switch Everfall SMP back to Hardcore (1 life for everyone)?")) return;
-      charOverview = await apiFetch("/api/characters/switch-hardcore", { method: "POST" });
-      renderCharacters();
-      renderDashboardOverview();
-      updateEmbedPreviews();
-    });
+    document.getElementById("signout-btn").onclick = () => { setSession(null); toast("Signed out."); };
+    document.getElementById("auth-clear").onclick = async () => {
+      try { await api("/api/auth/logout", { method: "POST" }); } catch {}
+      setSession(null);
+      toast("Session cleared.");
+    };
 
-    // Backups
-    bindAction("backup-create-btn", "Backup snapshot", async () => {
-      await apiFetch("/api/backups/create", { method: "POST", body: JSON.stringify({ name: document.getElementById("backup-name").value.trim() }) });
-      document.getElementById("backup-name").value = "";
-      await refreshBackups();
-    });
-    bindAction("backup-refresh-btn", "Backups list", refreshBackups);
-
-    // Security
-    bindAction("sec-save-btn", "Security settings", async () => {
-      await apiFetch("/api/security", {
-        method: "POST",
-        body: JSON.stringify({
-          raid_enabled: document.getElementById("sec-raid-enabled").checked,
-          raid_joins_threshold: Number(document.getElementById("sec-raid-joins").value || 8),
-          raid_window_seconds: Number(document.getElementById("sec-raid-window").value || 15),
-          raid_min_account_days: Number(document.getElementById("sec-raid-age").value || 3),
-          raid_action: document.getElementById("sec-raid-action").value,
-          nuke_enabled: document.getElementById("sec-nuke-enabled").checked,
-          nuke_strip_roles: document.getElementById("sec-nuke-strip").checked,
-          nuke_threshold: Number(document.getElementById("sec-nuke-threshold").value || 3),
-          nuke_window_seconds: Number(document.getElementById("sec-nuke-window").value || 60),
-          alert_channel_id: document.getElementById("sec-alert-channel").value || null,
-          whitelist_user_ids: document.getElementById("sec-whitelist").value.split(",").map(s => s.trim()).filter(Boolean),
-        }),
-      });
-      await refreshSecurity();
-      renderDashboardOverview();
-    });
-    bindAction("sec-lockdown-btn", "Panic lockdown", async () => { const data = await apiFetch("/api/security/lockdown", { method: "POST" }); showToast(`Locked ${data.locked_channels} channel(s).`); await refreshSecurity(); });
-    bindAction("sec-unlockdown-btn", "Lockdown lifted", async () => { const data = await apiFetch("/api/security/unlockdown", { method: "POST" }); showToast(`Restored ${data.restored_channels} channel(s).`); await refreshSecurity(); });
-    document.getElementById("sec-roles-config-btn").onclick = () => { const box = document.getElementById("sec-role-filter-box"); box.style.display = box.style.display === "none" ? "block" : "none"; };
-    bindAction("sec-roles-refresh-btn", "Role roster", refreshSecurity);
-    bindAction("sec-roles-save-btn", "Role display filter", async () => {
-      const selected = Array.from(document.querySelectorAll(".sec-role-toggle:checked")).map(cb => cb.value);
-      const data = await apiFetch("/api/security/roles/visible", { method: "POST", body: JSON.stringify({ role_ids: selected }) });
-      visibleRoleIds = data.visible_role_ids || [];
-      document.getElementById("sec-role-filter-box").style.display = "none";
-      renderSecurityRoles();
-    });
-
-    // Recordings, Polls, AutoMod, YouTube, FAQs, Tickets, Reaction Roles
-    bindAction("rec-post-btn", "Recording embed posted", async () => {
-      const hosts = state?.recording_hosts || [];
-      const host = hosts[Number(document.getElementById("rec-host").value)] || { label: "Knorrie", user_id: "" };
-      const person = host.user_id ? `<@${host.user_id}>` : host.label;
-      const rawDt = document.getElementById("rec-datetime").value;
-      const rawRem = document.getElementById("rec-reminder-datetime").value;
-      if (!rawDt) throw new Error("Pick a Recording Date & Time.");
-      await apiFetch("/api/recording", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: mustSelectId("rec-channel", "channel"),
-          person, date_time: rawDt.replace("T", " "),
-          reminder_date_time: rawRem ? rawRem.replace("T", " ") : null,
-          players: Number(document.getElementById("rec-players").value || 0),
-          notes: document.getElementById("rec-notes").value,
-          ping_role_id: document.getElementById("rec-role").value || null,
-          as_much_as_possible: document.getElementById("rec-unlimited").checked,
-          color: document.getElementById("rec-color").value,
-        }),
-      });
-      await refreshAll();
-    });
-
-    bindAction("poll-post-btn", "Poll posted", async () => {
-      const question = document.getElementById("poll-question").value.trim();
-      if (!question) throw new Error("Enter a poll question.");
-      const options = Array.from(document.querySelectorAll("#poll-options-wrap input")).map(i => i.value.trim()).filter(Boolean);
-      if (options.length < 2) throw new Error("Enter at least 2 poll options.");
-      await apiFetch("/api/polls", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: mustSelectId("poll-channel", "poll channel"),
-          question, options,
-          allow_multiple: document.getElementById("poll-multi").checked,
-          duration_minutes: Number(document.getElementById("poll-duration").value || 0),
-        }),
-      });
-      document.getElementById("poll-question").value = "";
-      document.getElementById("poll-options-wrap").innerHTML = "";
-      addPollOptionRow(""); addPollOptionRow("");
-      await refreshAll();
-    });
-
-    bindAction("host-add-btn", "Host added", async () => {
-      await apiFetch("/api/recording-hosts", { method: "POST", body: JSON.stringify({ label: document.getElementById("host-label").value, user_id: document.getElementById("host-userid").value, color: document.getElementById("host-color").value }) });
-      document.getElementById("host-label").value = ""; document.getElementById("host-userid").value = "";
-      await refreshAll();
-    });
-
-    bindAction("am-save-btn", "AutoMod settings", async () => {
-      const words = document.getElementById("am-words").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-      const logCh = document.getElementById("am-log-channel").value;
-      await apiFetch("/api/automod", {
-        method: "PUT",
-        body: JSON.stringify({
-          enabled: document.getElementById("am-enabled").checked, block_invites: document.getElementById("am-invites").checked,
-          block_links: document.getElementById("am-links").checked, log_channel_id: logCh || null,
-          max_mentions: Number(document.getElementById("am-mentions").value || 5), max_lines: Number(document.getElementById("am-lines").value || 12),
-          caps_percent: Number(document.getElementById("am-caps-pct").value || 75), spam_messages: Number(document.getElementById("am-spam-msgs").value || 5),
-          spam_seconds: Number(document.getElementById("am-spam-secs").value || 6), warn_threshold: Number(document.getElementById("am-warn-threshold").value || 3),
-          timeout_minutes: Number(document.getElementById("am-timeout").value || 10), blocked_words: words,
-        }),
-      });
-      await refreshAll();
-    });
-
-    bindAction("am-clear-all-btn", "Warnings cleared", async () => { await apiFetch("/api/automod/warnings/clear", { method: "POST" }); await refreshAll(); });
-    bindAction("yt-save-channel-btn", "YouTube channel", async () => { await apiFetch("/api/youtube/channel", { method: "POST", body: JSON.stringify({ channel_id: mustSelectId("yt-alert-channel", "YouTube alert channel") }) }); await refreshAll(); });
-    bindAction("yt-add-btn", "YouTuber tracked", async () => { await apiFetch("/api/youtube/add", { method: "POST", body: JSON.stringify({ query: document.getElementById("yt-query").value }) }); document.getElementById("yt-query").value = ""; await refreshAll(); });
-    bindAction("faq-add-btn", "FAQ added", async () => { await apiFetch("/api/faqs", { method: "POST", body: JSON.stringify({ keywords: document.getElementById("faq-keywords").value.split(","), answer: document.getElementById("faq-answer").value }) }); document.getElementById("faq-keywords").value = ""; document.getElementById("faq-answer").value = ""; await refreshAll(); });
-    bindAction("tk-save-btn", "Ticket settings", async () => { await apiFetch("/api/tickets/settings", { method: "POST", body: JSON.stringify({ category_id: document.getElementById("tk-category").value || null, staff_role_id: document.getElementById("tk-staff").value || null, transcript_channel_id: document.getElementById("tk-transcript").value || null }) }); await refreshAll(); });
-    bindAction("tk-post-panel-btn", "Ticket panel posted", async () => { await apiFetch("/api/tickets/panel", { method: "POST", body: JSON.stringify({ channel_id: mustSelectId("tk-panel-channel", "ticket channel"), title: document.getElementById("tk-panel-title").value, description: document.getElementById("tk-panel-desc").value }) }); await refreshAll(); });
-
-    document.getElementById("rr-add-row-btn").onclick = addRrRow;
-    bindAction("rr-create-btn", "Reaction role panel posted", async () => {
-      const rows = Array.from(document.querySelectorAll("#rr-mappings .row"));
-      const mappings = rows.map(r => ({ emoji: r.querySelector("input").value.trim(), role_id: String(r.querySelector("select").value) })).filter(m => m.emoji && m.role_id);
-      if (!mappings.length) throw new Error("Add at least one emoji + role row.");
-      await apiFetch("/api/reaction-roles", { method: "POST", body: JSON.stringify({ channel_id: mustSelectId("rr-channel", "reaction role channel"), title: document.getElementById("rr-title").value, description: document.getElementById("rr-desc").value, mappings }) });
-      document.getElementById("rr-mappings").innerHTML = "";
-      await refreshAll();
-    });
-
-    // Boot
-    renderSessionUI();
-    updateEmbedPreviews();
-    const bootSession = getActiveSession().session;
-    if (bootSession && bootSession.url && bootSession.key) {
-      refreshAll().catch(err => {
-        setConnectionVisuals(false);
-        showToast(err.message, true);
-      });
-    } else {
-      sessionModalBackdrop.classList.add("open");
-    }
+    renderSessionBadge();
+    if (getSession()?.token) loadDashboard().catch(() => {});
+    else document.getElementById("auth-modal").classList.add("open");
   </script>
 </body>
 </html>
